@@ -4,7 +4,7 @@ Structured test cases covering mechanical enforcement (`E1`), orchestrator/decom
 
 ---
 
-## `E1`: Mechanical Guardrails (Automated Offline — 9 Checks)
+## `E1`: Mechanical Guardrails (Automated Offline — 10 Checks)
 Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-01:** Fail-closed `scripts/harness.env` rejects `pre-merge-check.sh` when required commands are commented out/unset.
 - **E1-02:** `lock-t1.sh GOAL-001` pins `harness-t1` and allows normal edits under `src/`.
@@ -15,6 +15,7 @@ Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-07:** Untracked protected file (`*contract*` or `scripts/*.sh`) is blocked (`exit 2`).
 - **E1-08:** `tdd-loop.sh` persists attempts in `.git/harness-loop-attempts`, trips `exit 3` at cap, stays tripped until `--reset`, and resets on green pass.
 - **E1-09:** `pre-merge-check.sh` passes (`exit 0`) on clean configured repo and blocks (`exit 2`) on protected-path tamper.
+- **E1-10:** `check-atomic-commits.sh` blocks `WIP`, non-conventional, and mixed harness/app commits (`exit 4`) and passes clean Conventional atomic commits (`exit 0`).
 
 ---
 
