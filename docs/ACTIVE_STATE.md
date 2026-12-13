@@ -2,15 +2,15 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Initialized (ready for `/draft-goal`)
-- **Active Goal:** None
-- **Active Branch:** `main`
+- **Harness Status:** Active goal in progress
+- **Active Goal:** `GOAL-001` — Commercial Cleaning Roster (`[STANDARD]`)
+- **Active Branch:** `goal/GOAL-001`
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured: npm build, Pint, Pest Unit+Feature, Pest Browser E2E)
 
 ## Current Focus
-- Stack configured; awaiting `/draft-goal "<idea>"`.
+- `T0c` done; executing `T1`–`T6` for `GOAL-001`.
 
 ## Active Risks / Blockers
 - None.
