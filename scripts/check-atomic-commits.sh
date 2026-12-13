@@ -28,7 +28,7 @@ fi
 
 TAG="${HARNESS_T1_TAG:-harness-t1}"
 MAX_FILES="${HARNESS_ATOMIC_MAX_FILES:-20}"
-MAX_SUBJECT_LEN="${HARNESS_ATOMIC_MAX_SUBJECT_LEN:-72}"
+MAX_SUBJECT_LEN="${HARNESS_ATOMIC_MAX_SUBJECT_LEN:-100}"
 
 resolve_range() {
   local arg="${1:-}"
@@ -133,7 +133,7 @@ while IFS= read -r sha; do
     VIOLATIONS+=("${short_sha}: Scratch/WIP commit disallowed ('${subject}')")
   fi
 
-  # 2. Enforce Conventional Commit subject & <= 72 chars
+  # 2. Enforce Conventional Commit subject & <= MAX_SUBJECT_LEN chars
   if [[ ! "$subject" =~ $CONVENTIONAL_RE ]]; then
     VIOLATIONS+=("${short_sha}: Non-conventional subject ('${subject}'). Expected '<type>(<scope>): <imperative summary>'")
   fi

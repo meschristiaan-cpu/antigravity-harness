@@ -138,7 +138,7 @@ if [[ -f "${REPO_ROOT}/scripts/harness.env" ]]; then
   source "${REPO_ROOT}/scripts/harness.env"
 fi
 
-MAX_SUBJECT_LEN="${HARNESS_ATOMIC_MAX_SUBJECT_LEN:-72}"
+MAX_SUBJECT_LEN="${HARNESS_ATOMIC_MAX_SUBJECT_LEN:-100}"
 SUBJECT="$(grep -vE '^[[:space:]]*(#|$)' "$MSG_FILE" | head -n 1 || true)"
 
 # Allow standard git-generated merge/revert commit messages

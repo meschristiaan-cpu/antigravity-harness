@@ -9,7 +9,7 @@ description: Enforces atomic commit discipline across T1–T6 and SINGLE_AGENT w
 1. **One Logical Unit Per Commit:** Each commit delivers exactly one cohesive change (a single track milestone, bug fix, refactor, or closeout). Never bundle unrelated refactors, formatting sweeps, docs, or harness edits with feature logic.
 2. **Buildable & Revertible at Every Commit:** Every commit leaves the repository compiling and tests passing—with the sole explicit exception of the `T1` Red contract lock (`test(<GOAL-ID>): lock T1 contract ...`) committed immediately before `./scripts/lock-t1.sh`.
 3. **Conventional Commit Format:**
-   - Subject: `<type>(<scope>): <imperative summary>` (or `<type>: <summary>`), strictly `<= 72` characters.
+   - Subject: `<type>(<scope>): <imperative summary>` (or `<type>: <summary>`), strictly `<= 100` characters.
    - Allowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`, `perf`, `style`, `revert`.
    - Body (optional): explain *why* rather than restating *what*.
 4. **Zero Scratch History on Merge:** No `WIP`, `fixup!`, `squash!`, `tmp`, or `checkpoint` commits may remain on `goal/GOAL-XXX` prior to `/verify` (`T5`) or PR merge.
@@ -30,5 +30,5 @@ description: Enforces atomic commit discipline across T1–T6 and SINGLE_AGENT w
 ## Procedure
 1. **Stage Selectively:** Review `git status` and `git diff`. Stage only files belonging to the current logical unit (use `git add -p` when a file contains separable changes).
 2. **Verify Before Committing:** Confirm scoped tests pass via `./scripts/tdd-loop.sh "<scoped_cmd>"` (or confirm expected Red failure for `T1`).
-3. **Commit Cleanly:** Write a Conventional Commit message (`<= 72` chars) matching the stage scope.
+3. **Commit Cleanly:** Write a Conventional Commit message (`<= 100` chars) matching the stage scope.
 4. **Run Mechanical Gate:** Execute `./scripts/check-atomic-commits.sh` and confirm `exit 0`. If `exit 4` is returned, split or clean up history before proceeding to `T5`.
