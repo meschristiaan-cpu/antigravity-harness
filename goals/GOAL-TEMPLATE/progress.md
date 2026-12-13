@@ -9,13 +9,13 @@
 - [ ] `T0a` `[ROLE: DECOMPOSER]` — Non-goals checked, sliced, `AC-1..N` defined
 - [ ] `T0b` `[ROLE: EXPLORER]` — Codebase read-only discovery & mode selected
 - [ ] `T0c` `[ROLE: PLANNER]` — Goal artifacts authored & user sign-off received
-- [ ] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed & `lock-t1.sh` run
-- [ ] `T2` Domain implementation green via `./scripts/tdd-loop.sh`
-- [ ] `T3` API/persistence implementation green via `./scripts/tdd-loop.sh`
-- [ ] `T3b` UI/client implementation green via `./scripts/tdd-loop.sh` *(N/A if headless)*
-- [ ] `T4` Full test pyramid (`HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`) green *(+ `[ROLE: REDTEAM]` if `[HIGH_RISK_ZERO_TRUST]`)*
-- [ ] `T5` `[ROLE: VERIFIER]` fresh read-only diff audit + Browser Subagent QA passed
-- [ ] `T6` `[ROLE: CURATOR]` Tier-1 docs updated, ADRs promoted, `goals/GOAL-XXX/` removed
+- [ ] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
+- [ ] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
+- [ ] `T3` API/persistence implementation green via `./scripts/tdd-loop.sh` & committed atomically
+- [ ] `T3b` UI/client implementation green via `./scripts/tdd-loop.sh` & committed atomically *(N/A if headless)*
+- [ ] `T4` Full test pyramid (`HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`) green & committed atomically *(+ `[ROLE: REDTEAM]` if `[HIGH_RISK_ZERO_TRUST]`)*
+- [ ] `T5` `[ROLE: VERIFIER]` fresh read-only diff + atomic commit audit (`./scripts/check-atomic-commits.sh`) + Browser Subagent QA passed
+- [ ] `T6` `[ROLE: CURATOR]` Tier-1 docs updated, ADRs promoted, `goals/GOAL-XXX/` removed & committed atomically
 
 ## `[MANUAL]` Browser Subagent & Live QA Checklist (`T5`)
 - [ ] `[MANUAL]` _(Describe interactive user flow, expected visual/DOM state, and target URL/route; attach screenshot to Walkthrough artifact.)_

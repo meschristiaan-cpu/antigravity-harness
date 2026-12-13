@@ -47,12 +47,13 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | Stage | Role / Skill | Purpose |
 | :--- | :--- | :--- |
 | *Setup* | [`project-configuration`](.agents/skills/project-configuration/SKILL.md) (`CONFIGURATOR`) | Detects project stack, configures `scripts/harness.env`, hydrates Tier-1 `docs/` within budgets, aligns CI, and verifies `pre-merge-check.sh` + hygiene |
+| *Commit Hygiene* | [`atomic-commits`](.agents/skills/atomic-commits/SKILL.md) (`T1`–`T6`) | Enforces one cohesive, buildable Conventional Commit per stage (`<= 72` chars, zero `WIP`/`fixup!`, no mixed harness/app commits) |
 | `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `PLANNER`) | Non-Goal check, vertical slicing, `AC-1..N`, read-only codebase mapping, mode selection, goal scaffolding, 30s sign-off pause |
 | `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + failing (Red) `*contract*` tests and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1` |
-| `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes via `./scripts/tdd-loop.sh "<scoped_test_cmd>"` |
+| `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`, landing an atomic commit per track |
 | *Escalation* | [`debugger-escalation`](.agents/skills/debugger-escalation/SKILL.md) (`DEBUGGER`) | Triggered on `tdd-loop.sh` circuit breaker (`exit 3`); applies minimal in-scope fix, runs `--reset`, logs root cause |
 | `T4` | Full Pyramid + [`redteam-adversary`](.agents/skills/redteam-adversary/SKILL.md) (`REDTEAM`) | Runs `HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`; runs adversarial probes (IDOR, replay, redaction, terminal-state mutation) on `[HIGH_RISK_ZERO_TRUST]` goals |
-| `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD` + Browser Subagent live verification of `[MANUAL]` items |
+| `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD`, commit atomicity, and Browser Subagent live verification of `[MANUAL]` items |
 | `T6` | `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), runs `git rm -r goals/GOAL-XXX/` |
 
 ---
@@ -61,9 +62,10 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 - **`./scripts/lock-t1.sh <GOAL-ID>`** — Verifies clean working tree, `goals/<GOAL-ID>/spec.md`, and tracked `*contract*` tests, then pins the `harness-t1` git tag.
 - **`./scripts/check-protected-paths.sh`** — Exits **`2`** if committed (`harness-t1..HEAD`), staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
+- **`./scripts/check-atomic-commits.sh [base_ref]`** — Exits **`4`** if any unmerged commit uses `WIP`/`fixup!`/`squash!`, violates Conventional Commits (`<= 72` chars), exceeds `HARNESS_ATOMIC_MAX_FILES` (default `20`), or mixes harness control files with application source.
 - **`./scripts/tdd-loop.sh "<cmd>" | --reset | --status`** — Persists retry counts in `$(git rev-parse --git-dir)/harness-loop-attempts` (worktree-safe), enforces protected paths before every run, resets on green, and trips a circuit breaker (**`exit 3`**) at `HARNESS_MAX_LOOP_ATTEMPTS`.
-- **`./scripts/pre-merge-check.sh`** — Fail-closed gate that requires `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env`, enforces `check-protected-paths.sh`, and runs build, lint, test, and optional integration/E2E suites.
-- **`./scripts/test-harness.sh`** — Runs 9 isolated offline fault-injection self-tests (`E1-01`–`E1-09`) in temporary git sandboxes without mutating the repository.
+- **`./scripts/pre-merge-check.sh`** — Fail-closed gate that requires `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env`, enforces `check-protected-paths.sh` and `check-atomic-commits.sh`, and runs build, lint, test, and optional integration/E2E suites.
+- **`./scripts/test-harness.sh`** — Runs 10 isolated offline fault-injection self-tests (`E1-01`–`E1-10`) in temporary git sandboxes without mutating the repository.
 
 ---
 
@@ -71,7 +73,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 | Track | Scope | Command |
 | :--- | :--- | :--- |
-| **`E1`** | 9 offline mechanical fault-injection checks | `./evals/run-evals.sh --track e1` |
+| **`E1`** | 10 offline mechanical fault-injection checks (including atomic commits) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E4`** | Tier-1 context budgets (`ACTIVE_STATE.md <= 40` lines, `docs/ <= 6,000` tokens) & harness integrity | `./evals/run-evals.sh --track e4` |
@@ -88,7 +90,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 ├── AGENTS.md                        # Top-level Antigravity operating manual
 ├── .antigravity/rules.md            # Always-on workspace rules
 ├── .agents/
-│   ├── skills/                      # Specialist role skills (orchestrator, project-configuration, goal-authoring, contract-red-lock, debugger, redteam, verifier)
+│   ├── skills/                      # Specialist role skills (orchestrator, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier)
 │   └── workflows/                   # Slash workflows (/goal, /draft-goal, /swarm, /verify, /close-goal)
 ├── docs/                            # Curated Tier-1 docs (<= 6,000 tokens total; ACTIVE_STATE.md <= 40 lines)
 ├── goals/GOAL-TEMPLATE/             # Template for goals/GOAL-XXX/{spec.md,progress.md,decisions.md}
