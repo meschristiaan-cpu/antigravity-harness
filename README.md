@@ -1,0 +1,97 @@
+# Antigravity Agentic Engineering Harness
+
+A stack-agnostic operating manual, skill suite, mechanical guardrail system, and evaluation harness for **Google Antigravity**.
+
+Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-first TDD (`T1` lock), right-sized execution modes (`TEAMWORK` default, `SINGLE_AGENT` for small fixes, `ORCHESTRATED_PARALLEL` `/swarm` for 3+ disjoint tracks), script-owned bounded self-healing loops, independent read-only verification + Browser Subagent QA, and anti-bloat Tier-1 memory curation.
+
+---
+
+## Quick Start
+
+1. **Configure your stack (fail-closed by default):**
+   Edit [`scripts/harness.env`](scripts/harness.env) and uncomment/set the three required commands for your project:
+   ```bash
+   HARNESS_BUILD_CMD="..."
+   HARNESS_LINT_CMD="..."
+   HARNESS_TEST_CMD="..."
+   # Optional T4 full-pyramid commands:
+   # HARNESS_INTEGRATION_CMD="..."
+   # HARNESS_E2E_CMD="..."
+   ```
+
+2. **Verify harness hygiene & offline mechanical gates:**
+   ```bash
+   ./evals/run-evals.sh --track hygiene
+   ```
+
+3. **Run the two-command developer workflow in Antigravity:**
+   - `/draft-goal "<your feature or change>"` — decomposes requirements (`T0a`–`T0c`), authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}`, and pauses for a 30-second sign-off.
+   - `/goal GOAL-001` — drives `T1` contract lock, implementation (`T2`–`T3b`), full-pyramid testing (`T4`), independent verification + Browser Subagent QA (`T5`), and curated closeout (`T6`).
+
+---
+
+## Control Plane & Execution Modes
+
+Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`), which **never** writes application or test code directly. It inspects `docs/ACTIVE_STATE.md` and `goals/GOAL-XXX/progress.md`, enforces mechanical gates, and routes work into one of three modes:
+
+| Mode | Typical Share | When Used | Pipeline |
+| :--- | :---: | :--- | :--- |
+| **`[MODE: SINGLE_AGENT]`** | ~15% | Localized 1–2 file fix; zero schema, invariant, or contract changes | Direct edit → `./scripts/pre-merge-check.sh` |
+| **`[MODE: TEAMWORK]`** *(default)* | ~75–80% | Standard multi-layer features & refactors | `/draft-goal` (`T0a`–`T0c`) → `goal/GOAL-XXX` → `T1` lock → sequential `T2` → `T3` → `T3b` → `T4` → `/verify` (`T5`) → `/close-goal` (`T6`) |
+| **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`) | ~5–10% | $\ge 3$ strictly disjoint `Write` tracks behind a locked `T1` contract | `T1` lock → worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` → fan-in merge → `T4` → `/verify` (`T5`) → `/close-goal` (`T6`) |
+
+---
+
+## Lifecycle & Specialist Roles (`T0`–`T6`)
+
+| Stage | Role / Skill | Purpose |
+| :--- | :--- | :--- |
+| `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `PLANNER`) | Non-Goal check, vertical slicing, `AC-1..N`, read-only codebase mapping, mode selection, goal scaffolding, 30s sign-off pause |
+| `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + failing (Red) `*contract*` tests and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1` |
+| `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes via `./scripts/tdd-loop.sh "<scoped_test_cmd>"` |
+| *Escalation* | [`debugger-escalation`](.agents/skills/debugger-escalation/SKILL.md) (`DEBUGGER`) | Triggered on `tdd-loop.sh` circuit breaker (`exit 3`); applies minimal in-scope fix, runs `--reset`, logs root cause |
+| `T4` | Full Pyramid + [`redteam-adversary`](.agents/skills/redteam-adversary/SKILL.md) (`REDTEAM`) | Runs `HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`; runs adversarial probes (IDOR, replay, redaction, terminal-state mutation) on `[HIGH_RISK_ZERO_TRUST]` goals |
+| `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD` + Browser Subagent live verification of `[MANUAL]` items |
+| `T6` | `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), runs `git rm -r goals/GOAL-XXX/` |
+
+---
+
+## Mechanical Guardrails (`scripts/`)
+
+- **`./scripts/lock-t1.sh <GOAL-ID>`** — Verifies clean working tree, `goals/<GOAL-ID>/spec.md`, and tracked `*contract*` tests, then pins the `harness-t1` git tag.
+- **`./scripts/check-protected-paths.sh`** — Exits **`2`** if committed (`harness-t1..HEAD`), staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
+- **`./scripts/tdd-loop.sh "<cmd>" | --reset | --status`** — Persists retry counts in `$(git rev-parse --git-dir)/harness-loop-attempts` (worktree-safe), enforces protected paths before every run, resets on green, and trips a circuit breaker (**`exit 3`**) at `HARNESS_MAX_LOOP_ATTEMPTS`.
+- **`./scripts/pre-merge-check.sh`** — Fail-closed gate that requires `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env`, enforces `check-protected-paths.sh`, and runs build, lint, test, and optional integration/E2E suites.
+- **`./scripts/test-harness.sh`** — Runs 9 isolated offline fault-injection self-tests (`E1-01`–`E1-09`) in temporary git sandboxes without mutating the repository.
+
+---
+
+## Evals & CI Gate
+
+| Track | Scope | Command |
+| :--- | :--- | :--- |
+| **`E1`** | 9 offline mechanical fault-injection checks | `./evals/run-evals.sh --track e1` |
+| **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
+| **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
+| **`E4`** | Tier-1 context budgets (`ACTIVE_STATE.md <= 40` lines, `docs/ <= 6,000` tokens) & harness integrity | `./evals/run-evals.sh --track e4` |
+| **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
+
+[`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` and `./scripts/pre-merge-check.sh` on pull requests and pushes to `goal/**` branches.
+
+---
+
+## Repository Layout
+
+```text
+.
+├── AGENTS.md                        # Top-level Antigravity operating manual
+├── .antigravity/rules.md            # Always-on workspace rules
+├── .agents/
+│   ├── skills/                      # Specialist role skills (orchestrator, goal-authoring, contract-red-lock, debugger, redteam, verifier)
+│   └── workflows/                   # Slash workflows (/goal, /draft-goal, /swarm, /verify, /close-goal)
+├── docs/                            # Curated Tier-1 docs (<= 6,000 tokens total; ACTIVE_STATE.md <= 40 lines)
+├── goals/GOAL-TEMPLATE/             # Template for goals/GOAL-XXX/{spec.md,progress.md,decisions.md}
+├── scripts/                         # Fail-closed harness.env and mechanical gate scripts
+├── evals/                           # Offline hygiene/fault-injection runner and E1–E4 scenario cases
+└── .github/workflows/harness-gate.yml
+```
