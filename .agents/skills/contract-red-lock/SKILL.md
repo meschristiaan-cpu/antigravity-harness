@@ -20,10 +20,10 @@ Freeze the public boundary and acceptance contract **before** any implementation
    - Create/update test file(s) whose filename contains `contract` (e.g., `tests/auth_contract.test.ts`, `tests/test_billing_contract.py`, `tests/contract_api_test.go`).
    - Map every `AC-1..N` in `goals/GOAL-XXX/spec.md` to at least one contract assertion.
    - Run the contract test command and confirm it fails for the **right reason** (missing behavior, not syntax/import/environment errors).
-4. **Commit & Pin `harness-t1`:**
-   - Stage and commit the `T1` interfaces, `*contract*` tests, and finalized `goals/GOAL-XXX/spec.md`.
+4. **Commit Atomically & Pin `harness-t1`:**
+   - Stage and commit **only** the `T1` interfaces, `*contract*` tests, and finalized `goals/GOAL-XXX/spec.md` as a single atomic commit using Conventional Commits (e.g., `test(GOAL-XXX): lock T1 <feature> contract`).
    - Run `./scripts/lock-t1.sh GOAL-XXX`.
-   - Verify `./scripts/check-protected-paths.sh` exits `0`.
+   - Verify `./scripts/check-protected-paths.sh` and `./scripts/check-atomic-commits.sh` both exit `0`.
 5. **Update Progress & Hand Off:**
    - Record the pinned `harness-t1` commit SHA in `goals/GOAL-XXX/progress.md` and `docs/ACTIVE_STATE.md`.
    - Hand control back to `[ROLE: ORCHESTRATOR]` to dispatch `T2`–`T3b`.

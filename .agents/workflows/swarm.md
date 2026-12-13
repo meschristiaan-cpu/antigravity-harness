@@ -15,7 +15,7 @@ description: Execute gated [MODE: ORCHESTRATED_PARALLEL] worktree fan-out and fa
    - Dispatch each parallel worker strictly constrained to its `Write` scope and required to iterate via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`.
    - Escalate any `exit 3` circuit breaker to `.agents/skills/debugger-escalation/SKILL.md`.
 3. **Fan-In Merge & Cleanup:**
-   - Verify each worktree passes `./scripts/check-protected-paths.sh` and its scoped tests.
+   - Verify each worktree passes `./scripts/check-protected-paths.sh`, `./scripts/check-atomic-commits.sh goal/GOAL-XXX`, and its scoped tests (one clean atomic commit per track).
    - Merge `goal/GOAL-XXX-t2`, `goal/GOAL-XXX-t3`, and `goal/GOAL-XXX-t3b` back into `goal/GOAL-XXX` in order.
    - Remove temporary worktrees (`git worktree remove ../wt-GOAL-XXX-{t2,t3,t3b}`) and delete merged track branches.
 4. **Continue Pipeline:**

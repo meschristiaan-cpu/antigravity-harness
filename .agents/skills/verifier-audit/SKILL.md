@@ -13,9 +13,11 @@ description: T5 [ROLE: VERIFIER] fresh clean-context, strictly read-only audit o
 ## Audit Checklist
 1. **Mechanical Gates:**
    - Run `./scripts/check-protected-paths.sh` (must exit `0`).
+   - Run `./scripts/check-atomic-commits.sh` (must exit `0`; flags `WIP`/`fixup!`, non-conventional subjects, oversized mega-commits, or mixed harness/app commits with `exit 4`).
    - Run `./scripts/pre-merge-check.sh` (must exit `0`, including build, lint, unit, contract, and configured integration/E2E commands).
-2. **Diff Audit (`git diff origin/main...HEAD`):**
+2. **Diff & Commit History Audit (`git diff origin/main...HEAD` & `git log --stat origin/main..HEAD`):**
    - Verify every acceptance criterion `AC-1..N` in `goals/GOAL-XXX/spec.md` is genuinely satisfied (no dead code, skipped tests, mocked-out assertions, or scope creep).
+   - Verify each commit in `origin/main..HEAD` is logically atomic (one coherent concern per commit, clean Conventional Commit subject, no unrelated formatting or mixed-layer bundles).
    - Verify all invariants in `docs/INVARIANTS.md` hold.
    - If `[HIGH_RISK_ZERO_TRUST]`, confirm `T4` `[ROLE: REDTEAM]` probes ran and passed.
 3. **Browser Subagent Live QA (`[MANUAL]` Items):**

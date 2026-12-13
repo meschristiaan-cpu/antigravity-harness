@@ -24,6 +24,7 @@ Invoked **only** by `[ROLE: ORCHESTRATOR]` when a worker hits `./scripts/tdd-loo
    - Run `./scripts/check-protected-paths.sh` to verify zero protected-path violations (`exit 0`).
    - Run `./scripts/tdd-loop.sh --reset` to clear `.git/harness-loop-attempts`.
    - Re-run `./scripts/tdd-loop.sh "<scoped_test_cmd>"` to confirm green (`exit 0`).
+   - Keep the patch cleanly scoped (no `WIP`/debug leftovers) so the failing track lands as a single atomic commit (or commit a standalone `fix(<scope>): ...` if fixing an already-committed track).
 4. **Log Incident:**
    - Append a concise bullet (track, failure symptom, root cause, fix applied) under `Escalation & Debugger Log` in `goals/GOAL-XXX/progress.md`.
    - Return control to `[ROLE: ORCHESTRATOR]`.
