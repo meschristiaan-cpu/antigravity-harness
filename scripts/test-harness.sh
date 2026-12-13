@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (10 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (12 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (10 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (12 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -381,7 +381,52 @@ else
   fail "E1-11 Concurrent goal-scoped lock test failed"
 fi
 
-echo "E1 Summary: ${PASSED}/11 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-12: install-hooks.sh blocks protected-path and WIP commits locally & uninstalls cleanly
+# ------------------------------------------------------------------------------
+R12="$TMP_BASE/r12"
+init_sandbox_repo "$R12"
+set +e
+(
+  cd "$R12"
+  git checkout -q -b goal/GOAL-001
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  ./scripts/install-hooks.sh >/dev/null 2>&1; rc_install=$?
+
+  # 1) pre-commit blocks committing tampered *contract* file
+  echo "tamper" >> tests/app_contract.test
+  git add tests/app_contract.test
+  git commit -q -m "test(app): illegal tamper" >/dev/null 2>&1; rc_tamper_commit=$?
+  git reset -q HEAD tests/app_contract.test
+  git checkout -- tests/app_contract.test
+
+  # 2) commit-msg blocks WIP subject on clean src/ change
+  echo "ok" >> src/app.txt
+  git add src/app.txt
+  git commit -q -m "WIP: bad message" >/dev/null 2>&1; rc_wip_commit=$?
+
+  # 3) Clean Conventional Commit on src/ succeeds
+  git commit -q -m "feat(app): clean hooked commit" >/dev/null 2>&1; rc_clean_commit=$?
+
+  # 4) --uninstall removes harness hooks cleanly
+  ./scripts/install-hooks.sh --uninstall >/dev/null 2>&1; rc_uninstall=$?
+  test ! -f .git/hooks/pre-commit && test ! -f .git/hooks/commit-msg; rc_gone=$?
+
+  if (( rc_install == 0 && rc_tamper_commit != 0 && rc_wip_commit != 0 && rc_clean_commit == 0 && rc_uninstall == 0 && rc_gone == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: rc_install=$rc_install rc_tamper_commit=$rc_tamper_commit rc_wip_commit=$rc_wip_commit rc_clean_commit=$rc_clean_commit rc_uninstall=$rc_uninstall rc_gone=$rc_gone" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-12 install-hooks.sh enforces pre-commit + commit-msg locally and uninstalls cleanly"
+else
+  fail "E1-12 install-hooks.sh fault-injection test failed"
+fi
+
+echo "E1 Summary: ${PASSED}/12 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi
