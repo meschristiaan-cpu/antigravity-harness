@@ -9,7 +9,7 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
 ## Quick Start
 
 1. **Configure your stack (fail-closed by default):**
-   Edit [`scripts/harness.env`](scripts/harness.env) and uncomment/set the three required commands for your project:
+   Use the [`project-configuration`](.agents/skills/project-configuration/SKILL.md) skill (or edit [`scripts/harness.env`](scripts/harness.env) directly) to detect your stack, configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD`, hydrate Tier-1 `docs/`, and align CI:
    ```bash
    HARNESS_BUILD_CMD="..."
    HARNESS_LINT_CMD="..."
@@ -46,6 +46,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 | Stage | Role / Skill | Purpose |
 | :--- | :--- | :--- |
+| *Setup* | [`project-configuration`](.agents/skills/project-configuration/SKILL.md) (`CONFIGURATOR`) | Detects project stack, configures `scripts/harness.env`, hydrates Tier-1 `docs/` within budgets, aligns CI, and verifies `pre-merge-check.sh` + hygiene |
 | `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `PLANNER`) | Non-Goal check, vertical slicing, `AC-1..N`, read-only codebase mapping, mode selection, goal scaffolding, 30s sign-off pause |
 | `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + failing (Red) `*contract*` tests and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1` |
 | `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes via `./scripts/tdd-loop.sh "<scoped_test_cmd>"` |
@@ -87,7 +88,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 ├── AGENTS.md                        # Top-level Antigravity operating manual
 ├── .antigravity/rules.md            # Always-on workspace rules
 ├── .agents/
-│   ├── skills/                      # Specialist role skills (orchestrator, goal-authoring, contract-red-lock, debugger, redteam, verifier)
+│   ├── skills/                      # Specialist role skills (orchestrator, project-configuration, goal-authoring, contract-red-lock, debugger, redteam, verifier)
 │   └── workflows/                   # Slash workflows (/goal, /draft-goal, /swarm, /verify, /close-goal)
 ├── docs/                            # Curated Tier-1 docs (<= 6,000 tokens total; ACTIVE_STATE.md <= 40 lines)
 ├── goals/GOAL-TEMPLATE/             # Template for goals/GOAL-XXX/{spec.md,progress.md,decisions.md}

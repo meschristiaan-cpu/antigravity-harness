@@ -108,6 +108,7 @@ run_e4() {
     "AGENTS.md"
     ".antigravity/rules.md"
     ".agents/skills/orchestrator-control/SKILL.md"
+    ".agents/skills/project-configuration/SKILL.md"
     ".agents/skills/goal-authoring/SKILL.md"
     ".agents/skills/contract-red-lock/SKILL.md"
     ".agents/skills/debugger-escalation/SKILL.md"
