@@ -8,8 +8,8 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
 
 ## Quick Start
 
-1. **Configure your stack (fail-closed by default):**
-   Use the [`project-configuration`](.agents/skills/project-configuration/SKILL.md) skill (or edit [`scripts/harness.env`](scripts/harness.env) directly) to detect your stack, configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD`, hydrate Tier-1 `docs/`, and align CI:
+1. **Configure your stack on a dedicated branch (fail-closed by default):**
+   Use the [`project-configuration`](.agents/skills/project-configuration/SKILL.md) skill (which branches off `main` onto `chore/configure-harness` so `main` stays clean for PR review) to detect your stack, configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD`, hydrate Tier-1 `docs/`, and align CI:
    ```bash
    HARNESS_BUILD_CMD="..."
    HARNESS_LINT_CMD="..."
@@ -50,7 +50,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 | Stage | Role / Skill | Purpose |
 | :--- | :--- | :--- |
-| *Setup* | [`project-configuration`](.agents/skills/project-configuration/SKILL.md) (`CONFIGURATOR`) | Detects project stack, configures `scripts/harness.env`, hydrates Tier-1 `docs/` within budgets, aligns CI, and verifies `pre-merge-check.sh` + hygiene |
+| *Setup* | [`project-configuration`](.agents/skills/project-configuration/SKILL.md) (`CONFIGURATOR`) | Branches onto `chore/configure-harness` (keeps `main` clean), detects stack, configures `scripts/harness.env`, hydrates Tier-1 `docs/`, aligns CI, and verifies all gates |
 | *Commit Hygiene* | [`atomic-commits`](.agents/skills/atomic-commits/SKILL.md) (`T1`–`T6`) | Enforces one cohesive, buildable Conventional Commit per stage (`<= 100` chars, zero `WIP`/`fixup!`, no mixed harness/app commits) |
 | `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `PLANNER`) | Non-Goal check, vertical slicing, `AC-1..N`, read-only codebase mapping, mode selection, goal scaffolding, 30s sign-off pause |
 | `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + failing (Red) `*contract*` tests and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1/GOAL-XXX` |
