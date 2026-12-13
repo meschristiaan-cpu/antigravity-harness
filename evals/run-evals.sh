@@ -115,6 +115,7 @@ run_e4() {
     ".agents/skills/debugger-escalation/SKILL.md"
     ".agents/skills/redteam-adversary/SKILL.md"
     ".agents/skills/verifier-audit/SKILL.md"
+    ".agents/skills/retrospective-learn/SKILL.md"
     ".agents/workflows/goal.md"
     ".agents/workflows/draft-goal.md"
     ".agents/workflows/swarm.md"

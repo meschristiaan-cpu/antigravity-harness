@@ -55,6 +55,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | `T4` | Full Pyramid + [`redteam-adversary`](.agents/skills/redteam-adversary/SKILL.md) (`REDTEAM`) | Runs `HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`; runs adversarial probes (IDOR, replay, redaction, terminal-state mutation) on `[HIGH_RISK_ZERO_TRUST]` goals |
 | `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD`, commit atomicity, and Browser Subagent live verification of `[MANUAL]` items |
 | `T6` | `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), runs `git rm -r goals/GOAL-XXX/` |
+| *Reflect* | [`retrospective-learn`](.agents/skills/retrospective-learn/SKILL.md) (`/learn`) | Anti-bloat distillation of Debugger/Verifier findings & user corrections (prefers tests/evals over prose; human approval for rules; default no-op) |
 
 ---
 
@@ -90,7 +91,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 ├── AGENTS.md                        # Top-level Antigravity operating manual
 ├── .antigravity/rules.md            # Always-on workspace rules
 ├── .agents/
-│   ├── skills/                      # Specialist role skills (orchestrator, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier)
+│   ├── skills/                      # Specialist role skills (orchestrator, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
 │   └── workflows/                   # Slash workflows (/goal, /draft-goal, /swarm, /verify, /close-goal)
 ├── docs/                            # Curated Tier-1 docs (<= 6,000 tokens total; ACTIVE_STATE.md <= 40 lines)
 ├── goals/GOAL-TEMPLATE/             # Template for goals/GOAL-XXX/{spec.md,progress.md,decisions.md}

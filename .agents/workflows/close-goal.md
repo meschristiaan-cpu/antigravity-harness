@@ -10,7 +10,8 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
    - Promote only durable architectural decisions (`<= 3` bullets per ADR) from `goals/GOAL-XXX/decisions.md` into `docs/DECISIONS.md`.
    - Prune and update `docs/ACTIVE_STATE.md` to clear the active goal and keep it strictly `<= 40` lines.
    - Keep total Tier-1 `docs/` strictly `<= 6,000` tokens.
-3. **Remove Ephemeral Goal Folder, Commit Atomically & Release Lock:**
+3. **Optional Learning Harvest, Goal Removal, Atomic Commit & Lock Release:**
+   - Before deleting `goals/GOAL-XXX/`, if `progress.md` (`Escalation & Debugger Log`) or `T4`/`T5` findings contain durable, recurring lessons, run `.agents/skills/retrospective-learn/SKILL.md` (no-op if none qualify).
    - Remove the finished goal directory: `git rm -r goals/GOAL-XXX/`.
    - Commit the `T6` curation changes as a single atomic commit (e.g., `docs(GOAL-XXX): curate Tier-1 docs and close goal`).
    - Reset loop counter (`./scripts/tdd-loop.sh --reset`) and remove the goal-scoped `harness-t1` tag (`git tag -d harness-t1`) once all implementation commits are verified and before final hygiene/merge closeout.
