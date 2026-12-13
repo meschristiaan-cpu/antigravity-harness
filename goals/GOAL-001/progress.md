@@ -1,15 +1,15 @@
 # Goal Progress: `GOAL-001`
 
-- **Current Phase:** `T1` (Ready for contract lock on `goal/GOAL-001`)
+- **Current Phase:** `T2` (Domain implementation)
 - **Execution Mode:** `[MODE: TEAMWORK]`
 - **Branch:** `goal/GOAL-001`
-- **T1 Lock Commit (`harness-t1`):** _(Pending `lock-t1.sh`)_
+- **T1 Lock Commit (`harness-t1`):** `86e25b9`
 
 ## Stage Checklist
 - [x] `T0a` `[ROLE: DECOMPOSER]` — Non-goals checked, sliced, `AC-1..N` defined
 - [x] `T0b` `[ROLE: EXPLORER]` — Codebase read-only discovery & mode selected
 - [x] `T0c` `[ROLE: PLANNER]` — Goal artifacts authored & `/goal GOAL-001` invoked
-- [ ] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
+- [x] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run (`86e25b9`)
 - [ ] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3` API/persistence implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3b` UI/client implementation green via `./scripts/tdd-loop.sh` & committed atomically
