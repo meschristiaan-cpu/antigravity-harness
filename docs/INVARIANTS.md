@@ -10,4 +10,7 @@
 5. **Anti-Bloat Context Budgets:** `docs/ACTIVE_STATE.md` stays `<= 40` lines and total Tier-1 `docs/` stays `<= 6,000` tokens.
 
 ## Domain Invariants
-- _(Add non-negotiable security, data-integrity, idempotency, and state-transition invariants for this repository here.)_
+- `INV-D1` **Strict RBAC & Anti-IDOR Isolation:** Every patient/entry read or write verifies authenticated session, role, and care-team assignment; unauthorized access returns `403` without leaking existence or PHI.
+- `INV-D2` **Immutable Clinical History:** Finalized clinical entries are never updated in place or deleted; `VOIDED` and `SUPERSEDED` are terminal states.
+- `INV-D3` **Append-Only Tamper-Evident Audit Log:** Security and PHI operations emit SHA-256 hash-chained audit rows protected against `UPDATE`/`DELETE` at both application and SQLite trigger layers.
+- `INV-D4` **Zero-PHI Logging:** Structured logs and error responses never emit patient identifiers, clinical content, passwords, or session tokens.
