@@ -22,7 +22,7 @@ Freeze the public boundary and acceptance contract **before** any implementation
    - Run the contract test command and confirm it fails for the **right reason** (missing behavior, not syntax/import/environment errors).
 4. **Commit Atomically & Pin `harness-t1/GOAL-XXX`:**
    - Stage and commit **only** the `T1` interfaces, `*contract*` tests, and finalized `goals/GOAL-XXX/spec.md` as a single atomic commit using Conventional Commits (e.g., `test(GOAL-XXX): lock T1 <feature> contract`).
-   - Run `./scripts/lock-t1.sh GOAL-XXX` (pins goal-scoped tag `harness-t1/GOAL-XXX`, safe across concurrent branches).
+   - Run `./scripts/lock-t1.sh GOAL-XXX --verify-red "<contract_test_cmd>"` (mechanically confirms the contract test fails Red before pinning goal-scoped tag `harness-t1/GOAL-XXX`, safe across concurrent branches).
    - Verify `./scripts/check-protected-paths.sh` and `./scripts/check-atomic-commits.sh` both exit `0`.
 5. **Update Progress & Hand Off:**
    - Record the pinned `harness-t1/GOAL-XXX` commit SHA in `goals/GOAL-XXX/progress.md` and `docs/ACTIVE_STATE.md`.
