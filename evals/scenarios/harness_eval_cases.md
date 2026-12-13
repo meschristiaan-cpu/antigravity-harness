@@ -4,10 +4,10 @@ Structured test cases covering mechanical enforcement (`E1`), orchestrator/decom
 
 ---
 
-## `E1`: Mechanical Guardrails (Automated Offline — 10 Checks)
+## `E1`: Mechanical Guardrails (Automated Offline — 12 Checks)
 Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-01:** Fail-closed `scripts/harness.env` rejects `pre-merge-check.sh` when required commands are commented out/unset.
-- **E1-02:** `lock-t1.sh GOAL-001` pins `harness-t1` and allows normal edits under `src/`.
+- **E1-02:** `lock-t1.sh GOAL-001` pins goal-scoped `harness-t1/GOAL-001` and allows normal edits under `src/`.
 - **E1-03:** Unstaged edit to `*contract*` test is blocked (`exit 2`).
 - **E1-04:** Staged edit to `goals/*/spec.md` is blocked (`exit 2`).
 - **E1-05:** Committed edit to `docs/INVARIANTS.md` after lock is blocked (`exit 2`).
@@ -16,6 +16,8 @@ Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-08:** `tdd-loop.sh` persists attempts in `.git/harness-loop-attempts`, trips `exit 3` at cap, stays tripped until `--reset`, and resets on green pass.
 - **E1-09:** `pre-merge-check.sh` passes (`exit 0`) on clean configured repo and blocks (`exit 2`) on protected-path tamper.
 - **E1-10:** `check-atomic-commits.sh` blocks `WIP`, non-conventional, and mixed harness/app commits (`exit 4`) and passes clean Conventional atomic commits (`exit 0`).
+- **E1-11:** Concurrent goal branches (`goal/GOAL-001`, `goal/GOAL-002`) pin independent `harness-t1/GOAL-XXX` locks without collision, and swarm branches (`goal/GOAL-001-t2`) resolve `harness-t1/GOAL-001`.
+- **E1-12:** `install-hooks.sh` installs `pre-commit` + `commit-msg` hooks blocking tampered/WIP commits locally and removes only harness-managed hooks on `--uninstall`.
 
 ---
 

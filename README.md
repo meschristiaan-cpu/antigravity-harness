@@ -61,12 +61,13 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 ## Mechanical Guardrails (`scripts/`)
 
-- **`./scripts/lock-t1.sh <GOAL-ID>`** — Verifies clean working tree, `goals/<GOAL-ID>/spec.md`, and tracked `*contract*` tests, then pins the `harness-t1` git tag.
-- **`./scripts/check-protected-paths.sh`** — Exits **`2`** if committed (`harness-t1..HEAD`), staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
+- **`./scripts/lock-t1.sh <GOAL-ID> [--force]`** — Verifies clean working tree, `goals/<GOAL-ID>/spec.md`, and tracked `*contract*` tests, then pins a goal-scoped `harness-t1/<GOAL-ID>` git tag (safe across concurrent branches; `--force` reserved for the audited Contract Amendment Protocol).
+- **`./scripts/check-protected-paths.sh [GOAL-ID]`** — Auto-resolves `harness-t1/<GOAL-ID>` (including `/swarm` branches like `goal/GOAL-001-t2`, with legacy `harness-t1` fallback) and exits **`2`** if committed, staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
 - **`./scripts/check-atomic-commits.sh [base_ref]`** — Exits **`4`** if any unmerged commit uses `WIP`/`fixup!`/`squash!`, violates Conventional Commits (`<= 72` chars), exceeds `HARNESS_ATOMIC_MAX_FILES` (default `20`), or mixes harness control files with application source.
+- **`./scripts/install-hooks.sh [--install | --uninstall | --status]`** — Opt-in local git hooks enforcing `check-protected-paths.sh` in `pre-commit` and Conventional Commits in `commit-msg` (refuses to overwrite Husky/Lefthook or custom hooks without `--force`).
 - **`./scripts/tdd-loop.sh "<cmd>" | --reset | --status`** — Persists retry counts in `$(git rev-parse --git-dir)/harness-loop-attempts` (worktree-safe), enforces protected paths before every run, resets on green, and trips a circuit breaker (**`exit 3`**) at `HARNESS_MAX_LOOP_ATTEMPTS`.
 - **`./scripts/pre-merge-check.sh`** — Fail-closed gate that requires `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env`, enforces `check-protected-paths.sh` and `check-atomic-commits.sh`, and runs build, lint, test, and optional integration/E2E suites.
-- **`./scripts/test-harness.sh`** — Runs 10 isolated offline fault-injection self-tests (`E1-01`–`E1-10`) in temporary git sandboxes without mutating the repository.
+- **`./scripts/test-harness.sh`** — Runs 12 isolated offline fault-injection self-tests (`E1-01`–`E1-12`) in temporary git sandboxes without mutating the repository.
 
 ---
 
@@ -74,13 +75,13 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 | Track | Scope | Command |
 | :--- | :--- | :--- |
-| **`E1`** | 10 offline mechanical fault-injection checks (including atomic commits) | `./evals/run-evals.sh --track e1` |
+| **`E1`** | 12 offline mechanical fault-injection checks (including concurrent locks, atomic commits, and local hooks) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E4`** | Tier-1 context budgets (`ACTIVE_STATE.md <= 40` lines, `docs/ <= 6,000` tokens) & harness integrity | `./evals/run-evals.sh --track e4` |
 | **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
 
-[`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` and `./scripts/pre-merge-check.sh` on pull requests and pushes to `goal/**` branches.
+[`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` on all PRs and `goal/**` branches, and runs fail-closed `./scripts/pre-merge-check.sh` on every cloned/adopting repository.
 
 ---
 

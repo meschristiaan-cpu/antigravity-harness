@@ -128,6 +128,7 @@ run_e4() {
     "scripts/lock-t1.sh"
     "scripts/check-protected-paths.sh"
     "scripts/check-atomic-commits.sh"
+    "scripts/install-hooks.sh"
     "scripts/tdd-loop.sh"
     "scripts/pre-merge-check.sh"
     "scripts/test-harness.sh"
