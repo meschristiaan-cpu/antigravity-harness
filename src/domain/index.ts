@@ -1,16 +1,7 @@
-import type {
-  AuditService,
-  AuthService,
-  DossierService,
-  LogSink,
-  RedactPhiFn,
-  SafeLogger,
-  SanitizeErrorResponseFn,
-} from '../contracts';
+import type { AuditService, AuthService } from '../contracts';
 import type {
   AuditRepository,
   ClinicalEntryRepository,
-  InMemoryRepositories,
   PatientRepository,
   SessionRepository,
   UserRepository,
@@ -48,30 +39,14 @@ export interface AuditServiceDeps {
   now?: () => Date;
 }
 
-export function createInMemoryRepositories(): InMemoryRepositories {
-  throw new Error('NOT_IMPLEMENTED');
-}
-
-export function createAuthService(_deps: AuthServiceDeps): AuthService {
-  throw new Error('NOT_IMPLEMENTED');
-}
-
-export function createDossierService(_deps: DossierServiceDeps): DossierService {
-  throw new Error('NOT_IMPLEMENTED');
-}
-
-export function createAuditService(_deps: AuditServiceDeps): AuditService {
-  throw new Error('NOT_IMPLEMENTED');
-}
-
-export function createSafeLogger(_sink?: LogSink): SafeLogger {
-  throw new Error('NOT_IMPLEMENTED');
-}
-
-export const redactPhi: RedactPhiFn = (_value: unknown): unknown => {
-  throw new Error('NOT_IMPLEMENTED');
-};
-
-export const sanitizeErrorResponse: SanitizeErrorResponseFn = (_err: unknown) => {
-  throw new Error('NOT_IMPLEMENTED');
-};
+export { createInMemoryRepositories } from './in-memory-repositories';
+export { createAuthService, hashSessionToken } from './auth';
+export { createDossierService } from './dossier';
+export { createAuditService, computeAuditEntryHash } from './audit';
+export {
+  createSafeLogger,
+  isSensitiveKey,
+  redactPhi,
+  sanitizeErrorResponse,
+  scrubSensitiveText,
+} from './redaction';
