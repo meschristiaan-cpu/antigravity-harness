@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (9 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (10 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (9 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (10 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -273,7 +273,7 @@ EOF
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
   echo "impl" >> src/app.txt
   git add src/app.txt
-  git commit -q -m "Implement feature in src/"
+  git commit -q -m "feat(src): implement app feature"
   ./scripts/pre-merge-check.sh >/dev/null 2>&1; rc_clean=$?
   echo "tamper" >> tests/app_contract.test
   ./scripts/pre-merge-check.sh >/dev/null 2>&1; rc_tamper=$?
@@ -291,7 +291,53 @@ else
   fail "E1-09 pre-merge-check.sh end-to-end verification failed"
 fi
 
-echo "E1 Summary: ${PASSED}/9 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-10: check-atomic-commits.sh rejects WIP, non-conventional, and mixed commits (exit 4)
+# ------------------------------------------------------------------------------
+R10="$TMP_BASE/r10"
+init_sandbox_repo "$R10"
+set +e
+(
+  cd "$R10"
+  git checkout -q -b goal/GOAL-001
+  # 1) WIP commit must fail with exit 4
+  echo "a" >> src/app.txt && git add src/app.txt && git commit -q -m "WIP: half baked"
+  ./scripts/check-atomic-commits.sh main >/dev/null 2>&1; rc_wip=$?
+
+  # 2) Non-conventional commit must fail with exit 4
+  git reset -q --hard main
+  echo "b" >> src/app.txt && git add src/app.txt && git commit -q -m "updated stuff"
+  ./scripts/check-atomic-commits.sh main >/dev/null 2>&1; rc_nonconv=$?
+
+  # 3) Mixed harness + app source commit must fail with exit 4
+  git reset -q --hard main
+  mkdir -p .agents/skills/demo
+  echo "c" >> src/app.txt && echo "# demo" > .agents/skills/demo/SKILL.md
+  git add src/app.txt .agents/skills/demo/SKILL.md
+  git commit -q -m "feat(all): mix harness and app code"
+  ./scripts/check-atomic-commits.sh main >/dev/null 2>&1; rc_mixed=$?
+
+  # 4) Clean atomic Conventional Commit must pass with exit 0
+  git reset -q --hard main
+  echo "d" >> src/app.txt && git add src/app.txt
+  git commit -q -m "feat(app): add clean atomic change"
+  ./scripts/check-atomic-commits.sh main >/dev/null 2>&1; rc_good=$?
+
+  if (( rc_wip == 4 && rc_nonconv == 4 && rc_mixed == 4 && rc_good == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: rc_wip=$rc_wip rc_nonconv=$rc_nonconv rc_mixed=$rc_mixed rc_good=$rc_good" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-10 check-atomic-commits.sh blocks WIP/non-conventional/mixed commits (exit 4) and passes clean atomic commits"
+else
+  fail "E1-10 check-atomic-commits.sh fault-injection test failed"
+fi
+
+echo "E1 Summary: ${PASSED}/10 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi

@@ -38,6 +38,7 @@ fi
 
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   "$SCRIPT_DIR/check-protected-paths.sh"
+  "$SCRIPT_DIR/check-atomic-commits.sh"
 fi
 
 echo "==> [pre-merge] Build: ${HARNESS_BUILD_CMD}"
