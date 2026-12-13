@@ -303,6 +303,73 @@ describe('Clinical Entries Lifecycle, Immutability Triggers, Audit & Zero-PHI Lo
         toVoidEntryId,
       );
     }).toThrow(/clinical_entries is immutable/);
+
+    // Amend activeEntryId legitimately once, then verify SQLite partial unique index blocks a second superseding row
+    await instance.services.dossier.amendEntry(
+      {
+        id: seeded.users.clinician.id,
+        email: seeded.users.clinician.email,
+        fullName: seeded.users.clinician.fullName,
+        role: seeded.users.clinician.role,
+      },
+      seeded.patients.primary.id,
+      activeEntryId,
+      {
+        reason: 'Legitimate single amendment before unique index check',
+        payload: {
+          code: 'I10',
+          description: 'Essential hypertension, confirmed on follow-up',
+          severity: 'MODERATE',
+        },
+      },
+    );
+
+    // Raw SQL duplicate supersedes_entry_id insert is rejected by idx_clinical_entries_unique_supersedes
+    expect(() => {
+      db.prepare(
+        `INSERT INTO clinical_entries (
+          id, patient_id, category, status, payload_json, author_id, created_at,
+          supersedes_entry_id, superseded_by_entry_id, amendment_reason,
+          voided_at, voided_by, void_reason
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        'dup-supersede-raw-sql',
+        seeded.patients.primary.id,
+        'DIAGNOSIS',
+        'ACTIVE',
+        JSON.stringify({ code: 'I10', description: 'Duplicate raw amend' }),
+        seeded.users.clinician.id,
+        new Date().toISOString(),
+        activeEntryId,
+        null,
+        'Duplicate raw amendment attempt',
+        null,
+        null,
+        null,
+      );
+    }).toThrow(/UNIQUE constraint failed/);
+
+    // Repository maps the same SQLite UNIQUE violation cleanly to 409 TERMINAL_STATE_CONFLICT
+    await expect(
+      instance.repos.entries.create({
+        id: 'dup-supersede-repo',
+        patientId: seeded.patients.primary.id,
+        category: 'DIAGNOSIS',
+        status: 'ACTIVE',
+        payload: { code: 'I10', description: 'Duplicate repo amend' },
+        authorId: seeded.users.clinician.id,
+        createdAt: new Date().toISOString(),
+        supersedesEntryId: activeEntryId,
+        supersededByEntryId: null,
+        amendmentReason: 'Duplicate repo amendment attempt',
+        voidedAt: null,
+        voidedBy: null,
+        voidReason: null,
+      }),
+    ).rejects.toMatchObject({
+      code: 'TERMINAL_STATE_CONFLICT',
+      statusCode: 409,
+    });
   });
 
   it('restricts /api/audit and /api/audit/verify to ADMIN and emits zero PHI in structured logs', async () => {

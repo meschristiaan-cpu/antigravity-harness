@@ -60,6 +60,10 @@ CREATE TABLE IF NOT EXISTS clinical_entries (
 CREATE INDEX IF NOT EXISTS idx_clinical_entries_patient_created
   ON clinical_entries(patient_id, created_at);
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_clinical_entries_unique_supersedes
+  ON clinical_entries(supersedes_entry_id)
+  WHERE supersedes_entry_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS audit_events (
   id TEXT PRIMARY KEY,
   sequence INTEGER NOT NULL UNIQUE,

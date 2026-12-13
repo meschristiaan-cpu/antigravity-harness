@@ -422,21 +422,35 @@ export function createSqliteRepositories(db: DatabaseSync): RepositoryBundle {
 
   const entries: ClinicalEntryRepository = {
     async create(entry: ClinicalEntry): Promise<ClinicalEntry> {
-      insertEntryStmt.run(
-        entry.id,
-        entry.patientId,
-        entry.category,
-        entry.status,
-        JSON.stringify(entry.payload),
-        entry.authorId,
-        entry.createdAt,
-        entry.supersedesEntryId,
-        entry.supersededByEntryId,
-        entry.amendmentReason,
-        entry.voidedAt,
-        entry.voidedBy,
-        entry.voidReason,
-      );
+      try {
+        insertEntryStmt.run(
+          entry.id,
+          entry.patientId,
+          entry.category,
+          entry.status,
+          JSON.stringify(entry.payload),
+          entry.authorId,
+          entry.createdAt,
+          entry.supersedesEntryId,
+          entry.supersededByEntryId,
+          entry.amendmentReason,
+          entry.voidedAt,
+          entry.voidedBy,
+          entry.voidReason,
+        );
+      } catch (err) {
+        if (
+          isUniqueConstraintError(err, 'supersedes_entry_id') ||
+          isUniqueConstraintError(err, 'idx_clinical_entries_unique_supersedes')
+        ) {
+          throw new DomainError(
+            'TERMINAL_STATE_CONFLICT',
+            409,
+            'Clinical entry has already been superseded',
+          );
+        }
+        throw err;
+      }
       return structuredClone(entry);
     },
 
