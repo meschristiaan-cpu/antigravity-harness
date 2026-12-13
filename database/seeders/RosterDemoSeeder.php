@@ -1,0 +1,69 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\ShiftStatus;
+use App\Models\Cleaner;
+use App\Models\Shift;
+use App\Models\Site;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class RosterDemoSeeder extends Seeder
+{
+    public function run(): void
+    {
+        User::query()->firstOrCreate(
+            ['email' => 'admin@cleanroster.test'],
+            [
+                'name' => 'Roster Operations Manager',
+                'password' => Hash::make('password'),
+            ]
+        );
+
+        $cleaners = collect([
+            ['name' => 'Maria Santos', 'email' => 'maria@cleanroster.test', 'phone' => '+31 6 1001 2001', 'hourly_rate_cents' => 2600, 'is_active' => true],
+            ['name' => 'Liam van Dijk', 'email' => 'liam@cleanroster.test', 'phone' => '+31 6 1001 2002', 'hourly_rate_cents' => 2800, 'is_active' => true],
+            ['name' => 'Sofia Kowalski', 'email' => 'sofia@cleanroster.test', 'phone' => '+31 6 1001 2003', 'hourly_rate_cents' => 2550, 'is_active' => true],
+            ['name' => 'Noah Vermeulen', 'email' => 'noah@cleanroster.test', 'phone' => '+31 6 1001 2004', 'hourly_rate_cents' => 2700, 'is_active' => true],
+            ['name' => 'Elena Petrov', 'email' => 'elena@cleanroster.test', 'phone' => '+31 6 1001 2005', 'hourly_rate_cents' => 2450, 'is_active' => false],
+        ])->map(fn (array $data) => Cleaner::query()->firstOrCreate(['email' => $data['email']], $data));
+
+        $sites = collect([
+            ['name' => 'Apex Tower HQ', 'address' => 'Zuidasplein 10, Amsterdam', 'client_name' => 'Apex Holdings BV', 'required_cleaners' => 2, 'is_active' => true],
+            ['name' => 'Harbor Medical Plaza', 'address' => 'Maashaven 44, Rotterdam', 'client_name' => 'Harbor Health Group', 'required_cleaners' => 2, 'is_active' => true],
+            ['name' => 'Northgate Logistics Hub', 'address' => 'Industrieweg 88, Utrecht', 'client_name' => 'Northgate Freight', 'required_cleaners' => 1, 'is_active' => true],
+            ['name' => 'Metro Retail Center', 'address' => 'Kalverstraat 210, Amsterdam', 'client_name' => 'Metro Properties', 'required_cleaners' => 1, 'is_active' => true],
+        ])->map(fn (array $data) => Site::query()->firstOrCreate(['name' => $data['name']], $data));
+
+        if (Shift::query()->exists()) {
+            return;
+        }
+
+        $monday = CarbonImmutable::now()->startOfWeek();
+
+        $schedule = [
+            [$sites[0]->id, $cleaners[0]->id, $monday->setTime(6, 0), $monday->setTime(10, 0), ShiftStatus::Completed, 'Executive floors & glass lobby'],
+            [$sites[1]->id, $cleaners[1]->id, $monday->setTime(18, 0), $monday->setTime(22, 0), ShiftStatus::Completed, 'Sterile wing & reception'],
+            [$sites[0]->id, $cleaners[0]->id, $monday->addDay()->setTime(6, 0), $monday->addDay()->setTime(10, 0), ShiftStatus::InProgress, 'Morning office sanitize'],
+            [$sites[2]->id, $cleaners[2]->id, $monday->addDay()->setTime(14, 0), $monday->addDay()->setTime(18, 0), ShiftStatus::InProgress, 'Loading bay & breakrooms'],
+            [$sites[3]->id, $cleaners[3]->id, $monday->addDays(2)->setTime(7, 0), $monday->addDays(2)->setTime(11, 0), ShiftStatus::Scheduled, 'Atrium floor polish'],
+            [$sites[1]->id, $cleaners[1]->id, $monday->addDays(2)->setTime(18, 0), $monday->addDays(2)->setTime(22, 0), ShiftStatus::Scheduled, 'Clinic exam rooms'],
+            [$sites[0]->id, $cleaners[2]->id, $monday->addDays(3)->setTime(6, 0), $monday->addDays(3)->setTime(10, 0), ShiftStatus::Scheduled, 'Conference suites'],
+            [$sites[2]->id, $cleaners[3]->id, $monday->addDays(4)->setTime(15, 0), $monday->addDays(4)->setTime(19, 0), ShiftStatus::Scheduled, 'Weekly deep clean'],
+        ];
+
+        foreach ($schedule as [$siteId, $cleanerId, $startsAt, $endsAt, $status, $notes]) {
+            Shift::query()->create([
+                'site_id' => $siteId,
+                'cleaner_id' => $cleanerId,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+                'status' => $status,
+                'notes' => $notes,
+            ]);
+        }
+    }
+}

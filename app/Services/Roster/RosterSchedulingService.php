@@ -13,6 +13,7 @@ use App\Models\Shift;
 use App\Models\Site;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Schema;
 
 class RosterSchedulingService implements RosterSchedulingContract
@@ -111,7 +112,7 @@ class RosterSchedulingService implements RosterSchedulingContract
         $start = CarbonImmutable::instance($weekStart)->startOfWeek();
         $end = $start->endOfWeek();
 
-        if (! class_exists(Shift::class) || ! Schema::hasTable('shifts')) {
+        if (Facade::getFacadeApplication() === null || ! class_exists(Shift::class) || ! Schema::hasTable('shifts')) {
             return new WeeklySummary(0, 0, 0, 0, 0, 0.0, 0, 0);
         }
 
