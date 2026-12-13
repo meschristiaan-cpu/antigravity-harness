@@ -13,6 +13,8 @@ use App\Models\Site;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RosterDemoSeeder;
+use Filament\Facades\Filament;
+use Filament\Models\Contracts\FilamentUser;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Livewire\livewire;
@@ -145,4 +147,25 @@ it('creates shifts via Filament CreateShift page and surfaces overlap conflicts'
         ->assertHasNoFormErrors();
 
     expect(Shift::query()->where('notes', 'Weekend deep clean')->exists())->toBeTrue();
+
+    livewire(CreateShift::class)
+        ->fillForm([
+            'site_id' => $site->id,
+            'cleaner_id' => $cleaner->id,
+            'starts_at' => $saturday->setTime(10, 0)->format('Y-m-d H:i:s'),
+            'ends_at' => $saturday->setTime(12, 0)->format('Y-m-d H:i:s'),
+            'notes' => 'Conflicting weekend clean',
+        ])
+        ->call('create')
+        ->assertNotified('Cannot Schedule Shift');
+
+    expect(Shift::query()->where('notes', 'Conflicting weekend clean')->exists())->toBeFalse();
+});
+
+it('grants Filament panel access to cleanroster.test admins via FilamentUser contract', function () {
+    $admin = User::factory()->make(['email' => 'admin@cleanroster.test']);
+    $panel = Filament::getPanel('admin');
+
+    expect($admin)->toBeInstanceOf(FilamentUser::class)
+        ->and($admin->canAccessPanel($panel))->toBeTrue();
 });
