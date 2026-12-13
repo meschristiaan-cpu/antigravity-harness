@@ -17,6 +17,10 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
    # Optional T4 full-pyramid commands:
    # HARNESS_INTEGRATION_CMD="..."
    # HARNESS_E2E_CMD="..."
+   # Per-agent model routing (defaults to inherit; browser defaults to flash):
+   HARNESS_DEFAULT_MODEL="inherit"
+   # HARNESS_MODEL_ARCHITECT="pro"
+   # HARNESS_MODEL_EXPLORER="flash"
    ```
 
 2. **Verify harness hygiene & offline mechanical gates:**

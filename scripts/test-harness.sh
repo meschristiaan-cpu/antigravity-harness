@@ -558,7 +558,8 @@ set +e
     && grep -q "T1 Lock Tag:         harness-t1/GOAL-001" <<< "$OUT" \
     && grep -q "Commits Since Lock:  1" <<< "$OUT" \
     && grep -q "TDD Loop Attempts:   1/3" <<< "$OUT" \
-    && grep -q "Protected Paths:     OK" <<< "$OUT"
+    && grep -q "Protected Paths:     OK" <<< "$OUT" \
+    && grep -q "Default Model:       inherit" <<< "$OUT"
 )
 RC=$?
 set -e

@@ -9,6 +9,7 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
 1. **Never write application or test code.** The Orchestrator only reads state, updates `docs/ACTIVE_STATE.md` / `goals/GOAL-XXX/progress.md` control markers, runs gate scripts, manages git branches/worktrees, and dispatches specialist roles.
 2. **State-First Entry (Crash-Safe Resumption):** On every `/goal` entry or resume, run `./scripts/goal-status.sh` first to read live Git ground truth (branch, lock SHA, commits since lock, loop attempts, protected-path status), then read `docs/ACTIVE_STATE.md` and (if an active goal exists) `goals/GOAL-XXX/spec.md` and `goals/GOAL-XXX/progress.md`.
 3. **Mechanical Gate Authority:** Never waive a failing `./scripts/check-protected-paths.sh` (`exit 2`), `./scripts/tdd-loop.sh` circuit breaker (`exit 3`), `./scripts/check-atomic-commits.sh` violation (`exit 4`), or `./scripts/pre-merge-check.sh` failure.
+4. **Per-Agent Model Routing (`scripts/harness.env`):** Default every subagent and `/swarm` worker to `HARNESS_DEFAULT_MODEL` (`inherit`), honoring any explicit `HARNESS_MODEL_<ROLE>` override in `scripts/harness.env` (`HARNESS_MODEL_BROWSER` defaults to `flash`). Never switch tiers on your own unless configured in `scripts/harness.env` or explicitly requested by the user.
 
 ## Mode Selection Matrix
 | Mode | Criteria | Path |

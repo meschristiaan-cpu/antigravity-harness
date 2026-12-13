@@ -133,6 +133,7 @@ else
   echo "Protected Paths:     VIOLATION (exit ${PROTECTED_RC})"
 fi
 echo "Harness Env:         ${ENV_CONFIGURED}"
+echo "Default Model:       ${HARNESS_DEFAULT_MODEL:-inherit} (browser: ${HARNESS_MODEL_BROWSER:-flash})"
 echo "ACTIVE_STATE.md:     ${ACTIVE_STATE_LINES} lines"
 echo "Suggested Next Step: ${NEXT_STEP}"
 if [[ -n "$RECENT_COMMITS" ]]; then

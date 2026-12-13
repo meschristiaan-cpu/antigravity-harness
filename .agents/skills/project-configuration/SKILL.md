@@ -42,7 +42,7 @@ Select accurate, deterministic, non-interactive commands for the detected stack:
 | **Maven** | `mvn -B test-compile` | `mvn -B checkstyle:check` | `mvn -B test` |
 
 - Set `HARNESS_INTEGRATION_CMD` and `HARNESS_E2E_CMD` only if real integration or E2E suites exist (e.g., `npx playwright test`, `pytest tests/integration`); otherwise leave them commented out.
-- Preserve `HARNESS_MAX_LOOP_ATTEMPTS` (default `3`) and `HARNESS_T1_TAG` (`harness-t1`) unless the user explicitly requests changes.
+- Preserve `HARNESS_MAX_LOOP_ATTEMPTS` (default `3`), `HARNESS_T1_TAG` (`harness-t1`), `HARNESS_DEFAULT_MODEL` (`inherit`), and per-agent `HARNESS_MODEL_*` defaults (`inherit` for all coding/control roles, `flash` for `HARNESS_MODEL_BROWSER`) unless the user explicitly asks to tune per-role tiers.
 
 ### 3. Hydrate Tier-1 `docs/` In Place
 Replace template placeholders in `docs/` with concise, factual project details (never copy raw directory listings or verbose prose):
