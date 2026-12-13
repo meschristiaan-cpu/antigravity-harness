@@ -85,7 +85,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# E1-02: lock-t1.sh pins harness-t1 and non-protected edit passes
+# E1-02: lock-t1.sh pins harness-t1/GOAL-001 and non-protected edit passes
 # ------------------------------------------------------------------------------
 R2="$TMP_BASE/r2"
 init_sandbox_repo "$R2"
@@ -93,14 +93,14 @@ set +e
 (
   cd "$R2"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1 \
-    && git rev-parse --verify --quiet refs/tags/harness-t1 >/dev/null \
+    && git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null \
     && echo "updated" >> src/app.txt \
     && ./scripts/check-protected-paths.sh >/dev/null 2>&1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-02 lock-t1.sh pins harness-t1 and allows non-protected src/ edits"
+  pass "E1-02 lock-t1.sh pins harness-t1/GOAL-001 and allows non-protected src/ edits"
 else
   fail "E1-02 Expected lock-t1.sh + non-protected edit to pass (exit 0), got exit ${RC}"
 fi
@@ -337,7 +337,51 @@ else
   fail "E1-10 check-atomic-commits.sh fault-injection test failed"
 fi
 
-echo "E1 Summary: ${PASSED}/10 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-11: Concurrent goal-scoped locks (harness-t1/GOAL-001 & GOAL-002) + swarm branch resolution
+# ------------------------------------------------------------------------------
+R11="$TMP_BASE/r11"
+init_sandbox_repo "$R11"
+set +e
+(
+  cd "$R11"
+  git checkout -q -b goal/GOAL-001
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1; rc_lock1=$?
+
+  # Concurrent goal branch GOAL-002 from main must not collide with GOAL-001
+  git checkout -q -b goal/GOAL-002 main
+  mkdir -p goals/GOAL-002
+  echo "# Spec GOAL-002" > goals/GOAL-002/spec.md
+  echo "contract_v2=true" > tests/goal2_contract.test
+  git add goals/GOAL-002/spec.md tests/goal2_contract.test
+  git commit -q -m "test(GOAL-002): lock T1 contract"
+  ./scripts/lock-t1.sh GOAL-002 >/dev/null 2>&1; rc_lock2=$?
+
+  # Clean edit on GOAL-002 passes while GOAL-001 lock also exists
+  echo "g2" >> src/app.txt
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_g2_clean=$?
+  git checkout -- src/app.txt
+
+  # Swarm branch goal/GOAL-001-t2 resolves harness-t1/GOAL-001 and blocks tamper
+  git checkout -q -b goal/GOAL-001-t2 goal/GOAL-001
+  echo "tamper" >> tests/app_contract.test
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_swarm_tamper=$?
+
+  if (( rc_lock1 == 0 && rc_lock2 == 0 && rc_g2_clean == 0 && rc_swarm_tamper == 2 )); then
+    exit 0
+  fi
+  echo "DEBUG: rc_lock1=$rc_lock1 rc_lock2=$rc_lock2 rc_g2_clean=$rc_g2_clean rc_swarm_tamper=$rc_swarm_tamper" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-11 Concurrent goal-scoped locks (GOAL-001/GOAL-002) and swarm branch resolution work without collision"
+else
+  fail "E1-11 Concurrent goal-scoped lock test failed"
+fi
+
+echo "E1 Summary: ${PASSED}/11 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi

@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Mechanically block edits to protected paths once harness-t1 is pinned.
-# Checks: committed (harness-t1..HEAD), staged, unstaged, and untracked files.
+# Mechanically block edits to protected paths once a T1 lock tag is pinned.
+# Resolves goal-scoped tags (harness-t1/GOAL-XXX) from optional arg, active
+# goal/GOAL-XXX (or swarm goal/GOAL-XXX-t2) branch, merged ancestor tag, or
+# legacy global harness-t1 fallback.
+#
+# Usage: ./scripts/check-protected-paths.sh [GOAL-ID]
+#
 # Exit codes:
-#   0 = clean (or harness-t1 not pinned)
+#   0 = clean (or no active T1 lock tag for current branch)
 #   1 = environment error (e.g., not a git repository)
 #   2 = protected path violation detected
 
@@ -23,10 +28,58 @@ if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   source "$SCRIPT_DIR/harness.env"
 fi
 
-TAG="${HARNESS_T1_TAG:-harness-t1}"
+TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
+GOAL_ARG="${1:-}"
 
-if ! git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
-  echo "INFO: '${TAG}' is not pinned; protected-path lock inactive."
+resolve_lock_tag() {
+  local goal_arg="$1"
+
+  # 1. Explicit GOAL-ID argument
+  if [[ -n "$goal_arg" ]]; then
+    if git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}/${goal_arg}" >/dev/null; then
+      echo "${TAG_PREFIX}/${goal_arg}"
+      return
+    fi
+    return
+  fi
+
+  # 2. Active goal/<GOAL-ID> (or swarm goal/<GOAL-ID>-t2) branch
+  local branch
+  branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+  if [[ "$branch" =~ ^goal/(GOAL-[0-9A-Za-z_-]+)$ ]]; then
+    local raw_goal="${BASH_REMATCH[1]}"
+    if git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}/${raw_goal}" >/dev/null; then
+      echo "${TAG_PREFIX}/${raw_goal}"
+      return
+    fi
+    # Strip swarm track suffix (e.g. -t2, -t3, -t3b)
+    local base_goal
+    base_goal="$(printf '%s' "$raw_goal" | sed -E 's/-t[0-9]+[a-z]?$//')"
+    if [[ "$base_goal" != "$raw_goal" ]] && git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}/${base_goal}" >/dev/null; then
+      echo "${TAG_PREFIX}/${base_goal}"
+      return
+    fi
+  fi
+
+  # 3. Ancestor goal-scoped tag reachable from HEAD (safe across concurrent branches)
+  local merged_tag
+  merged_tag="$(git tag --merged HEAD --sort=-creatordate --list "${TAG_PREFIX}/*" 2>/dev/null | head -n 1 || true)"
+  if [[ -n "$merged_tag" ]]; then
+    echo "$merged_tag"
+    return
+  fi
+
+  # 4. Legacy global fallback tag (harness-t1)
+  if git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}" >/dev/null; then
+    echo "${TAG_PREFIX}"
+    return
+  fi
+}
+
+TAG="$(resolve_lock_tag "$GOAL_ARG")"
+
+if [[ -z "$TAG" ]]; then
+  echo "INFO: No active '${TAG_PREFIX}' lock tag for current branch; protected-path lock inactive."
   exit 0
 fi
 
@@ -87,7 +140,7 @@ if (( ${#VIOLATIONS[@]} > 0 )); then
   for v in "${VIOLATIONS[@]}"; do
     echo "  - ${v}" >&2
   done
-  echo "Revert unauthorized edits or escalate to [ROLE: ORCHESTRATOR]." >&2
+  echo "Revert unauthorized edits or follow the Contract Amendment Protocol via [ROLE: ORCHESTRATOR]." >&2
   exit 2
 fi
 

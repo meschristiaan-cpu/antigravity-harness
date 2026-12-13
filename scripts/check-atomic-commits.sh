@@ -62,6 +62,15 @@ resolve_range() {
     fi
   fi
 
+  local scoped_tag
+  scoped_tag="$(git tag --merged HEAD --sort=-creatordate --list "${TAG}/*" 2>/dev/null | head -n 1 || true)"
+  if [[ -n "$scoped_tag" ]]; then
+    if [[ "$(git rev-parse "refs/tags/${scoped_tag}^{commit}")" != "$head_sha" ]]; then
+      echo "${scoped_tag}..HEAD"
+      return
+    fi
+  fi
+
   if git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
     if [[ "$(git rev-parse "refs/tags/${TAG}^{commit}")" != "$head_sha" ]]; then
       echo "${TAG}..HEAD"
