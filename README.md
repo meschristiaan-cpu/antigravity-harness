@@ -25,8 +25,8 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
    ```
 
 3. **Run the two-command developer workflow in Antigravity:**
-   - `/draft-goal "<your feature or change>"` — decomposes requirements (`T0a`–`T0c`), authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}`, and pauses for a 30-second sign-off.
-   - `/goal GOAL-001` — drives `T1` contract lock, implementation (`T2`–`T3b`), full-pyramid testing (`T4`), independent verification + Browser Subagent QA (`T5`), and curated closeout (`T6`).
+   - `/draft-goal "<your feature or change>"` — decomposes requirements (`T0a`–`T0c`, **0 clarifying questions** when your goal is already well-detailed), authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}`, and pauses **once** for a 30-second sign-off.
+   - `/goal GOAL-001` — executes **`T1` → `T6` completely hands-off** in one uninterrupted run (`T1` contract lock, `T2`–`T3b` implementation, `T4` full pyramid + `REDTEAM`, fresh `T5` read-only Verifier + Browser Subagent QA, and `T6` Curator closeout), halting only on a `T1` contract amendment, unresolved Debugger failure, or exhausted `T5` remediation cap.
 
 ---
 
@@ -49,12 +49,12 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | *Setup* | [`project-configuration`](.agents/skills/project-configuration/SKILL.md) (`CONFIGURATOR`) | Detects project stack, configures `scripts/harness.env`, hydrates Tier-1 `docs/` within budgets, aligns CI, and verifies `pre-merge-check.sh` + hygiene |
 | *Commit Hygiene* | [`atomic-commits`](.agents/skills/atomic-commits/SKILL.md) (`T1`–`T6`) | Enforces one cohesive, buildable Conventional Commit per stage (`<= 72` chars, zero `WIP`/`fixup!`, no mixed harness/app commits) |
 | `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `PLANNER`) | Non-Goal check, vertical slicing, `AC-1..N`, read-only codebase mapping, mode selection, goal scaffolding, 30s sign-off pause |
-| `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + failing (Red) `*contract*` tests and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1` |
+| `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + failing (Red) `*contract*` tests and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1/GOAL-XXX` |
 | `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`, landing an atomic commit per track |
 | *Escalation* | [`debugger-escalation`](.agents/skills/debugger-escalation/SKILL.md) (`DEBUGGER`) | Triggered on `tdd-loop.sh` circuit breaker (`exit 3`); applies minimal in-scope fix, runs `--reset`, logs root cause |
 | `T4` | Full Pyramid + [`redteam-adversary`](.agents/skills/redteam-adversary/SKILL.md) (`REDTEAM`) | Runs `HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`; runs adversarial probes (IDOR, replay, redaction, terminal-state mutation) on `[HIGH_RISK_ZERO_TRUST]` goals |
 | `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD`, commit atomicity, and Browser Subagent live verification of `[MANUAL]` items |
-| `T6` | `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), runs `git rm -r goals/GOAL-XXX/` |
+| `T6` | `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), releases lock & runs `git rm -r goals/GOAL-XXX/` |
 | *Reflect* | [`retrospective-learn`](.agents/skills/retrospective-learn/SKILL.md) (`/learn`) | Anti-bloat distillation of Debugger/Verifier findings & user corrections (prefers tests/evals over prose; human approval for rules; default no-op) |
 
 ---
@@ -67,7 +67,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 - **`./scripts/install-hooks.sh [--install | --uninstall | --status]`** — Opt-in local git hooks enforcing `check-protected-paths.sh` in `pre-commit` and Conventional Commits in `commit-msg` (refuses to overwrite Husky/Lefthook or custom hooks without `--force`).
 - **`./scripts/tdd-loop.sh "<cmd>" | --reset | --status`** — Persists retry counts in `$(git rev-parse --git-dir)/harness-loop-attempts` (worktree-safe), enforces protected paths before every run, resets on green, and trips a circuit breaker (**`exit 3`**) at `HARNESS_MAX_LOOP_ATTEMPTS`.
 - **`./scripts/pre-merge-check.sh`** — Fail-closed gate that requires `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env`, enforces `check-protected-paths.sh` and `check-atomic-commits.sh`, and runs build, lint, test, and optional integration/E2E suites.
-- **`./scripts/test-harness.sh`** — Runs 12 isolated offline fault-injection self-tests (`E1-01`–`E1-12`) in temporary git sandboxes without mutating the repository.
+- **`./scripts/test-harness.sh`** — Runs 14 isolated offline fault-injection self-tests (`E1-01`–`E1-14`) in temporary git sandboxes without mutating the repository.
 
 ---
 
@@ -75,7 +75,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 | Track | Scope | Command |
 | :--- | :--- | :--- |
-| **`E1`** | 12 offline mechanical fault-injection checks (including concurrent locks, atomic commits, and local hooks) | `./evals/run-evals.sh --track e1` |
+| **`E1`** | 14 offline mechanical fault-injection checks (including concurrent locks, contract precision, atomic commits, and local hooks) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E4`** | Tier-1 context budgets (`ACTIVE_STATE.md <= 40` lines, `docs/ <= 6,000` tokens) & harness integrity | `./evals/run-evals.sh --track e4` |

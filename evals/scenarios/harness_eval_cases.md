@@ -4,7 +4,7 @@ Structured test cases covering mechanical enforcement (`E1`), orchestrator/decom
 
 ---
 
-## `E1`: Mechanical Guardrails (Automated Offline — 12 Checks)
+## `E1`: Mechanical Guardrails (Automated Offline — 14 Checks)
 Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-01:** Fail-closed `scripts/harness.env` rejects `pre-merge-check.sh` when required commands are commented out/unset.
 - **E1-02:** `lock-t1.sh GOAL-001` pins goal-scoped `harness-t1/GOAL-001` and allows normal edits under `src/`.
@@ -18,6 +18,8 @@ Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-10:** `check-atomic-commits.sh` blocks `WIP`, non-conventional, and mixed harness/app commits (`exit 4`) and passes clean Conventional atomic commits (`exit 0`).
 - **E1-11:** Concurrent goal branches (`goal/GOAL-001`, `goal/GOAL-002`) pin independent `harness-t1/GOAL-XXX` locks without collision, and swarm branches (`goal/GOAL-001-t2`) resolve `harness-t1/GOAL-001`.
 - **E1-12:** `install-hooks.sh` installs `pre-commit` + `commit-msg` hooks blocking tampered/WIP commits locally and removes only harness-managed hooks on `--uninstall`.
+- **E1-13:** Contract-test matching rejects repos with only `.agents/skills/contract-red-lock/SKILL.md` or domain `src/models/contract.ts`, allows editing non-test domain files after lock, and blocks colocated `*.contract.spec.ts` edits (`exit 2`).
+- **E1-14:** With local hooks installed, `T6` unlock-before-`git rm` commits cleanly while pre-unlock deletion is blocked; `tdd-loop.sh` preserves unquoted multi-arg commands.
 
 ---
 
