@@ -103,9 +103,19 @@ is_protected_path() {
     return 0
   fi
 
-  # Protected *contract* test files (exclude Tier-1 docs/CONTRACTS.md)
-  if [[ "$path" != "docs/CONTRACTS.md" ]] && [[ "$lower_path" == *contract* ]]; then
-    return 0
+  # Protected *contract* test files (never false-positive on docs/, .agents/, or non-test domain files like src/models/contract.ts)
+  case "$lower_path" in
+    .agents/*|.antigravity/*|docs/*|goals/*|evals/*)
+      return 1
+      ;;
+  esac
+  if [[ "$lower_path" == *contract* ]]; then
+    local base
+    base="$(basename "$lower_path")"
+    if [[ "$lower_path" =~ (^|/)(test|tests|__tests__|spec|specs|e2e)/ ]] \
+      || [[ "$base" =~ (test|spec) ]]; then
+      return 0
+    fi
   fi
 
   return 1

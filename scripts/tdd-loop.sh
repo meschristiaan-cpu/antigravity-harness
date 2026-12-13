@@ -62,8 +62,6 @@ case "${1:-}" in
     ;;
 esac
 
-CMD="$1"
-
 # Enforce protected paths before executing tests.
 "$SCRIPT_DIR/check-protected-paths.sh"
 
@@ -75,7 +73,11 @@ if (( ATTEMPTS >= MAX_ATTEMPTS )); then
 fi
 
 set +e
-bash -c "$CMD"
+if (( $# == 1 )); then
+  bash -c "$1"
+else
+  "$@"
+fi
 CMD_STATUS=$?
 set -e
 

@@ -46,8 +46,34 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-CONTRACT_FILES="$(git ls-files | grep -i 'contract' | grep -v '^docs/CONTRACTS\.md$' || true)"
-if [[ -z "$CONTRACT_FILES" ]]; then
+is_contract_test_file() {
+  local path="$1"
+  local lower_path base
+  lower_path="$(printf '%s' "$path" | tr '[:upper:]' '[:lower:]')"
+  case "$lower_path" in
+    .agents/*|.antigravity/*|docs/*|goals/*|evals/*)
+      return 1
+      ;;
+  esac
+  [[ "$lower_path" == *contract* ]] || return 1
+  base="$(basename "$lower_path")"
+  if [[ "$lower_path" =~ (^|/)(test|tests|__tests__|spec|specs|e2e)/ ]] \
+    || [[ "$base" =~ (test|spec) ]]; then
+    return 0
+  fi
+  return 1
+}
+
+CONTRACT_FOUND=0
+while IFS= read -r tracked; do
+  [[ -z "$tracked" ]] && continue
+  if is_contract_test_file "$tracked"; then
+    CONTRACT_FOUND=1
+    break
+  fi
+done < <(git ls-files)
+
+if (( CONTRACT_FOUND == 0 )); then
   echo "ERROR: No tracked *contract* test files found. T1 must commit Red *contract* tests before locking." >&2
   exit 1
 fi

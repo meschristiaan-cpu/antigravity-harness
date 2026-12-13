@@ -48,19 +48,25 @@ resolve_range() {
     return
   fi
 
-  if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
-    if [[ "$(git rev-parse refs/remotes/origin/main)" != "$head_sha" ]]; then
-      echo "origin/main..HEAD"
+  # Auto-detect remote default branch (e.g., origin/main, origin/master, origin/trunk)
+  local origin_head
+  origin_head="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+  if [[ -n "$origin_head" ]] && git rev-parse --verify --quiet "refs/remotes/${origin_head}" >/dev/null; then
+    if [[ "$(git rev-parse "refs/remotes/${origin_head}")" != "$head_sha" ]]; then
+      echo "${origin_head}..HEAD"
       return
     fi
   fi
 
-  if git rev-parse --verify --quiet refs/heads/main >/dev/null; then
-    if [[ "$(git rev-parse refs/heads/main)" != "$head_sha" ]]; then
-      echo "main..HEAD"
-      return
+  local candidate
+  for candidate in refs/remotes/origin/main refs/heads/main refs/remotes/origin/master refs/heads/master; do
+    if git rev-parse --verify --quiet "$candidate" >/dev/null; then
+      if [[ "$(git rev-parse "$candidate")" != "$head_sha" ]]; then
+        echo "${candidate#refs/remotes/}..HEAD" | sed 's|^refs/heads/||'
+        return
+      fi
     fi
-  fi
+  done
 
   local scoped_tag
   scoped_tag="$(git tag --merged HEAD --sort=-creatordate --list "${TAG}/*" 2>/dev/null | head -n 1 || true)"
@@ -146,7 +152,7 @@ while IFS= read -r sha; do
       non_lock_count=$((non_lock_count + 1))
     fi
     case "$f" in
-      .agents/*|.antigravity/*|scripts/*|.github/*)
+      .agents/*|.antigravity/*|scripts/harness.env|scripts/*.sh|.github/*)
         has_harness_ctl=1
         ;;
       src/*|app/*|lib/*|pkg/*|cmd/*|frontend/*|backend/*)

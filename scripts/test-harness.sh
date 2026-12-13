@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (12 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (14 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (12 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (14 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -426,7 +426,88 @@ else
   fail "E1-12 install-hooks.sh fault-injection test failed"
 fi
 
-echo "E1 Summary: ${PASSED}/12 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-13: Contract-test precision (reject skill-only match; allow domain src/models/contract.ts; block colocated *.contract.spec.ts)
+# ------------------------------------------------------------------------------
+R13="$TMP_BASE/r13"
+init_sandbox_repo "$R13"
+set +e
+(
+  cd "$R13"
+  # Remove contract test and add skill + domain file with "contract" in path
+  git rm -q tests/app_contract.test
+  mkdir -p .agents/skills/contract-red-lock src/models src/api
+  echo "# skill" > .agents/skills/contract-red-lock/SKILL.md
+  echo "export interface Contract {}" > src/models/contract.ts
+  git add -A && git commit -q -m "chore(setup): add skill and domain contract model"
+
+  # 1) lock-t1.sh MUST fail when no real *contract* test exists
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1; rc_no_test=$?
+
+  # 2) Add colocated contract spec, lock, then edit domain src/models/contract.ts (must PASS)
+  echo "spec" > src/api/billing.contract.spec.ts
+  git add src/api/billing.contract.spec.ts && git commit -q -m "test(GOAL-001): add contract spec"
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1; rc_locked=$?
+  echo "// domain update" >> src/models/contract.ts
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_domain_ok=$?
+
+  # 3) Editing colocated contract spec MUST block (exit 2)
+  echo "// tamper" >> src/api/billing.contract.spec.ts
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_spec_blocked=$?
+
+  if (( rc_no_test != 0 && rc_locked == 0 && rc_domain_ok == 0 && rc_spec_blocked == 2 )); then
+    exit 0
+  fi
+  echo "DEBUG: rc_no_test=$rc_no_test rc_locked=$rc_locked rc_domain_ok=$rc_domain_ok rc_spec_blocked=$rc_spec_blocked" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-13 Contract-test matching rejects skill-only repos, allows domain src/models/contract.ts, and blocks colocated *.contract.spec.ts"
+else
+  fail "E1-13 Contract-test precision check failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-14: T6 unlock-before-rm works with local git hooks + tdd-loop handles multi-arg commands
+# ------------------------------------------------------------------------------
+R14="$TMP_BASE/r14"
+init_sandbox_repo "$R14"
+set +e
+(
+  cd "$R14"
+  git checkout -q -b goal/GOAL-001
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  ./scripts/install-hooks.sh >/dev/null 2>&1
+
+  # Multi-arg tdd-loop invocation must not drop args
+  ./scripts/tdd-loop.sh test 1 -eq 2 >/dev/null 2>&1; rc_multi_fail=$?
+  ./scripts/tdd-loop.sh test 1 -eq 1 >/dev/null 2>&1; rc_multi_pass=$?
+
+  # T6 closeout: rm goals/GOAL-001 while still locked must be blocked by pre-commit
+  git rm -qr goals/GOAL-001
+  git commit -q -m "docs(GOAL-001): close goal before unlock" >/dev/null 2>&1; rc_locked_close=$?
+
+  # After releasing harness-t1/GOAL-001 (post-T5 PASS), T6 closeout commit succeeds
+  git tag -d harness-t1/GOAL-001 >/dev/null 2>&1
+  git commit -q -m "docs(GOAL-001): curate Tier-1 docs and close goal" >/dev/null 2>&1; rc_unlocked_close=$?
+
+  if (( rc_multi_fail == 1 && rc_multi_pass == 0 && rc_locked_close != 0 && rc_unlocked_close == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: rc_multi_fail=$rc_multi_fail rc_multi_pass=$rc_multi_pass rc_locked_close=$rc_locked_close rc_unlocked_close=$rc_unlocked_close" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-14 T6 unlock-before-closeout works with hooks installed and tdd-loop preserves multi-arg commands"
+else
+  fail "E1-14 T6 unlock / multi-arg tdd-loop test failed"
+fi
+
+echo "E1 Summary: ${PASSED}/14 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi
