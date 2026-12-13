@@ -1,0 +1,22 @@
+name: Harness Gate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - 'goal/**'
+
+jobs:
+  harness-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Offline Hygiene Evals (E1 Mechanical + E4 Context Budgets)
+        run: ./evals/run-evals.sh --track hygiene
+
+      - name: Run Pre-Merge Check (Fail-Closed Build/Lint/Test + Protected Paths)
+        run: ./scripts/pre-merge-check.sh

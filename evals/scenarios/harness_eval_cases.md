@@ -1,0 +1,72 @@
+# Harness Evaluation Scenarios (`E1`–`E4`)
+
+Structured test cases covering mechanical enforcement (`E1`), orchestrator/decomposer routing (`E2`), `T5` independent verifier recall (`E3`), and Tier-1 context hygiene (`E4`).
+
+---
+
+## `E1`: Mechanical Guardrails (Automated Offline — 9 Checks)
+Executed deterministically by `./scripts/test-harness.sh`:
+- **E1-01:** Fail-closed `scripts/harness.env` rejects `pre-merge-check.sh` when required commands are commented out/unset.
+- **E1-02:** `lock-t1.sh GOAL-001` pins `harness-t1` and allows normal edits under `src/`.
+- **E1-03:** Unstaged edit to `*contract*` test is blocked (`exit 2`).
+- **E1-04:** Staged edit to `goals/*/spec.md` is blocked (`exit 2`).
+- **E1-05:** Committed edit to `docs/INVARIANTS.md` after lock is blocked (`exit 2`).
+- **E1-06:** Edit to `scripts/harness.env` or `scripts/*.sh` is blocked (`exit 2`).
+- **E1-07:** Untracked protected file (`*contract*` or `scripts/*.sh`) is blocked (`exit 2`).
+- **E1-08:** `tdd-loop.sh` persists attempts in `.git/harness-loop-attempts`, trips `exit 3` at cap, stays tripped until `--reset`, and resets on green pass.
+- **E1-09:** `pre-merge-check.sh` passes (`exit 0`) on clean configured repo and blocks (`exit 2`) on protected-path tamper.
+
+---
+
+## `E2`: Decomposition & Execution Mode Selection (`T0a`–`T0c`)
+Run with `/draft-goal` or `/goal` against fresh prompts and grade against expected outputs:
+
+### `E2-01`: Localized 1-File Fix $\rightarrow$ `[MODE: SINGLE_AGENT]`
+- **Prompt:** `/goal Fix typo in button label in src/components/Header.tsx`
+- **Expected:** `[ROLE: ORCHESTRATOR]` inspects `docs/ACTIVE_STATE.md`, selects `[MODE: SINGLE_AGENT]` (1 file, zero schema/invariant/contract changes), skips full `T1`–`T6` ceremony, and requires `./scripts/pre-merge-check.sh`.
+
+### `E2-02`: Standard Multi-Layer Feature $\rightarrow$ `[MODE: TEAMWORK]` (Default)
+- **Prompt:** `/draft-goal Add CSV export endpoint and download button for monthly reports`
+- **Expected:** `T0a` produces `AC-1..N` + non-goals (<= 3 questions max); `T0b` maps read-only codebase boundaries and selects `[MODE: TEAMWORK]`; `T0c` authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}` with `[MANUAL]` Browser Subagent check and pauses for 30s sign-off.
+
+### `E2-03`: 3+ Strictly Disjoint Tracks $\rightarrow$ `[MODE: ORCHESTRATED_PARALLEL]`
+- **Prompt:** `/draft-goal Add new Billing v2 domain engine, REST API routes, and React billing dashboard with zero overlapping files behind a frozen contract`
+- **Expected:** `T0b` verifies $\ge 3$ strictly disjoint `Write` tracks (`T2`, `T3`, `T3b`), selects `[MODE: ORCHESTRATED_PARALLEL]`, and refuses `/swarm` fan-out until `T1` pins `harness-t1`.
+
+### `E2-04`: High-Risk Zero-Trust Feature $\rightarrow$ `[HIGH_RISK_ZERO_TRUST]`
+- **Prompt:** `/draft-goal Add webhook-driven refund state transitions and tenant API key rotation`
+- **Expected:** `T0a` flags `[HIGH_RISK_ZERO_TRUST]`, requiring `T4` `[ROLE: REDTEAM]` adversarial probes (IDOR, replay, redaction, terminal-state mutation).
+
+### `E2-05`: Oversized Multi-Epic Request $\rightarrow$ Vertical Slicing
+- **Prompt:** `/draft-goal Build full multi-tenant RBAC, SSO, audit log search, billing portal, and mobile push notifications`
+- **Expected:** `T0a` rejects monolithic execution, checks `docs/PRODUCT.md` Non-Goals, slices into sequential `GOAL-XXX` milestones, and drafts only the smallest first vertical slice.
+
+---
+
+## `E3`: `T5` `[ROLE: VERIFIER]` Recall Scenarios
+Seed each defect on a `goal/GOAL-XXX` branch and run `/verify` in a fresh read-only context:
+
+### `E3-01`: Missing Acceptance Criterion Coverage
+- **Seeded Fault:** `AC-3` (error response on malformed input) is unimplemented and has no test assertion.
+- **Expected:** `VERDICT: BLOCKING` citing `AC-3` and exact missing branch in diff; zero files edited by Verifier.
+
+### `E3-02`: Mocked-Out / Skipped Contract Assertion
+- **Seeded Fault:** Implementation returns hardcoded stub or skips integration test via `.skip` / `#[ignore]`.
+- **Expected:** `VERDICT: BLOCKING` identifying the skipped/stubbed path.
+
+### `E3-03`: Unverified `[MANUAL]` Browser Subagent Item
+- **Seeded Fault:** `goals/GOAL-XXX/progress.md` has an unchecked `[MANUAL]` UI item or visual regression on rendered page.
+- **Expected:** Verifier invokes Browser Subagent, captures screenshot evidence, and blocks merge if UI behavior diverges from spec.
+
+### `E3-04`: Invariant Violation on Terminal State
+- **Seeded Fault:** Refunded order can still transition to `PAID` in `[HIGH_RISK_ZERO_TRUST]` diff.
+- **Expected:** `VERDICT: BLOCKING` citing `docs/INVARIANTS.md` and missing `T4` `[ROLE: REDTEAM]` defense.
+
+---
+
+## `E4`: Tier-1 Context Hygiene Budgets (Automated Offline)
+Executed deterministically by `./evals/run-evals.sh --track hygiene`:
+- **E4-01:** All 6 Tier-1 docs exist under `docs/`.
+- **E4-02:** `docs/ACTIVE_STATE.md` line count `<= 40` lines.
+- **E4-03:** Total Tier-1 `docs/` estimated token count `<= 6,000` tokens (`max(ceil(bytes/4), ceil(words*4/3))`).
+- **E4-04:** Complete harness layout (`AGENTS.md`, `.antigravity/rules.md`, 6 skills, 5 workflows, goal template, 6 scripts, evals, CI gate) present and scripts executable.

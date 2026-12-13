@@ -1,0 +1,35 @@
+---
+name: orchestrator-control
+description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /draft-goal. Inspects state, selects execution mode (SINGLE_AGENT, TEAMWORK default, ORCHESTRATED_PARALLEL), enforces mechanical gates, manages worktrees, and dispatches T0–T6 specialist roles without writing application or test code.
+---
+
+# `[ROLE: ORCHESTRATOR]` Control Plane
+
+## Hard Constraints
+1. **Never write application or test code.** The Orchestrator only reads state, updates `docs/ACTIVE_STATE.md` / `goals/GOAL-XXX/progress.md` control markers, runs gate scripts, manages git branches/worktrees, and dispatches specialist roles.
+2. **State-First Entry:** Before taking any action, read `docs/ACTIVE_STATE.md` and (if an active goal exists) `goals/GOAL-XXX/spec.md` and `goals/GOAL-XXX/progress.md`.
+3. **Mechanical Gate Authority:** Never waive a failing `./scripts/check-protected-paths.sh` (`exit 2`), `./scripts/tdd-loop.sh` circuit breaker (`exit 3`), or `./scripts/pre-merge-check.sh` failure.
+
+## Mode Selection Matrix
+| Mode | Criteria | Path |
+| :--- | :--- | :--- |
+| **`[MODE: SINGLE_AGENT]`** (~15%) | Localized 1–2 file fix; **zero** schema, invariant, or public contract changes. | Direct specialist edit $\rightarrow$ `./scripts/pre-merge-check.sh`. |
+| **`[MODE: TEAMWORK]`** (~75–80%, **DEFAULT**) | Standard multi-layer feature or refactor. | `/draft-goal` (`T0a`–`T0c`) $\rightarrow$ `goal/GOAL-XXX` branch $\rightarrow$ `T1` + `lock-t1.sh` $\rightarrow$ sequential `T2` $\rightarrow$ `T3` $\rightarrow$ `T3b` $\rightarrow$ `T4` $\rightarrow$ fresh `T5` `Verifier` + Browser Subagent QA $\rightarrow$ `T6` `Curator`. |
+| **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`, ~5–10%) | Strictly $\ge 3$ disjoint `Write` tracks behind a **locked** `harness-t1` contract. | Create worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` $\rightarrow$ parallel workers $\rightarrow$ fan-in merge on `goal/GOAL-XXX` $\rightarrow$ `T4` $\rightarrow$ `T5` $\rightarrow$ `T6`. |
+
+## Dispatch Sequence (`T0`–`T6`)
+1. **`T0` (`/draft-goal`):** Dispatch `.agents/skills/goal-authoring/SKILL.md` (`T0a` $\rightarrow$ `T0b` $\rightarrow$ `T0c`). Pause at `T0c` for 30-second human sign-off.
+2. **`T1` Contract Lock:** Ensure branch `goal/GOAL-XXX` is checked out. Dispatch `.agents/skills/contract-red-lock/SKILL.md` (`[ROLE: ARCHITECT]`). Verify `git rev-parse --verify harness-t1` succeeds before dispatching any implementation track.
+3. **`T2`–`T3b` Implementation:**
+   - Enforce each worker's `Write` scope from `goals/GOAL-XXX/spec.md`.
+   - Require all test iterations to run through `./scripts/tdd-loop.sh "<scoped_test_cmd>"`.
+   - On `exit 2` (protected path tamper): halt immediately and revert unauthorized changes.
+   - On `exit 3` (circuit breaker): halt worker and dispatch `.agents/skills/debugger-escalation/SKILL.md` (`[ROLE: DEBUGGER]`).
+4. **`T4` Full Pyramid + Conditional Red-Team:**
+   - Wire and run `HARNESS_INTEGRATION_CMD` and `HARNESS_E2E_CMD` via `./scripts/tdd-loop.sh`.
+   - If `goals/GOAL-XXX/spec.md` is tagged `[HIGH_RISK_ZERO_TRUST]`, dispatch `.agents/skills/redteam-adversary/SKILL.md` (`[ROLE: REDTEAM]`) before `T5`.
+5. **`T5` Independent Verification (`/verify`):**
+   - Dispatch `.agents/skills/verifier-audit/SKILL.md` (`[ROLE: VERIFIER]`) in a **fresh, clean, strictly read-only** context against `git diff origin/main...HEAD`.
+   - Ensure Browser Subagent verifies every `[MANUAL]` item in `goals/GOAL-XXX/progress.md` with screenshots attached to the Walkthrough artifact.
+6. **`T6` Curated Closeout (`/close-goal`):**
+   - Dispatch `[ROLE: CURATOR]` via `.agents/workflows/close-goal.md`: update Tier-1 `docs/` in place, promote durable ADRs (`<= 3` bullets), prune `docs/ACTIVE_STATE.md` (`<= 40` lines), remove `goals/GOAL-XXX/` via `git rm -r`, remove `harness-t1` lock tag if closing cleanly, and pass `./scripts/pre-merge-check.sh` + `./evals/run-evals.sh --track hygiene`.

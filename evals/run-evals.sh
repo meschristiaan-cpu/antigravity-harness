@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Antigravity Harness Evaluation Runner
+# Usage:
+#   ./evals/run-evals.sh --track hygiene   # E1 (9 offline mechanical checks) + E4 (Tier-1 context hygiene)
+#   ./evals/run-evals.sh --track e1        # E1 mechanical fault-injection checks only
+#   ./evals/run-evals.sh --track e4        # E4 Tier-1 context hygiene budgets only
+#   ./evals/run-evals.sh --track all       # E1 + E4 + summary of agent-in-the-loop E2/E3 scenarios
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
+
+TRACK="hygiene"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --track)
+      TRACK="${2:-}"
+      shift 2
+      ;;
+    --track=*)
+      TRACK="${1#*=}"
+      shift
+      ;;
+    -h|--help)
+      echo "Usage: $0 [--track hygiene|e1|e4|all]"
+      exit 0
+      ;;
+    *)
+      echo "ERROR: Unknown argument '$1'" >&2
+      echo "Usage: $0 [--track hygiene|e1|e4|all]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+run_e1() {
+  echo "=== Track E1: Mechanical Guardrails (Offline Fault Injection) ==="
+  "$REPO_ROOT/scripts/test-harness.sh"
+}
+
+run_e4() {
+  echo "=== Track E4: Tier-1 Context Hygiene & Harness Integrity ==="
+  local failures=0
+
+  # E4-01: Required Tier-1 docs exist
+  local tier1_docs=(
+    "docs/PRODUCT.md"
+    "docs/ARCHITECTURE.md"
+    "docs/INVARIANTS.md"
+    "docs/CONTRACTS.md"
+    "docs/DECISIONS.md"
+    "docs/ACTIVE_STATE.md"
+  )
+  local missing_docs=()
+  for f in "${tier1_docs[@]}"; do
+    [[ -f "$f" ]] || missing_docs+=("$f")
+  done
+  if (( ${#missing_docs[@]} == 0 )); then
+    echo "  [PASS] E4-01 All 6 Tier-1 docs present"
+  else
+    echo "  [FAIL] E4-01 Missing Tier-1 docs: ${missing_docs[*]}" >&2
+    failures=$((failures + 1))
+  fi
+
+  # E4-02: docs/ACTIVE_STATE.md <= 40 lines
+  if [[ -f "docs/ACTIVE_STATE.md" ]]; then
+    local active_lines
+    active_lines="$(wc -l < docs/ACTIVE_STATE.md | tr -d '[:space:]')"
+    if (( active_lines <= 40 )); then
+      echo "  [PASS] E4-02 docs/ACTIVE_STATE.md line budget (${active_lines}/40 lines)"
+    else
+      echo "  [FAIL] E4-02 docs/ACTIVE_STATE.md exceeds 40 lines (${active_lines} lines)" >&2
+      failures=$((failures + 1))
+    fi
+  fi
+
+  # E4-03: Total Tier-1 docs/ <= 6,000 tokens
+  local total_bytes=0
+  local total_words=0
+  local doc
+  for doc in docs/*.md; do
+    [[ -f "$doc" ]] || continue
+    local b w
+    b="$(wc -c < "$doc" | tr -d '[:space:]')"
+    w="$(wc -w < "$doc" | tr -d '[:space:]')"
+    total_bytes=$((total_bytes + b))
+    total_words=$((total_words + w))
+  done
+  local tok_by_chars=$(( (total_bytes + 3) / 4 ))
+  local tok_by_words=$(( (total_words * 4 + 2) / 3 ))
+  local est_tokens=$tok_by_chars
+  if (( tok_by_words > est_tokens )); then
+    est_tokens=$tok_by_words
+  fi
+
+  if (( est_tokens <= 6000 )); then
+    echo "  [PASS] E4-03 Tier-1 docs/ token budget (~${est_tokens}/6000 tokens; ${total_words} words, ${total_bytes} bytes)"
+  else
+    echo "  [FAIL] E4-03 Tier-1 docs/ exceeds 6000-token budget (~${est_tokens} tokens)" >&2
+    failures=$((failures + 1))
+  fi
+
+  # E4-04: Required harness structure and script permissions
+  local required_files=(
+    "AGENTS.md"
+    ".antigravity/rules.md"
+    ".agents/skills/orchestrator-control/SKILL.md"
+    ".agents/skills/goal-authoring/SKILL.md"
+    ".agents/skills/contract-red-lock/SKILL.md"
+    ".agents/skills/debugger-escalation/SKILL.md"
+    ".agents/skills/redteam-adversary/SKILL.md"
+    ".agents/skills/verifier-audit/SKILL.md"
+    ".agents/workflows/goal.md"
+    ".agents/workflows/draft-goal.md"
+    ".agents/workflows/swarm.md"
+    ".agents/workflows/verify.md"
+    ".agents/workflows/close-goal.md"
+    "goals/GOAL-TEMPLATE/spec.md"
+    "goals/GOAL-TEMPLATE/progress.md"
+    "goals/GOAL-TEMPLATE/decisions.md"
+    "scripts/harness.env"
+    "scripts/lock-t1.sh"
+    "scripts/check-protected-paths.sh"
+    "scripts/tdd-loop.sh"
+    "scripts/pre-merge-check.sh"
+    "scripts/test-harness.sh"
+    "evals/README.md"
+    "evals/run-evals.sh"
+    "evals/scenarios/harness_eval_cases.md"
+    ".github/workflows/harness-gate.yml"
+  )
+  local missing_files=()
+  for f in "${required_files[@]}"; do
+    [[ -f "$f" ]] || missing_files+=("$f")
+  done
+
+  local non_exec=()
+  local sh_file
+  for sh_file in scripts/*.sh evals/*.sh; do
+    [[ -f "$sh_file" ]] || continue
+    [[ -x "$sh_file" ]] || non_exec+=("$sh_file")
+  done
+
+  if (( ${#missing_files[@]} == 0 && ${#non_exec[@]} == 0 )); then
+    echo "  [PASS] E4-04 Complete harness structure present and all *.sh scripts executable"
+  else
+    if (( ${#missing_files[@]} > 0 )); then
+      echo "  [FAIL] E4-04 Missing required files: ${missing_files[*]}" >&2
+    fi
+    if (( ${#non_exec[@]} > 0 )); then
+      echo "  [FAIL] E4-04 Non-executable scripts: ${non_exec[*]}" >&2
+    fi
+    failures=$((failures + 1))
+  fi
+
+  if (( failures > 0 )); then
+    echo "E4 Summary: ${failures} check(s) failed." >&2
+    return 1
+  fi
+  echo "E4 Summary: All 4 hygiene checks passed."
+  return 0
+}
+
+case "$TRACK" in
+  hygiene)
+    run_e1
+    echo ""
+    run_e4
+    echo ""
+    echo "HYGIENE GATE PASSED (E1 + E4)."
+    ;;
+  e1|mechanical)
+    run_e1
+    ;;
+  e4)
+    run_e4
+    ;;
+  all)
+    run_e1
+    echo ""
+    run_e4
+    echo ""
+    echo "=== Tracks E2 & E3 (Agent-in-the-Loop Scenarios) ==="
+    echo "See evals/scenarios/harness_eval_cases.md to run E2 (decomposition/mode routing) and E3 (T5 verifier recall)."
+    ;;
+  *)
+    echo "ERROR: Unknown track '$TRACK' (expected: hygiene, e1, e4, all)" >&2
+    exit 1
+    ;;
+esac

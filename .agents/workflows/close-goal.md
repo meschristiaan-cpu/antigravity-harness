@@ -1,0 +1,19 @@
+---
+description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in place, promote durable ADRs, prune ACTIVE_STATE.md, remove goals/GOAL-XXX/, and pass pre-merge + hygiene gates.
+---
+
+# `/close-goal` — `T6` Curated Anti-Bloat Closeout
+
+1. **Verify `T5` Sign-Off:** Confirm `goals/GOAL-XXX/progress.md` records `VERDICT: PASS` from `[ROLE: VERIFIER]` and all `[MANUAL]` items are verified.
+2. **Update Tier-1 Docs In Place (`[ROLE: CURATOR]`):**
+   - Update `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` **in place** to reflect the shipped state (never append changelog narratives).
+   - Promote only durable architectural decisions (`<= 3` bullets per ADR) from `goals/GOAL-XXX/decisions.md` into `docs/DECISIONS.md`.
+   - Prune and update `docs/ACTIVE_STATE.md` to clear the active goal and keep it strictly `<= 40` lines.
+   - Keep total Tier-1 `docs/` strictly `<= 6,000` tokens.
+3. **Remove Ephemeral Goal Folder & Release Lock:**
+   - Remove the finished goal directory: `git rm -r goals/GOAL-XXX/`.
+   - Reset loop counter (`./scripts/tdd-loop.sh --reset`) and remove the goal-scoped `harness-t1` tag (`git tag -d harness-t1`) once all implementation commits are verified and before final hygiene/merge closeout.
+4. **Final Gates:**
+   - Run `./scripts/pre-merge-check.sh` (must exit `0`).
+   - Run `./evals/run-evals.sh --track hygiene` (must exit `0`).
+5. Present the concise closeout summary and Walkthrough artifact ready for PR / merge to `main`.

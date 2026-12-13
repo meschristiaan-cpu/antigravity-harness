@@ -1,0 +1,29 @@
+---
+name: verifier-audit
+description: T5 [ROLE: VERIFIER] fresh clean-context, strictly read-only audit of git diff origin/main...HEAD combined with Browser Subagent live verification of [MANUAL] items in progress.md. Outputs PASS or blocking findings.
+---
+
+# `T5` Independent Verification (`[ROLE: VERIFIER]`)
+
+## Hard Constraints
+1. **Fresh Clean Context:** Run with no prior implementation bias; evaluate only repository state, `goals/GOAL-XXX/spec.md`, `goals/GOAL-XXX/progress.md`, `docs/INVARIANTS.md`, and `git diff origin/main...HEAD`.
+2. **Strictly Read-Only:** Never edit source files, tests, docs, or scripts. If a defect is found, issue a **BLOCKING** verdict and return control to `[ROLE: ORCHESTRATOR]`.
+3. **No Rubber-Stamping:** Every `AC-1..N` and every `[MANUAL]` item must be backed by concrete command output, diff inspection, or Browser Subagent screenshot evidence.
+
+## Audit Checklist
+1. **Mechanical Gates:**
+   - Run `./scripts/check-protected-paths.sh` (must exit `0`).
+   - Run `./scripts/pre-merge-check.sh` (must exit `0`, including build, lint, unit, contract, and configured integration/E2E commands).
+2. **Diff Audit (`git diff origin/main...HEAD`):**
+   - Verify every acceptance criterion `AC-1..N` in `goals/GOAL-XXX/spec.md` is genuinely satisfied (no dead code, skipped tests, mocked-out assertions, or scope creep).
+   - Verify all invariants in `docs/INVARIANTS.md` hold.
+   - If `[HIGH_RISK_ZERO_TRUST]`, confirm `T4` `[ROLE: REDTEAM]` probes ran and passed.
+3. **Browser Subagent Live QA (`[MANUAL]` Items):**
+   - For every `[MANUAL]` item in `goals/GOAL-XXX/progress.md`, invoke Antigravity's Browser Subagent against the running app/preview to exercise the real UI flow.
+   - Verify visual layout, DOM state, console/network errors, and edge states; attach screenshots to the Walkthrough artifact.
+   - If the goal is strictly headless/CLI with no UI, verify that `progress.md` explicitly marks `[MANUAL]` browser items as `N/A (headless)` with CLI verification evidence.
+
+## Output Format
+Emit a crisp verdict:
+- **`VERDICT: PASS`** — Cite verified `AC-1..N`, gate commands run, and Browser Subagent screenshot paths.
+- **`VERDICT: BLOCKING`** — List numbered blocking findings with file paths, line numbers, violated AC/invariant, and reproduction steps.
