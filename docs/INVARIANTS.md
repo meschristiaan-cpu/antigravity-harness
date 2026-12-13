@@ -11,4 +11,6 @@
 6. **Atomic Commit Discipline:** Every commit is a single cohesive, reviewable, buildable unit (except `T1` Red lock) with a Conventional Commit subject (`<= 100` chars), zero `WIP`/`fixup!` history, and strict separation of harness control-plane vs. application code (`./scripts/check-atomic-commits.sh`, `exit 4` on violation).
 
 ## Domain Invariants
-- _(Add non-negotiable security, data-integrity, idempotency, and state-transition invariants for this repository here.)_
+- **Business Rules Outside Filament:** All domain/business logic must live in plain PHP services (`app/Services/`), never inside Filament Resources, Pages, Actions, or Widgets (`app/Filament/`). Filament classes only map input, invoke services, and render state.
+- **SQLite & Migration Safety:** Schema changes require reversible Laravel migrations; tests run isolated against SQLite `:memory:` via `RefreshDatabase`.
+- **Critical-Flow Browser Coverage:** Every critical user flow requires a Pest Browser test (`tests/Browser/`, `--group=browser`) asserting rendered UI and zero JavaScript errors.

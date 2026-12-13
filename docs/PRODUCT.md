@@ -3,15 +3,17 @@
 > **Tier-1 Context Document** — Updated in place at `T6` by `[ROLE: CURATOR]`. Keep concise and current; do not append historical logs here.
 
 ## Mission & Scope
-- **Product:** _(Define the repository's core product purpose and primary users.)_
-- **Primary Value Proposition:** _(Summarize the core workflow or capability delivered.)_
+- **Product:** Greenfield Laravel 13 + Filament 5 web application backed by SQLite, with domain business rules isolated in plain PHP services.
+- **Primary Value Proposition:** Clean separation between domain logic (`app/Services/`) and Filament admin/UI (`app/Filament/`), verified end-to-end with Pest and browser tests.
 
 ## In-Scope Capabilities
-- _(List active, shipped user-facing capabilities.)_
+- Filament 5 `/admin` panel (`AdminPanelProvider`) and SQLite persistence baseline.
+- Plain PHP service layer for all domain rules, testable without booting Filament UI.
 
 ## Explicit Non-Goals
-- _(List out-of-scope ideas that `[ROLE: DECOMPOSER]` should reject or defer during `T0a`.)_
+- Embedding domain/business rules inside Filament Resources, Pages, Actions, or Widgets.
+- Skipping browser tests for critical user flows.
 
 ## User Journeys & Quality Bar
-- **Critical Flows:** _(Document key end-to-end journeys verified by E2E and `[MANUAL]` Browser Subagent QA.)_
-- **Release Gate:** All acceptance criteria (`AC-1..N`) verified across unit, contract, integration, E2E, and `[MANUAL]` checks.
+- **Critical Flows:** Admin authentication (`/admin/login`) and core Filament workflows verified via Pest Browser (`--group=browser`) and `[MANUAL]` Browser Subagent QA.
+- **Release Gate:** All acceptance criteria (`AC-1..N`) verified across unit, contract, feature, browser (`--group=browser`), Pint, and `[MANUAL]` checks.

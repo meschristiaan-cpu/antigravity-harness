@@ -7,13 +7,13 @@
 - **Active Branch:** `main`
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
-- **Build/Lint/Test Config:** `scripts/harness.env` (unconfigured — fail-closed)
+- **Build/Lint/Test Config:** `scripts/harness.env` (configured: Vite, Pint, Pest, Pest Browser)
 
 ## Current Focus
-- Awaiting initial project setup or `/draft-goal "<idea>"`.
+- Greenfield Laravel 13 + Filament 5 + SQLite stack ready for `/draft-goal "<idea>"`.
 
 ## Active Risks / Blockers
-- Configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env` once project tooling is present.
+- _(None)_
 
 ## Recently Closed Goals
 - _(None)_
