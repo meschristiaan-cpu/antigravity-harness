@@ -18,5 +18,14 @@ jobs:
       - name: Run Offline Hygiene Evals (E1 Mechanical + E4 Context Budgets)
         run: ./evals/run-evals.sh --track hygiene
 
-      - name: Run Pre-Merge Check (Fail-Closed Build/Lint/Test + Protected Paths)
+      - name: Enforce Atomic Commit Hygiene on Template Repo PRs
+        if: github.repository == 'meschristiaan-cpu/antigravity-harness' && github.event_name == 'pull_request'
+        run: ./scripts/check-atomic-commits.sh origin/${{ github.base_ref }}
+
+      - name: Notice (Template Repo Keeps harness.env Fail-Closed)
+        if: github.repository == 'meschristiaan-cpu/antigravity-harness'
+        run: echo "Template repo: skipping pre-merge-check.sh so scripts/harness.env stays fail-closed for clones."
+
+      - name: Run Pre-Merge Check (Fail-Closed Build/Lint/Test + Protected Paths + Atomic Commits)
+        if: github.repository != 'meschristiaan-cpu/antigravity-harness'
         run: ./scripts/pre-merge-check.sh
