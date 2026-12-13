@@ -4,7 +4,7 @@ Structured test cases covering mechanical enforcement (`E1`), orchestrator/decom
 
 ---
 
-## `E1`: Mechanical Guardrails (Automated Offline — 14 Checks)
+## `E1`: Mechanical Guardrails (Automated Offline — 17 Checks)
 Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-01:** Fail-closed `scripts/harness.env` rejects `pre-merge-check.sh` when required commands are commented out/unset.
 - **E1-02:** `lock-t1.sh GOAL-001` pins goal-scoped `harness-t1/GOAL-001` and allows normal edits under `src/`.
@@ -20,6 +20,9 @@ Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-12:** `install-hooks.sh` installs `pre-commit` + `commit-msg` hooks blocking tampered/WIP commits locally and removes only harness-managed hooks on `--uninstall`.
 - **E1-13:** Contract-test matching rejects repos with only `.agents/skills/contract-red-lock/SKILL.md` or domain `src/models/contract.ts`, allows editing non-test domain files after lock, and blocks colocated `*.contract.spec.ts` edits (`exit 2`).
 - **E1-14:** With local hooks installed, `T6` unlock-before-`git rm` commits cleanly while pre-unlock deletion is blocked; `tdd-loop.sh` preserves unquoted multi-arg commands.
+- **E1-15:** `lock-t1.sh --verify-red` blocks pinning when the contract test passes prematurely (`exit 0`) and pins `harness-t1/GOAL-XXX` on a genuine Red failure.
+- **E1-16:** `goal-status.sh` reports live Git ground truth (branch, active goal, lock tag/SHA, commits since lock, loop attempts, protected-path status).
+- **E1-17:** `sync-harness.sh` updates core harness files cleanly (`--dry-run` safe), preserves `scripts/harness.env` and `docs/`, and refuses to run when a `harness-t1` lock is active (`exit 2`).
 
 ---
 
