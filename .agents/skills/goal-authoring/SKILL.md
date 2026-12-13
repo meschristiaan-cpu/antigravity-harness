@@ -13,7 +13,7 @@ Execute all three stages in order. Never write application or test code during `
 3. **Multi-Epic Slicing:** If the request spans multiple independent user outcomes, slice it into sequential `GOAL-XXX` units and propose tackling the smallest vertical slice first.
 4. **Acceptance Criteria (`AC-1..N`):** Convert fuzzy intent into concrete, observable, testable acceptance criteria (`AC-1`, `AC-2`, ...), including failure/edge cases.
 5. **Risk Classification:** Mark `[STANDARD]` or `[HIGH_RISK_ZERO_TRUST]` (auth, payments, permissions, cryptography, PII, state transitions).
-6. **Clarifying Questions:** Ask **at most 3** high-leverage clarifying questions only if requirements are genuinely ambiguous; otherwise proceed directly to `T0b`.
+6. **Clarifying Questions (0-Question Fast Path):** Default to **0 questions** whenever the user's goal prompt already specifies clear outcomes, scope, or acceptance criteria—proceed straight to `T0b` and `T0c`. Ask **at most 3** high-leverage questions *only* on genuine blocking ambiguity that cannot be resolved by inspecting the codebase.
 
 ## Stage `T0b`: `[ROLE: EXPLORER]` (Strictly Read-Only)
 1. Inspect existing repository manifests, modules, test suites, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` without editing files.

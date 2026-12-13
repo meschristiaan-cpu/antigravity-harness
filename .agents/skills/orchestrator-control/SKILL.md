@@ -28,11 +28,18 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
 4. **`T4` Full Pyramid + Conditional Red-Team:**
    - Wire and run `HARNESS_INTEGRATION_CMD` and `HARNESS_E2E_CMD` via `./scripts/tdd-loop.sh`, committing test pyramid additions atomically.
    - If `goals/GOAL-XXX/spec.md` is tagged `[HIGH_RISK_ZERO_TRUST]`, dispatch `.agents/skills/redteam-adversary/SKILL.md` (`[ROLE: REDTEAM]`) before `T5`.
-5. **`T5` Independent Verification (`/verify`):**
-   - Dispatch `.agents/skills/verifier-audit/SKILL.md` (`[ROLE: VERIFIER]`) in a **fresh, clean, strictly read-only** context against `git diff origin/main...HEAD` (including `./scripts/check-atomic-commits.sh`).
+5. **`T5` Independent Verification:**
+   - Automatically dispatch `.agents/skills/verifier-audit/SKILL.md` (`[ROLE: VERIFIER]`) in a **fresh, clean, strictly read-only** subagent against `git diff origin/main...HEAD` (including `./scripts/check-atomic-commits.sh`). Do **not** pause to ask the user to invoke `/verify`.
    - Ensure Browser Subagent verifies every `[MANUAL]` item in `goals/GOAL-XXX/progress.md` with screenshots attached to the Walkthrough artifact.
-6. **`T6` Curated Closeout (`/close-goal`):**
-   - Dispatch `[ROLE: CURATOR]` via `.agents/workflows/close-goal.md`: update Tier-1 `docs/` in place, promote durable ADRs (`<= 3` bullets), prune `docs/ACTIVE_STATE.md` (`<= 40` lines), remove `goals/GOAL-XXX/` via `git rm -r`, land closeout as a clean atomic `docs(GOAL-XXX): ...` commit, remove `harness-t1/GOAL-XXX` lock tag if closing cleanly, and pass `./scripts/pre-merge-check.sh` + `./evals/run-evals.sh --track hygiene`.
+   - On `VERDICT: BLOCKING`, remediate and re-run `T5` (capped at **2 remediation cycles**).
+6. **`T6` Curated Closeout:**
+   - Immediately after `T5` `VERDICT: PASS`, dispatch `[ROLE: CURATOR]` following `.agents/workflows/close-goal.md` without pausing to ask the user to invoke `/close-goal`: verify `check-protected-paths.sh`, optionally harvest durable lessons via `retrospective-learn`, update Tier-1 `docs/` in place, release `harness-t1/GOAL-XXX` before `git rm -r goals/GOAL-XXX/`, commit atomically, and pass `./scripts/check-atomic-commits.sh`, `./scripts/pre-merge-check.sh`, and `./evals/run-evals.sh --track hygiene`.
+
+## Hands-Off Autonomy & Legal Halt Conditions (`T1`–`T6`)
+Once the user signs off at `T0c` (or invokes `/goal GOAL-XXX`), execute **`T1` $\rightarrow$ `T6` completely hands-off in one uninterrupted run**. Halt and ask the user **only** on these 3 conditions:
+1. **`T1` Contract Amendment Required:** Locked contract/spec contradicts reality (follow the Audited Contract Amendment Protocol below).
+2. **Unresolved Debugger Escalation:** `[ROLE: DEBUGGER]` still fails after 1 patch + `--reset` cycle, or execution is blocked on missing external credentials/secrets.
+3. **Bounded `T5` Loop Exhausted:** `[ROLE: VERIFIER]` still returns `VERDICT: BLOCKING` after 2 remediation cycles.
 
 ## Audited `T1` Contract Amendment Protocol
 Workers may **never** edit frozen `*contract*` tests or `goals/GOAL-XXX/spec.md` unilaterally. If implementation reveals a genuinely flawed contract:
