@@ -26,6 +26,30 @@ jobs:
         if: github.repository == 'meschristiaan-cpu/antigravity-harness'
         run: echo "Template repo: skipping pre-merge-check.sh so scripts/harness.env stays fail-closed for clones."
 
+      - name: Setup PHP
+        if: github.repository != 'meschristiaan-cpu/antigravity-harness'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sqlite3, pdo_sqlite, mbstring, intl, bcmath
+
+      - name: Setup Node
+        if: github.repository != 'meschristiaan-cpu/antigravity-harness'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Dependencies and Prepare App
+        if: github.repository != 'meschristiaan-cpu/antigravity-harness'
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm ci
+          npx playwright install --with-deps chromium
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+
       - name: Run Pre-Merge Check (Fail-Closed Build/Lint/Test + Protected Paths + Atomic Commits)
         if: github.repository != 'meschristiaan-cpu/antigravity-harness'
         run: ./scripts/pre-merge-check.sh

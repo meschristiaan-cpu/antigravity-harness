@@ -7,7 +7,7 @@
 - Contract tests are committed in Red state and frozen by `./scripts/lock-t1.sh <GOAL-ID>` before implementation (`T2`–`T4`) begins.
 
 ## Registered Contracts
-- _(None yet. Record active interface signatures, schemas, error codes, and their `*contract*` test file paths here.)_
+- _(None yet.)_ Convention: service contracts live in `tests/Unit/*ContractTest.php` (Pest, filename contains `contract`); Filament-facing flows in `tests/Browser/*ContractTest.php`.
 
 ## Compatibility Policy
 - Breaking changes require a new goal (`T0a`–`T0c`), explicit ADR entry in `docs/DECISIONS.md`, and coordinated `T1` contract updates prior to locking.
