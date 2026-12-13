@@ -36,6 +36,33 @@ function toSafeValidationIssues(error: ZodError): Array<{ field: string; code: s
 
 export function createDossierService(deps: DossierServiceDeps): DossierService {
   const getNow = deps.now ?? (() => new Date());
+  const entryLocks = new Map<string, Promise<void>>();
+
+  async function withEntryLock<T>(
+    entryId: string,
+    task: () => Promise<T>,
+  ): Promise<T> {
+    const previous = entryLocks.get(entryId) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tail = previous.then(
+      () => current,
+      () => current,
+    );
+    entryLocks.set(entryId, tail);
+
+    await previous;
+    try {
+      return await task();
+    } finally {
+      release();
+      if (entryLocks.get(entryId) === tail) {
+        entryLocks.delete(entryId);
+      }
+    }
+  }
 
   async function enforceRoleWithAudit(
     actor: SessionUser | null | undefined,
@@ -337,74 +364,76 @@ export function createDossierService(deps: DossierServiceDeps): DossierService {
       'CLINICAL_ENTRY',
     );
 
-    const existing = await deps.entries.findById(entryId);
-    if (!existing || existing.patientId !== patient.id) {
-      throw new DomainError('NOT_FOUND', 404, 'Clinical entry not found');
-    }
+    return withEntryLock(entryId, async () => {
+      const existing = await deps.entries.findById(entryId);
+      if (!existing || existing.patientId !== patient.id) {
+        throw new DomainError('NOT_FOUND', 404, 'Clinical entry not found');
+      }
 
-    if (existing.status !== 'ACTIVE') {
-      throw new DomainError(
-        'TERMINAL_STATE_CONFLICT',
-        409,
-        'Cannot amend a clinical entry in a terminal state',
-      );
-    }
+      if (existing.status !== 'ACTIVE') {
+        throw new DomainError(
+          'TERMINAL_STATE_CONFLICT',
+          409,
+          'Cannot amend a clinical entry in a terminal state',
+        );
+      }
 
-    const parsedBase = AmendEntryInputSchema.safeParse(input);
-    if (!parsedBase.success) {
-      throw new DomainError('VALIDATION_ERROR', 400, 'Invalid amendment payload', {
-        issues: toSafeValidationIssues(parsedBase.error),
-      });
-    }
+      const parsedBase = AmendEntryInputSchema.safeParse(input);
+      if (!parsedBase.success) {
+        throw new DomainError('VALIDATION_ERROR', 400, 'Invalid amendment payload', {
+          issues: toSafeValidationIssues(parsedBase.error),
+        });
+      }
 
-    const categorySchema = ClinicalPayloadSchemasByCategory[existing.category];
-    const parsedCategoryPayload = categorySchema.safeParse(input.payload);
-    if (!parsedCategoryPayload.success) {
-      throw new DomainError(
-        'VALIDATION_ERROR',
-        400,
-        'Amendment payload does not match entry category',
-        {
-          issues: toSafeValidationIssues(parsedCategoryPayload.error),
-        },
-      );
-    }
+      const categorySchema = ClinicalPayloadSchemasByCategory[existing.category];
+      const parsedCategoryPayload = categorySchema.safeParse(input.payload);
+      if (!parsedCategoryPayload.success) {
+        throw new DomainError(
+          'VALIDATION_ERROR',
+          400,
+          'Amendment payload does not match entry category',
+          {
+            issues: toSafeValidationIssues(parsedCategoryPayload.error),
+          },
+        );
+      }
 
-    const amendedEntry: ClinicalEntry = {
-      id: randomUUID(),
-      patientId: patient.id,
-      category: existing.category,
-      status: 'ACTIVE',
-      payload: parsedCategoryPayload.data,
-      authorId: verifiedActor.id,
-      createdAt: getNow().toISOString(),
-      supersedesEntryId: existing.id,
-      supersededByEntryId: null,
-      amendmentReason: parsedBase.data.reason,
-      voidedAt: null,
-      voidedBy: null,
-      voidReason: null,
-    };
-
-    // Create the superseding entry first so foreign keys to superseded_by_entry_id remain valid
-    const created = await deps.entries.create(amendedEntry);
-    await deps.entries.markSuperseded(existing.id, created.id);
-
-    await deps.audit.record({
-      actorId: verifiedActor.id,
-      role: verifiedActor.role,
-      action: 'ENTRY_AMEND',
-      resourceType: 'CLINICAL_ENTRY',
-      resourceId: created.id,
-      outcome: 'SUCCESS',
-      metadata: {
+      const amendedEntry: ClinicalEntry = {
+        id: randomUUID(),
         patientId: patient.id,
+        category: existing.category,
+        status: 'ACTIVE',
+        payload: parsedCategoryPayload.data,
+        authorId: verifiedActor.id,
+        createdAt: getNow().toISOString(),
         supersedesEntryId: existing.id,
-        category: created.category,
-      },
-    });
+        supersededByEntryId: null,
+        amendmentReason: parsedBase.data.reason,
+        voidedAt: null,
+        voidedBy: null,
+        voidReason: null,
+      };
 
-    return created;
+      // Create the superseding entry first so foreign keys to superseded_by_entry_id remain valid
+      const created = await deps.entries.create(amendedEntry);
+      await deps.entries.markSuperseded(existing.id, created.id);
+
+      await deps.audit.record({
+        actorId: verifiedActor.id,
+        role: verifiedActor.role,
+        action: 'ENTRY_AMEND',
+        resourceType: 'CLINICAL_ENTRY',
+        resourceId: created.id,
+        outcome: 'SUCCESS',
+        metadata: {
+          patientId: patient.id,
+          supersedesEntryId: existing.id,
+          category: created.category,
+        },
+      });
+
+      return created;
+    });
   }
 
   async function voidEntry(
@@ -428,47 +457,49 @@ export function createDossierService(deps: DossierServiceDeps): DossierService {
       'CLINICAL_ENTRY',
     );
 
-    const existing = await deps.entries.findById(entryId);
-    if (!existing || existing.patientId !== patient.id) {
-      throw new DomainError('NOT_FOUND', 404, 'Clinical entry not found');
-    }
+    return withEntryLock(entryId, async () => {
+      const existing = await deps.entries.findById(entryId);
+      if (!existing || existing.patientId !== patient.id) {
+        throw new DomainError('NOT_FOUND', 404, 'Clinical entry not found');
+      }
 
-    if (existing.status !== 'ACTIVE') {
-      throw new DomainError(
-        'TERMINAL_STATE_CONFLICT',
-        409,
-        'Cannot void a clinical entry in a terminal state',
+      if (existing.status !== 'ACTIVE') {
+        throw new DomainError(
+          'TERMINAL_STATE_CONFLICT',
+          409,
+          'Cannot void a clinical entry in a terminal state',
+        );
+      }
+
+      const parsed = VoidEntryInputSchema.safeParse(input);
+      if (!parsed.success) {
+        throw new DomainError('VALIDATION_ERROR', 400, 'Invalid void payload', {
+          issues: toSafeValidationIssues(parsed.error),
+        });
+      }
+
+      const voided = await deps.entries.markVoided(
+        existing.id,
+        verifiedActor.id,
+        getNow().toISOString(),
+        parsed.data.reason,
       );
-    }
 
-    const parsed = VoidEntryInputSchema.safeParse(input);
-    if (!parsed.success) {
-      throw new DomainError('VALIDATION_ERROR', 400, 'Invalid void payload', {
-        issues: toSafeValidationIssues(parsed.error),
+      await deps.audit.record({
+        actorId: verifiedActor.id,
+        role: verifiedActor.role,
+        action: 'ENTRY_VOID',
+        resourceType: 'CLINICAL_ENTRY',
+        resourceId: voided.id,
+        outcome: 'SUCCESS',
+        metadata: {
+          patientId: patient.id,
+          category: voided.category,
+        },
       });
-    }
 
-    const voided = await deps.entries.markVoided(
-      existing.id,
-      verifiedActor.id,
-      getNow().toISOString(),
-      parsed.data.reason,
-    );
-
-    await deps.audit.record({
-      actorId: verifiedActor.id,
-      role: verifiedActor.role,
-      action: 'ENTRY_VOID',
-      resourceType: 'CLINICAL_ENTRY',
-      resourceId: voided.id,
-      outcome: 'SUCCESS',
-      metadata: {
-        patientId: patient.id,
-        category: voided.category,
-      },
+      return voided;
     });
-
-    return voided;
   }
 
   return {

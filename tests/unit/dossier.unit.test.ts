@@ -204,4 +204,172 @@ describe('Dossier & Immutable Clinical Records Unit Tests', () => {
       ),
     ).toBe(true);
   });
+
+  it('serializes same-tick concurrent double-amend race with 409 TERMINAL_STATE_CONFLICT and zero orphaned entries', async () => {
+    const { dossier, repos, clinA } = createSetup();
+
+    const patient = await dossier.createPatient(clinA, {
+      fullName: 'Race Amend Patient',
+      dateOfBirth: '1984-03-11',
+      mrn: 'MRN-RACE-AMEND',
+      assignedClinicianIds: [clinA.id],
+    });
+
+    const original = await dossier.createEntry(clinA, patient.id, {
+      category: 'DIAGNOSIS',
+      payload: {
+        code: 'I10',
+        description: 'Essential hypertension',
+        severity: 'MILD',
+      },
+    });
+
+    const [r1, r2] = await Promise.allSettled([
+      dossier.amendEntry(clinA, patient.id, original.id, {
+        reason: 'First concurrent amendment',
+        payload: {
+          code: 'I10',
+          description: 'Essential hypertension - revision A',
+          severity: 'MODERATE',
+        },
+      }),
+      dossier.amendEntry(clinA, patient.id, original.id, {
+        reason: 'Second concurrent amendment',
+        payload: {
+          code: 'I10',
+          description: 'Essential hypertension - revision B',
+          severity: 'SEVERE',
+        },
+      }),
+    ]);
+
+    const fulfilled = [r1, r2].filter((r) => r.status === 'fulfilled');
+    const rejected = [r1, r2].filter((r) => r.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+
+    const loserErr = rejected[0]?.status === 'rejected' ? rejected[0].reason : null;
+    expect(
+      isDomainError(loserErr) &&
+        loserErr.code === 'TERMINAL_STATE_CONFLICT' &&
+        loserErr.statusCode === 409,
+    ).toBe(true);
+
+    const winner = fulfilled[0]?.status === 'fulfilled' ? fulfilled[0].value : null;
+    expect(winner).not.toBeNull();
+
+    // Exactly 2 entries exist: the original (SUPERSEDED) and the single winning amendment (ACTIVE); zero orphans
+    const allEntries = await repos.entries.listByPatient(patient.id);
+    expect(allEntries).toHaveLength(2);
+    const persistedOriginal = allEntries.find((e) => e.id === original.id);
+    const activeEntries = allEntries.filter((e) => e.status === 'ACTIVE');
+    expect(persistedOriginal?.status).toBe('SUPERSEDED');
+    expect(persistedOriginal?.supersededByEntryId).toBe(winner?.id);
+    expect(activeEntries).toHaveLength(1);
+    expect(activeEntries[0]?.id).toBe(winner?.id);
+  });
+
+  it('serializes same-tick concurrent amend-vs-void race with 409 TERMINAL_STATE_CONFLICT and zero orphaned entries', async () => {
+    const { dossier, repos, clinA } = createSetup();
+
+    const patient = await dossier.createPatient(clinA, {
+      fullName: 'Race Amend Void Patient',
+      dateOfBirth: '1979-08-25',
+      mrn: 'MRN-RACE-AV',
+      assignedClinicianIds: [clinA.id],
+    });
+
+    const original = await dossier.createEntry(clinA, patient.id, {
+      category: 'ALLERGY',
+      payload: {
+        substance: 'Aspirin',
+        reaction: 'Hives',
+        severity: 'MODERATE',
+      },
+    });
+
+    const [amendRes, voidRes] = await Promise.allSettled([
+      dossier.amendEntry(clinA, patient.id, original.id, {
+        reason: 'Clarified severity after chart review',
+        payload: {
+          substance: 'Aspirin',
+          reaction: 'Anaphylaxis',
+          severity: 'SEVERE',
+        },
+      }),
+      dossier.voidEntry(clinA, patient.id, original.id, {
+        reason: 'Entered on wrong chart',
+      }),
+    ]);
+
+    const fulfilled = [amendRes, voidRes].filter((r) => r.status === 'fulfilled');
+    const rejected = [amendRes, voidRes].filter((r) => r.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+
+    const loserErr = rejected[0]?.status === 'rejected' ? rejected[0].reason : null;
+    expect(
+      isDomainError(loserErr) &&
+        loserErr.code === 'TERMINAL_STATE_CONFLICT' &&
+        loserErr.statusCode === 409,
+    ).toBe(true);
+
+    const allEntries = await repos.entries.listByPatient(patient.id);
+    if (voidRes.status === 'fulfilled') {
+      // Void won: only the single VOIDED original exists, zero orphaned amendments
+      expect(allEntries).toHaveLength(1);
+      expect(allEntries[0]?.id).toBe(original.id);
+      expect(allEntries[0]?.status).toBe('VOIDED');
+    } else if (amendRes.status === 'fulfilled') {
+      // Amend won: original is SUPERSEDED pointing to the single ACTIVE amendment, zero orphans
+      expect(allEntries).toHaveLength(2);
+      const persistedOriginal = allEntries.find((e) => e.id === original.id);
+      expect(persistedOriginal?.status).toBe('SUPERSEDED');
+      expect(persistedOriginal?.supersededByEntryId).toBe(amendRes.value.id);
+      const activeEntries = allEntries.filter((e) => e.status === 'ACTIVE');
+      expect(activeEntries).toHaveLength(1);
+      expect(activeEntries[0]?.id).toBe(amendRes.value.id);
+    }
+
+    // Also test void-first ordering explicitly (void queued before amend)
+    const secondOriginal = await dossier.createEntry(clinA, patient.id, {
+      category: 'ALLERGY',
+      payload: {
+        substance: 'Codeine',
+        reaction: 'Nausea',
+        severity: 'MILD',
+      },
+    });
+
+    const [voidFirstRes, amendSecondRes] = await Promise.allSettled([
+      dossier.voidEntry(clinA, patient.id, secondOriginal.id, {
+        reason: 'Duplicate allergy record',
+      }),
+      dossier.amendEntry(clinA, patient.id, secondOriginal.id, {
+        reason: 'Late concurrent amend after void',
+        payload: {
+          substance: 'Codeine',
+          reaction: 'Rash',
+          severity: 'MODERATE',
+        },
+      }),
+    ]);
+
+    expect(voidFirstRes.status).toBe('fulfilled');
+    expect(amendSecondRes.status).toBe('rejected');
+    const secondErr =
+      amendSecondRes.status === 'rejected' ? amendSecondRes.reason : null;
+    expect(
+      isDomainError(secondErr) &&
+        secondErr.code === 'TERMINAL_STATE_CONFLICT' &&
+        secondErr.statusCode === 409,
+    ).toBe(true);
+
+    // Zero orphaned superseding entries for secondOriginal
+    const entriesForSecond = (await repos.entries.listByPatient(patient.id)).filter(
+      (e) => e.id === secondOriginal.id || e.supersedesEntryId === secondOriginal.id,
+    );
+    expect(entriesForSecond).toHaveLength(1);
+    expect(entriesForSecond[0]?.status).toBe('VOIDED');
+  });
 });
