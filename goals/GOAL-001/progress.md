@@ -1,15 +1,15 @@
 # Goal Progress: `GOAL-001`
 
-- **Current Phase:** `T0c` (signed off via `/goal GOAL-001`)
+- **Current Phase:** `T2`
 - **Execution Mode:** `[MODE: TEAMWORK]`
 - **Branch:** `goal/GOAL-001`
-- **T1 Lock Commit (`harness-t1/GOAL-001`):** _(Pending `lock-t1.sh`)_
+- **T1 Lock Commit (`harness-t1/GOAL-001`):** `6a32ffb` (`harness-t1/GOAL-001`)
 
 ## Stage Checklist
 - [x] `T0a` `[ROLE: DECOMPOSER]` — Non-goals checked, sliced (single vertical slice), `AC-1..8` defined
 - [x] `T0b` `[ROLE: EXPLORER]` — Greenfield Laravel/Filament skeleton, `TEAMWORK` selected
 - [x] `T0c` `[ROLE: PLANNER]` — Goal artifacts authored & sign-off received (`/goal GOAL-001`)
-- [ ] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
+- [x] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
 - [ ] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3` Persistence/seed implementation green & committed atomically
 - [ ] `T3b` Filament UI implementation green & committed atomically
