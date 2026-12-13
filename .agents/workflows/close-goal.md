@@ -14,7 +14,7 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
    - Before deleting `goals/GOAL-XXX/`, if `progress.md` (`Escalation & Debugger Log`) or `T4`/`T5` findings contain durable, recurring lessons, run `.agents/skills/retrospective-learn/SKILL.md` (no-op if none qualify).
    - Remove the finished goal directory: `git rm -r goals/GOAL-XXX/`.
    - Commit the `T6` curation changes as a single atomic commit (e.g., `docs(GOAL-XXX): curate Tier-1 docs and close goal`).
-   - Reset loop counter (`./scripts/tdd-loop.sh --reset`) and remove the goal-scoped `harness-t1` tag (`git tag -d harness-t1`) once all implementation commits are verified and before final hygiene/merge closeout.
+   - Reset loop counter (`./scripts/tdd-loop.sh --reset`) and remove the goal-scoped lock tag (`git tag -d harness-t1/GOAL-XXX`) once all implementation commits are verified and before final hygiene/merge closeout.
 4. **Final Gates:**
    - Run `./scripts/check-atomic-commits.sh` (must exit `0`).
    - Run `./scripts/pre-merge-check.sh` (must exit `0`).

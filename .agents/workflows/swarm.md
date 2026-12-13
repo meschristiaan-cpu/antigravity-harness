@@ -6,7 +6,7 @@ description: Execute gated [MODE: ORCHESTRATED_PARALLEL] worktree fan-out and fa
 
 1. **Pre-Flight Gate (`[ROLE: ORCHESTRATOR]`):**
    - Confirm `goals/GOAL-XXX/spec.md` declares `[MODE: ORCHESTRATED_PARALLEL]` with **$\ge 3$ strictly disjoint `Write` tracks** (e.g., `t2`, `t3`, `t3b`). If fewer than 3 disjoint tracks exist, downgrade to `[MODE: TEAMWORK]`.
-   - Verify `harness-t1` is pinned (`git rev-parse --verify harness-t1`) and `./scripts/check-protected-paths.sh` exits `0`. Never fan out before `T1` is locked.
+   - Verify `harness-t1/GOAL-XXX` is pinned (`git rev-parse --verify harness-t1/GOAL-XXX`) and `./scripts/check-protected-paths.sh` exits `0`. Never fan out before `T1` is locked.
 2. **Worktree Fan-Out:**
    - From branch `goal/GOAL-XXX`, create isolated worktrees:
      - `git worktree add -b goal/GOAL-XXX-t2 ../wt-GOAL-XXX-t2 goal/GOAL-XXX`

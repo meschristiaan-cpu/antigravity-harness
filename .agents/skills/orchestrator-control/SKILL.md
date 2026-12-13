@@ -19,7 +19,7 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
 
 ## Dispatch Sequence (`T0`–`T6`)
 1. **`T0` (`/draft-goal`):** Dispatch `.agents/skills/goal-authoring/SKILL.md` (`T0a` $\rightarrow$ `T0b` $\rightarrow$ `T0c`). Pause at `T0c` for 30-second human sign-off.
-2. **`T1` Contract Lock:** Ensure branch `goal/GOAL-XXX` is checked out. Dispatch `.agents/skills/contract-red-lock/SKILL.md` (`[ROLE: ARCHITECT]`). Verify `git rev-parse --verify harness-t1` succeeds before dispatching any implementation track.
+2. **`T1` Contract Lock:** Ensure branch `goal/GOAL-XXX` is checked out. Dispatch `.agents/skills/contract-red-lock/SKILL.md` (`[ROLE: ARCHITECT]`). Verify `git rev-parse --verify harness-t1/GOAL-XXX` succeeds before dispatching any implementation track. For exploratory UI/architecture spikes, work on a throwaway spike branch *before* running `/draft-goal`.
 3. **`T2`–`T3b` Implementation:**
    - Enforce each worker's `Write` scope from `goals/GOAL-XXX/spec.md` and `.agents/skills/atomic-commits/SKILL.md` (one clean Conventional Commit per completed track; no `WIP`/`fixup!` commits).
    - Require all test iterations to run through `./scripts/tdd-loop.sh "<scoped_test_cmd>"`.
@@ -32,4 +32,12 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
    - Dispatch `.agents/skills/verifier-audit/SKILL.md` (`[ROLE: VERIFIER]`) in a **fresh, clean, strictly read-only** context against `git diff origin/main...HEAD` (including `./scripts/check-atomic-commits.sh`).
    - Ensure Browser Subagent verifies every `[MANUAL]` item in `goals/GOAL-XXX/progress.md` with screenshots attached to the Walkthrough artifact.
 6. **`T6` Curated Closeout (`/close-goal`):**
-   - Dispatch `[ROLE: CURATOR]` via `.agents/workflows/close-goal.md`: update Tier-1 `docs/` in place, promote durable ADRs (`<= 3` bullets), prune `docs/ACTIVE_STATE.md` (`<= 40` lines), remove `goals/GOAL-XXX/` via `git rm -r`, land closeout as a clean atomic `docs(GOAL-XXX): ...` commit, remove `harness-t1` lock tag if closing cleanly, and pass `./scripts/pre-merge-check.sh` + `./evals/run-evals.sh --track hygiene`.
+   - Dispatch `[ROLE: CURATOR]` via `.agents/workflows/close-goal.md`: update Tier-1 `docs/` in place, promote durable ADRs (`<= 3` bullets), prune `docs/ACTIVE_STATE.md` (`<= 40` lines), remove `goals/GOAL-XXX/` via `git rm -r`, land closeout as a clean atomic `docs(GOAL-XXX): ...` commit, remove `harness-t1/GOAL-XXX` lock tag if closing cleanly, and pass `./scripts/pre-merge-check.sh` + `./evals/run-evals.sh --track hygiene`.
+
+## Audited `T1` Contract Amendment Protocol
+Workers may **never** edit frozen `*contract*` tests or `goals/GOAL-XXX/spec.md` unilaterally. If implementation reveals a genuinely flawed contract:
+1. Halt the active worker and present the exact contradiction to the human user.
+2. Obtain explicit human sign-off before touching any protected file.
+3. Record the rationale as an ADR entry in `goals/GOAL-XXX/decisions.md`.
+4. Commit the updated `spec.md` and `*contract*` tests atomically (`refactor(GOAL-XXX): amend T1 <feature> contract`).
+5. Re-pin the goal-scoped lock via `./scripts/lock-t1.sh GOAL-XXX --force`, update the lock SHA in `goals/GOAL-XXX/progress.md`, and resume `T2`–`T3b`.

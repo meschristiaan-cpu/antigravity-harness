@@ -52,9 +52,10 @@ Replace template placeholders in `docs/` with concise, factual project details (
 - **`docs/CONTRACTS.md`:** Document the repo's `*contract*` test naming/location convention (e.g., `tests/*contract*`) and register existing public interfaces/APIs.
 - **`docs/ACTIVE_STATE.md`:** Set `Build/Lint/Test Config` to `scripts/harness.env (configured)` and remove the unconfigured blocker; verify `<= 40` lines.
 
-### 4. Check CI Gate Alignment (`.github/workflows/harness-gate.yml`)
+### 4. Check CI Gate Alignment & Opt-In Local Git Hooks
 - Inspect `.github/workflows/harness-gate.yml`.
 - If `scripts/harness.env` uses a runtime or package installation step not preinstalled on `ubuntu-latest` (e.g., `actions/setup-node` + `npm ci`, `actions/setup-python` + `pip install`, `dtolnay/rust-toolchain`, `actions/setup-go`), add the minimal setup and dependency-install steps before `./scripts/pre-merge-check.sh`.
+- Offer to install opt-in local git hooks via `./scripts/install-hooks.sh` (enforces `pre-commit` protected paths and `commit-msg` Conventional Commits locally; skips cleanly if the repo already uses Husky/Lefthook/pre-commit).
 
 ### 5. Verify & Report Readiness
 1. Run `./scripts/pre-merge-check.sh` and confirm `exit 0` (if all three required commands were configured).
