@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Read-only live Git ground-truth snapshot for crash-safe session resumption.
+# Run as [ROLE: ORCHESTRATOR]'s first step on /goal entry or resume.
+#
+# Usage: ./scripts/goal-status.sh
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+
+if [[ -z "$REPO_ROOT" ]]; then
+  echo "ERROR: goal-status.sh must be run inside a git repository." >&2
+  exit 1
+fi
+
+cd "$REPO_ROOT"
+
+if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
+  # shellcheck disable=SC1091
+  source "$SCRIPT_DIR/harness.env"
+fi
+
+TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
+MAX_ATTEMPTS="${HARNESS_MAX_LOOP_ATTEMPTS:-3}"
+
+BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null || echo 'unborn')"
+
+# Detect active goal from branch name or goals/GOAL-* directory
+ACTIVE_GOAL=""
+if [[ "$BRANCH" =~ ^goal/(GOAL-[0-9A-Za-z_-]+)$ ]]; then
+  RAW_GOAL="${BASH_REMATCH[1]}"
+  ACTIVE_GOAL="$(printf '%s' "$RAW_GOAL" | sed -E 's/-t[0-9]+[a-z]?$//')"
+else
+  declare -a GOAL_DIRS=()
+  for d in goals/GOAL-*; do
+    [[ -d "$d" ]] || continue
+    [[ "$d" == "goals/GOAL-TEMPLATE" ]] && continue
+    GOAL_DIRS+=("$(basename "$d")")
+  done
+  if (( ${#GOAL_DIRS[@]} == 1 )); then
+    ACTIVE_GOAL="${GOAL_DIRS[0]}"
+  elif (( ${#GOAL_DIRS[@]} > 1 )); then
+    ACTIVE_GOAL="multiple (${GOAL_DIRS[*]})"
+  fi
+fi
+
+# Resolve active T1 lock tag
+LOCK_TAG=""
+if [[ -n "$ACTIVE_GOAL" && "$ACTIVE_GOAL" != multiple* ]] && git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}/${ACTIVE_GOAL}" >/dev/null; then
+  LOCK_TAG="${TAG_PREFIX}/${ACTIVE_GOAL}"
+else
+  MERGED_TAG="$(git tag --merged HEAD --sort=-creatordate --list "${TAG_PREFIX}/*" 2>/dev/null | head -n 1 || true)"
+  if [[ -n "$MERGED_TAG" ]]; then
+    LOCK_TAG="$MERGED_TAG"
+  elif git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}" >/dev/null; then
+    LOCK_TAG="${TAG_PREFIX}"
+  fi
+fi
+
+# Commits since lock
+COMMITS_SINCE_LOCK="0"
+RECENT_COMMITS=""
+LOCK_SHA=""
+if [[ -n "$LOCK_TAG" ]]; then
+  LOCK_SHA="$(git rev-parse --short "refs/tags/${LOCK_TAG}^{commit}" 2>/dev/null || true)"
+  COMMITS_SINCE_LOCK="$(git rev-list --count "${LOCK_TAG}..HEAD" 2>/dev/null || echo '0')"
+  RECENT_COMMITS="$(git log --oneline -n 5 "${LOCK_TAG}..HEAD" 2>/dev/null || true)"
+fi
+
+# Working tree cleanliness
+DIRTY_COUNT="$(git status --porcelain | wc -l | tr -d '[:space:]')"
+
+# TDD loop attempts
+GIT_DIR="$(git rev-parse --git-dir)"
+ATTEMPT_FILE="${GIT_DIR}/harness-loop-attempts"
+ATTEMPTS="0"
+if [[ -f "$ATTEMPT_FILE" ]]; then
+  VAL="$(tr -d '[:space:]' < "$ATTEMPT_FILE")"
+  if [[ "$VAL" =~ ^[0-9]+$ ]]; then
+    ATTEMPTS="$VAL"
+  fi
+fi
+
+# Protected paths check
+set +e
+"$SCRIPT_DIR/check-protected-paths.sh" >/dev/null 2>&1
+PROTECTED_RC=$?
+set -e
+
+# Tier-1 ACTIVE_STATE.md line budget
+ACTIVE_STATE_LINES="missing"
+if [[ -f "docs/ACTIVE_STATE.md" ]]; then
+  ACTIVE_STATE_LINES="$(wc -l < docs/ACTIVE_STATE.md | tr -d '[:space:]')/40"
+fi
+
+# Harness env config state
+ENV_CONFIGURED="unconfigured (fail-closed)"
+if [[ -n "${HARNESS_BUILD_CMD:-}" && -n "${HARNESS_LINT_CMD:-}" && -n "${HARNESS_TEST_CMD:-}" ]]; then
+  ENV_CONFIGURED="configured"
+fi
+
+# Determine suggested next step
+NEXT_STEP="Ready for /draft-goal"
+if (( PROTECTED_RC == 2 )); then
+  NEXT_STEP="HALT: Protected path violation (exit 2) — revert or run Audited Contract Amendment Protocol"
+elif (( ATTEMPTS >= MAX_ATTEMPTS )); then
+  NEXT_STEP="HALT: TDD circuit breaker tripped (${ATTEMPTS}/${MAX_ATTEMPTS}) — escalate to [ROLE: DEBUGGER]"
+elif [[ -n "$LOCK_TAG" ]]; then
+  NEXT_STEP="Locked at ${LOCK_TAG}; continue active track (T2–T5) via ./scripts/tdd-loop.sh or run T5/T6"
+elif [[ -n "$ACTIVE_GOAL" && "$ACTIVE_GOAL" != multiple* && -f "goals/${ACTIVE_GOAL}/spec.md" ]]; then
+  NEXT_STEP="Goal drafted (${ACTIVE_GOAL}); obtain T0c sign-off then execute T1 + ./scripts/lock-t1.sh ${ACTIVE_GOAL}"
+fi
+
+echo "=== Antigravity Harness Status ==="
+echo "Branch:              ${BRANCH}"
+echo "Active Goal:         ${ACTIVE_GOAL:-none}"
+if [[ -n "$LOCK_TAG" ]]; then
+  echo "T1 Lock Tag:         ${LOCK_TAG} (${LOCK_SHA})"
+  echo "Commits Since Lock:  ${COMMITS_SINCE_LOCK}"
+else
+  echo "T1 Lock Tag:         unlocked"
+fi
+if (( DIRTY_COUNT == 0 )); then
+  echo "Working Tree:        clean"
+else
+  echo "Working Tree:        ${DIRTY_COUNT} uncommitted change(s)"
+fi
+echo "TDD Loop Attempts:   ${ATTEMPTS}/${MAX_ATTEMPTS}"
+if (( PROTECTED_RC == 0 )); then
+  echo "Protected Paths:     OK"
+else
+  echo "Protected Paths:     VIOLATION (exit ${PROTECTED_RC})"
+fi
+echo "Harness Env:         ${ENV_CONFIGURED}"
+echo "ACTIVE_STATE.md:     ${ACTIVE_STATE_LINES} lines"
+echo "Suggested Next Step: ${NEXT_STEP}"
+if [[ -n "$RECENT_COMMITS" ]]; then
+  echo "Recent Commits Since Lock:"
+  while IFS= read -r line; do
+    echo "  ${line}"
+  done <<< "$RECENT_COMMITS"
+fi

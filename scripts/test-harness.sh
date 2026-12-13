@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (14 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (17 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (14 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (17 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -507,7 +507,130 @@ else
   fail "E1-14 T6 unlock / multi-arg tdd-loop test failed"
 fi
 
-echo "E1 Summary: ${PASSED}/14 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-15: lock-t1.sh --verify-red rejects vacuous passing tests and locks genuine Red tests
+# ------------------------------------------------------------------------------
+R15="$TMP_BASE/r15"
+init_sandbox_repo "$R15"
+set +e
+(
+  cd "$R15"
+  # 1) Passing test must fail --verify-red and NOT pin tag
+  ./scripts/lock-t1.sh GOAL-001 --verify-red "true" >/dev/null 2>&1; rc_green_blocked=$?
+  git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_tag_absent=$?
+
+  # 2) Failing test must satisfy --verify-red and pin harness-t1/GOAL-001
+  ./scripts/lock-t1.sh GOAL-001 --verify-red "false" >/dev/null 2>&1; rc_red_locked=$?
+  git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_tag_present=$?
+
+  if (( rc_green_blocked != 0 && rc_tag_absent != 0 && rc_red_locked == 0 && rc_tag_present == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: rc_green_blocked=$rc_green_blocked rc_tag_absent=$rc_tag_absent rc_red_locked=$rc_red_locked rc_tag_present=$rc_tag_present" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-15 lock-t1.sh --verify-red rejects premature passing tests and pins genuine Red tests"
+else
+  fail "E1-15 lock-t1.sh --verify-red test failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-16: goal-status.sh reports accurate live Git ground truth for session resumption
+# ------------------------------------------------------------------------------
+R16="$TMP_BASE/r16"
+init_sandbox_repo "$R16"
+set +e
+(
+  cd "$R16"
+  echo "# Active State" > docs/ACTIVE_STATE.md
+  git add docs/ACTIVE_STATE.md && git commit -q -m "docs(state): add active state"
+  git checkout -q -b goal/GOAL-001
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  echo "work" >> src/app.txt
+  git add src/app.txt && git commit -q -m "feat(app): first track commit"
+  ./scripts/tdd-loop.sh "false" >/dev/null 2>&1 || true
+
+  OUT="$(./scripts/goal-status.sh)"
+  grep -q "Active Goal:         GOAL-001" <<< "$OUT" \
+    && grep -q "T1 Lock Tag:         harness-t1/GOAL-001" <<< "$OUT" \
+    && grep -q "Commits Since Lock:  1" <<< "$OUT" \
+    && grep -q "TDD Loop Attempts:   1/3" <<< "$OUT" \
+    && grep -q "Protected Paths:     OK" <<< "$OUT"
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-16 goal-status.sh accurately reports branch, lock, commits, loop attempts, and protected status"
+else
+  fail "E1-16 goal-status.sh snapshot check failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-17: sync-harness.sh updates core files safely, preserves harness.env/docs/, and blocks when locked
+# ------------------------------------------------------------------------------
+R17_UP="$TMP_BASE/r17_upstream"
+R17_DOWN="$TMP_BASE/r17_downstream"
+init_sandbox_repo "$R17_UP"
+init_sandbox_repo "$R17_DOWN"
+set +e
+(
+  # Prepare mock upstream repo
+  cd "$R17_UP"
+  mkdir -p .antigravity .agents/skills/demo goals/GOAL-TEMPLATE evals
+  echo "# Upstream AGENTS v2" > AGENTS.md
+  echo "# Upstream Rules v2" > .antigravity/rules.md
+  echo "# Demo Skill v2" > .agents/skills/demo/SKILL.md
+  echo "# Upstream Template" > goals/GOAL-TEMPLATE/spec.md
+  cat > evals/run-evals.sh <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+  chmod +x evals/run-evals.sh
+  echo "HARNESS_BUILD_CMD=UPSTREAM_SHOULD_NOT_OVERWRITE" > scripts/harness.env
+  echo "# UPSTREAM PRODUCT SHOULD NOT OVERWRITE" > docs/PRODUCT.md
+  git add -A && git commit -q -m "chore(upstream): release harness v2"
+
+  # Prepare downstream adopting repo with project-owned config & docs
+  cd "$R17_DOWN"
+  echo "# Old AGENTS v1" > AGENTS.md
+  echo 'HARNESS_BUILD_CMD="custom-project-build"' > scripts/harness.env
+  echo "# My Real App Product" > docs/PRODUCT.md
+  git add -A && git commit -q -m "chore(project): configure real project"
+
+  # 1) --dry-run must NOT modify AGENTS.md
+  ./scripts/sync-harness.sh --repo "$R17_UP" --ref main --dry-run >/dev/null 2>&1; rc_dry=$?
+  grep -q "Old AGENTS v1" AGENTS.md; rc_dry_unchanged=$?
+
+  # 2) Real sync updates AGENTS.md & .agents/ while preserving scripts/harness.env & docs/PRODUCT.md
+  ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_sync=$?
+  grep -q "Upstream AGENTS v2" AGENTS.md; rc_agents_updated=$?
+  test -f .agents/skills/demo/SKILL.md; rc_skill_synced=$?
+  grep -q 'custom-project-build' scripts/harness.env; rc_env_preserved=$?
+  grep -q "My Real App Product" docs/PRODUCT.md; rc_docs_preserved=$?
+
+  # 3) Locked branch MUST block sync-harness.sh with exit 2
+  git add -A && git commit -q -m "chore(harness): sync core v2"
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_locked_blocked=$?
+
+  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_skill_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_locked_blocked == 2 )); then
+    exit 0
+  fi
+  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated sk=$rc_skill_synced env=$rc_env_preserved docs=$rc_docs_preserved locked=$rc_locked_blocked" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-17 sync-harness.sh updates core paths, preserves harness.env/docs/, and blocks when locked (exit 2)"
+else
+  fail "E1-17 sync-harness.sh fault-injection test failed"
+fi
+
+echo "E1 Summary: ${PASSED}/17 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi

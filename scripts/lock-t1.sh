@@ -2,7 +2,9 @@
 set -euo pipefail
 
 # Lock T1 contract state by pinning a goal-scoped git tag: harness-t1/<GOAL-ID>.
-# Usage: ./scripts/lock-t1.sh <GOAL-ID> [--force]
+#
+# Usage:
+#   ./scripts/lock-t1.sh <GOAL-ID> [--verify-red "<contract_test_cmd>"] [--force]
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
@@ -20,11 +22,50 @@ if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
 fi
 
 TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
-GOAL_ID="${1:-}"
-FORCE="${2:-}"
+GOAL_ID=""
+FORCE=0
+VERIFY_RED_CMD=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --force)
+      FORCE=1
+      shift
+      ;;
+    --verify-red)
+      VERIFY_RED_CMD="${2:-}"
+      if [[ -z "$VERIFY_RED_CMD" ]]; then
+        echo "ERROR: --verify-red requires a test command string." >&2
+        exit 1
+      fi
+      shift 2
+      ;;
+    --verify-red=*)
+      VERIFY_RED_CMD="${1#*=}"
+      shift
+      ;;
+    -h|--help)
+      echo "Usage: $0 <GOAL-ID> [--verify-red \"<contract_test_cmd>\"] [--force]"
+      exit 0
+      ;;
+    -*)
+      echo "ERROR: Unknown option '$1'" >&2
+      exit 1
+      ;;
+    *)
+      if [[ -z "$GOAL_ID" ]]; then
+        GOAL_ID="$1"
+      else
+        echo "ERROR: Unexpected argument '$1'" >&2
+        exit 1
+      fi
+      shift
+      ;;
+  esac
+done
 
 if [[ -z "$GOAL_ID" ]]; then
-  echo "Usage: $0 <GOAL-ID> [--force]" >&2
+  echo "Usage: $0 <GOAL-ID> [--verify-red \"<contract_test_cmd>\"] [--force]" >&2
   exit 1
 fi
 
@@ -78,8 +119,21 @@ if (( CONTRACT_FOUND == 0 )); then
   exit 1
 fi
 
+if [[ -n "$VERIFY_RED_CMD" ]]; then
+  echo "==> Verifying Red state: ${VERIFY_RED_CMD}"
+  set +e
+  bash -c "$VERIFY_RED_CMD"
+  RED_RC=$?
+  set -e
+  if (( RED_RC == 0 )); then
+    echo "ERROR: --verify-red command PASSED (exit 0). T1 contract tests must FAIL (Red) before locking." >&2
+    exit 1
+  fi
+  echo "OK: Contract test failed as expected (Red, exit ${RED_RC})."
+fi
+
 if git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
-  if [[ "$FORCE" != "--force" ]]; then
+  if (( FORCE != 1 )); then
     echo "ERROR: Tag '${TAG}' is already pinned at $(git rev-parse --short "refs/tags/${TAG}")." >&2
     echo "Follow the Contract Amendment Protocol and pass --force only with explicit human approval." >&2
     exit 1
