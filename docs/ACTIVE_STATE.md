@@ -2,18 +2,18 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Active Goal (`GOAL-001`)
-- **Active Goal:** `GOAL-001` — Commercial Cleaning Roster Application (`T2`)
-- **Active Branch:** `goal/GOAL-001`
+- **Harness Status:** Idle (ready for `/draft-goal`)
+- **Active Goal:** None
+- **Active Branch:** `goal/GOAL-001` (ready for merge to `main`)
 - **Execution Mode:** `TEAMWORK` (default)
-- **T1 Lock (`harness-t1`):** Locked (`86e25b9`)
+- **T1 Lock (`harness-t1`):** Unlocked
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured: Vite, Pint, Pest, Pest Browser)
 
 ## Current Focus
-- `GOAL-001`: Implementing `T2` domain logic (`RosterSchedulingService`).
+- `GOAL-001` closed; ready for PR/merge to `main` or next `/draft-goal "<idea>"`.
 
 ## Active Risks / Blockers
 - _(None)_
 
 ## Recently Closed Goals
-- _(None)_
+- `GOAL-001` — Commercial Cleaning Roster Application (`T1`–`T6` passed; Laravel 13, Filament 5, Pest, Pint, SQLite).

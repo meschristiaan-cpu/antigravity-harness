@@ -8,7 +8,8 @@
 
 ## In-Scope Capabilities
 - Filament 5 `/admin` panel (`AdminPanelProvider`) and SQLite persistence baseline.
-- Plain PHP service layer for all domain rules, testable without booting Filament UI.
+- Plain PHP service layer (`RosterSchedulingService`) enforcing shift overlap, valid time windows, active cleaner checks, and shift lifecycle transitions outside Filament classes.
+- Commercial Cleaning Roster (`CleanerResource`, `SiteResource`, `ShiftResource`, `RosterStatsOverview`, `WeeklyRosterWidget`).
 
 ## Explicit Non-Goals
 - Embedding domain/business rules inside Filament Resources, Pages, Actions, or Widgets.
