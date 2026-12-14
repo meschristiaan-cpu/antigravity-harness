@@ -8,9 +8,9 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
    - Confirm `goals/GOAL-XXX/progress.md` records `VERDICT: PASS` from `[ROLE: VERIFIER]` and all `[MANUAL]` items are verified.
    - Run `./scripts/check-protected-paths.sh` (must exit `0`) **before** releasing the lock, proving `T1`–`T5` completed with zero protected-path tampering.
    - Read `goals/GOAL-XXX/progress.md` (`Escalation & Debugger Log` + `T4`/`T5` findings) and `goals/GOAL-XXX/decisions.md` before deleting `goals/GOAL-XXX/`.
-2. **Release Lock & Run Mandatory Automatic `/learn` Pass (`[ROLE: LEARNER]`):**
+2. **Release Lock & Run Mandatory Friction-Gated `/learn` Pass (`[ROLE: LEARNER]`):**
    - Reset loop counter (`./scripts/tdd-loop.sh --reset`) and release the goal-scoped lock tag (`git tag -d harness-t1/GOAL-XXX`) **before** applying learning updates or removing `goals/GOAL-XXX/` so local `pre-commit` hooks do not block `T6`.
-   - **Always execute** `.agents/skills/retrospective-learn/SKILL.md` automatically (never wait for the user to ask for `/learn`): apply qualifying Tier A/B updates cleanly in their own atomic commit (or record `No durable harness updates needed.`), and include any Tier C rule proposal in the final summary without stalling closeout.
+   - **Always execute** `.agents/skills/retrospective-learn/SKILL.md` automatically (never wait for the user to ask for `/learn`): if no concrete friction signal occurred (Debugger `exit 3`, `T4`/`T5` defect catch, or user correction), emit the clean-run no-op; otherwise auto-update the relevant Tier-1 `docs/` (`ARCHITECTURE.md`, `CONTRACTS.md`, `PRODUCT.md`, `DECISIONS.md`) and/or sync-safe `.agents/skills/project-lessons/SKILL.md` (`<= 80` lines) in an atomic commit, and include any proposed `docs/INVARIANTS.md`/rule/test changes in the closeout summary without stalling.
 3. **In-Place Tier-1 Doc Sync, Goal Removal & Atomic Closeout Commit (`[ROLE: CURATOR]`):**
    - Update `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` **in place** to reflect the shipped state (never append changelog narratives).
    - Promote only durable architectural decisions (`<= 3` bullets per ADR) from `goals/GOAL-XXX/decisions.md` into `docs/DECISIONS.md`.

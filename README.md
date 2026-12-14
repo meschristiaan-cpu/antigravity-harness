@@ -59,7 +59,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | `T4` | Full Pyramid + [`redteam-adversary`](.agents/skills/redteam-adversary/SKILL.md) (`REDTEAM`) | Runs `HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`; runs adversarial probes (IDOR, replay, redaction, terminal-state mutation) on `[HIGH_RISK_ZERO_TRUST]` goals |
 | `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD`, commit atomicity, and Browser Subagent live verification of `[MANUAL]` items |
 | `T6` | `LEARNER` + `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Automatically runs `retrospective-learn`, updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), releases lock & runs `git rm -r goals/GOAL-XXX/` |
-| *Reflect (Auto)* | [`retrospective-learn`](.agents/skills/retrospective-learn/SKILL.md) (`/learn`) | Runs automatically at every `T6` (and after `SINGLE_AGENT` fixes) without prompting—harvests Debugger/Verifier/user lessons (prefers tests/evals over prose; default no-op) |
+| *Reflect (Auto)* | [`retrospective-learn`](.agents/skills/retrospective-learn/SKILL.md) (`/learn`) | Runs automatically at every `T6` (and `SINGLE_AGENT`); requires a concrete friction signal to write (else instant no-op), updates relevant Tier-1 `docs/` & sync-safe `project-lessons/SKILL.md` (`<= 80` lines), and proposes protected invariant/rule/test changes |
 
 ---
 
@@ -70,7 +70,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 - **`./scripts/check-protected-paths.sh [GOAL-ID]`** — Auto-resolves `harness-t1/<GOAL-ID>` (including `/swarm` branches like `goal/GOAL-001-t2`, with legacy `harness-t1` fallback) and exits **`2`** if committed, staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
 - **`./scripts/check-atomic-commits.sh [base_ref]`** — Exits **`4`** if any unmerged commit uses `WIP`/`fixup!`/`squash!`, violates Conventional Commits (`<= 100` chars), exceeds `HARNESS_ATOMIC_MAX_FILES` (default `20`), or mixes harness control files with application source.
 - **`./scripts/install-hooks.sh [--install | --uninstall | --status]`** — Opt-in local git hooks enforcing `check-protected-paths.sh` in `pre-commit` and Conventional Commits in `commit-msg` (refuses to overwrite Husky/Lefthook or custom hooks without `--force`).
-- **`./scripts/sync-harness.sh [--ref <ref>] [--dry-run]`** — Pulls core harness updates (`AGENTS.md`, `.antigravity/rules.md`, `.agents/`, `goals/GOAL-TEMPLATE/`, `scripts/*.sh`, `evals/`) into adopting repos while strictly preserving `scripts/harness.env`, `docs/`, `goals/GOAL-XXX/`, `.github/workflows/`, `README.md`, and app code (refuses to run while locked).
+- **`./scripts/sync-harness.sh [--ref <ref>] [--dry-run]`** — Pulls core harness updates (`AGENTS.md`, `.antigravity/rules.md`, `.agents/`, `goals/GOAL-TEMPLATE/`, `scripts/*.sh`, `evals/`) into adopting repos while strictly preserving `scripts/harness.env`, `docs/`, `goals/GOAL-XXX/`, `.agents/skills/project-lessons/`, `.github/workflows/`, `README.md`, and app code (refuses to run while locked).
 - **`./scripts/tdd-loop.sh "<cmd>" | --reset | --status`** — Persists retry counts in `$(git rev-parse --git-dir)/harness-loop-attempts` (worktree-safe), enforces protected paths before every run, resets on green, and trips a circuit breaker (**`exit 3`**) at `HARNESS_MAX_LOOP_ATTEMPTS`.
 - **`./scripts/pre-merge-check.sh`** — Fail-closed gate that requires `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env`, enforces `check-protected-paths.sh` and `check-atomic-commits.sh`, and runs build, lint, test, and optional integration/E2E suites.
 - **`./scripts/test-harness.sh`** — Runs 17 isolated offline fault-injection self-tests (`E1-01`–`E1-17`) in temporary git sandboxes without mutating the repository.
@@ -84,7 +84,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | **`E1`** | 17 offline mechanical fault-injection checks (including `--verify-red`, `goal-status`, `sync-harness`, concurrent locks, atomic commits, and hooks) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
-| **`E4`** | Tier-1 context budgets (`ACTIVE_STATE.md <= 40` lines, `docs/ <= 6,000` tokens) & harness integrity | `./evals/run-evals.sh --track e4` |
+| **`E4`** | Tier-1 context budgets (`ACTIVE_STATE.md <= 40` lines, `docs/ <= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines) & harness integrity | `./evals/run-evals.sh --track e4` |
 | **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
 
 [`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` on all PRs and `goal/**` branches, and runs fail-closed `./scripts/pre-merge-check.sh` on every cloned/adopting repository.
