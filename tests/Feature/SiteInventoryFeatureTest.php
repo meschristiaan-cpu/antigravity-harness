@@ -8,6 +8,7 @@ use App\Exceptions\Roster\ObjectSiteMismatchException;
 use App\Filament\Resources\Assets\Pages\ListAssets;
 use App\Filament\Resources\CleaningObjects\Pages\ListCleaningObjects;
 use App\Filament\Resources\Shifts\Pages\CreateShift;
+use App\Filament\Resources\Sites\Pages\EditSite;
 use App\Models\Asset;
 use App\Models\Cleaner;
 use App\Models\CleaningObject;
@@ -105,4 +106,9 @@ it('renders CleaningObjects and Assets in Filament and links cleaning_object_id 
 
     $shift = Shift::query()->where('notes', 'Object-scoped shift')->firstOrFail();
     expect($shift->cleaning_object_id)->toBe($object->id);
+
+    livewire(EditSite::class, ['record' => $site->id])
+        ->assertSuccessful()
+        ->assertSee('Cleaning Objects')
+        ->assertSee('Assets');
 });
