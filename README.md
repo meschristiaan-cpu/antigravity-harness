@@ -30,7 +30,7 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
 
 3. **Run the two-command developer workflow in Antigravity:**
    - `/draft-goal "<your feature or change>"` — decomposes requirements (`T0a`–`T0c`, **0 clarifying questions** when your goal is already well-detailed), authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}`, and pauses **once** for a 30-second sign-off.
-   - `/goal GOAL-001` — executes **`T1` → `T6` completely hands-off** in one uninterrupted run (`T1` contract lock, `T2`–`T3b` implementation, `T4` full pyramid + `REDTEAM`, fresh `T5` read-only Verifier + Browser Subagent QA, and `T6` Curator closeout), halting only on a `T1` contract amendment, unresolved Debugger failure, or exhausted `T5` remediation cap.
+   - `/goal GOAL-001` — executes **`T1` → `T6` completely hands-off** in one uninterrupted run (`T1` contract lock, `T2`–`T3b` implementation, `T4` full pyramid + `REDTEAM`, fresh `T5` read-only Verifier + Browser Subagent QA, and `T6` automatic `retrospective-learn` + Curator closeout), halting only on a `T1` contract amendment, unresolved Debugger failure, or exhausted `T5` remediation cap.
 
 ---
 
@@ -40,9 +40,9 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 | Mode | Typical Share | When Used | Pipeline |
 | :--- | :---: | :--- | :--- |
-| **`[MODE: SINGLE_AGENT]`** | ~15% | Localized 1–2 file fix; zero schema, invariant, or contract changes | Direct edit → `./scripts/pre-merge-check.sh` |
-| **`[MODE: TEAMWORK]`** *(default)* | ~75–80% | Standard multi-layer features & refactors | `/draft-goal` (`T0a`–`T0c`) → `goal/GOAL-XXX` → `T1` lock → sequential `T2` → `T3` → `T3b` → `T4` → `/verify` (`T5`) → `/close-goal` (`T6`) |
-| **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`) | ~5–10% | $\ge 3$ strictly disjoint `Write` tracks behind a locked `T1` contract | `T1` lock → worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` → fan-in merge → `T4` → `/verify` (`T5`) → `/close-goal` (`T6`) |
+| **`[MODE: SINGLE_AGENT]`** | ~15% | Localized 1–2 file fix; zero schema, invariant, or contract changes | Direct edit → `./scripts/pre-merge-check.sh` → auto `retrospective-learn` |
+| **`[MODE: TEAMWORK]`** *(default)* | ~75–80% | Standard multi-layer features & refactors | `/draft-goal` (`T0a`–`T0c`) → `goal/GOAL-XXX` → `T1` lock → sequential `T2` → `T3` → `T3b` → `T4` → `/verify` (`T5`) → `T6` (`retrospective-learn` + `/close-goal`) |
+| **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`) | ~5–10% | $\ge 3$ strictly disjoint `Write` tracks behind a locked `T1` contract | `T1` lock → worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` → fan-in merge → `T4` → `/verify` (`T5`) → `T6` (`retrospective-learn` + `/close-goal`) |
 
 ---
 
@@ -58,8 +58,8 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | *Escalation* | [`debugger-escalation`](.agents/skills/debugger-escalation/SKILL.md) (`DEBUGGER`) | Triggered on `tdd-loop.sh` circuit breaker (`exit 3`); applies minimal in-scope fix, runs `--reset`, logs root cause |
 | `T4` | Full Pyramid + [`redteam-adversary`](.agents/skills/redteam-adversary/SKILL.md) (`REDTEAM`) | Runs `HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`; runs adversarial probes (IDOR, replay, redaction, terminal-state mutation) on `[HIGH_RISK_ZERO_TRUST]` goals |
 | `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD`, commit atomicity, and Browser Subagent live verification of `[MANUAL]` items |
-| `T6` | `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), releases lock & runs `git rm -r goals/GOAL-XXX/` |
-| *Reflect* | [`retrospective-learn`](.agents/skills/retrospective-learn/SKILL.md) (`/learn`) | Anti-bloat distillation of Debugger/Verifier findings & user corrections (prefers tests/evals over prose; human approval for rules; default no-op) |
+| `T6` | `LEARNER` + `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Automatically runs `retrospective-learn`, updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), releases lock & runs `git rm -r goals/GOAL-XXX/` |
+| *Reflect (Auto)* | [`retrospective-learn`](.agents/skills/retrospective-learn/SKILL.md) (`/learn`) | Runs automatically at every `T6` (and after `SINGLE_AGENT` fixes) without prompting—harvests Debugger/Verifier/user lessons (prefers tests/evals over prose; default no-op) |
 
 ---
 

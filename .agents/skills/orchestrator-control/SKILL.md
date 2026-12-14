@@ -14,9 +14,9 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
 ## Mode Selection Matrix
 | Mode | Criteria | Path |
 | :--- | :--- | :--- |
-| **`[MODE: SINGLE_AGENT]`** (~15%) | Localized 1–2 file fix; **zero** schema, invariant, or public contract changes. | Direct specialist edit $\rightarrow$ single atomic commit $\rightarrow$ `./scripts/pre-merge-check.sh`. |
-| **`[MODE: TEAMWORK]`** (~75–80%, **DEFAULT**) | Standard multi-layer feature or refactor. | `/draft-goal` (`T0a`–`T0c`) $\rightarrow$ `goal/GOAL-XXX` branch $\rightarrow$ `T1` + `lock-t1.sh` $\rightarrow$ sequential `T2` $\rightarrow$ `T3` $\rightarrow$ `T3b` $\rightarrow$ `T4` (atomic commit per track) $\rightarrow$ fresh `T5` `Verifier` + Browser Subagent QA $\rightarrow$ `T6` `Curator`. |
-| **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`, ~5–10%) | Strictly $\ge 3$ disjoint `Write` tracks behind a **locked** `harness-t1` contract. | Create worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` $\rightarrow$ parallel atomic track commits $\rightarrow$ fan-in merge on `goal/GOAL-XXX` $\rightarrow$ `T4` $\rightarrow$ `T5` $\rightarrow$ `T6`. |
+| **`[MODE: SINGLE_AGENT]`** (~15%) | Localized 1–2 file fix; **zero** schema, invariant, or public contract changes. | Direct specialist edit $\rightarrow$ single atomic commit $\rightarrow$ `./scripts/pre-merge-check.sh` $\rightarrow$ automatic `retrospective-learn` pass (no-op if nothing qualifies). |
+| **`[MODE: TEAMWORK]`** (~75–80%, **DEFAULT**) | Standard multi-layer feature or refactor. | `/draft-goal` (`T0a`–`T0c`) $\rightarrow$ `goal/GOAL-XXX` branch $\rightarrow$ `T1` + `lock-t1.sh` $\rightarrow$ sequential `T2` $\rightarrow$ `T3` $\rightarrow$ `T3b` $\rightarrow$ `T4` (atomic commit per track) $\rightarrow$ fresh `T5` `Verifier` + Browser Subagent QA $\rightarrow$ `T6` (`retrospective-learn` + `Curator`). |
+| **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`, ~5–10%) | Strictly $\ge 3$ disjoint `Write` tracks behind a **locked** `harness-t1` contract. | Create worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` $\rightarrow$ parallel atomic track commits $\rightarrow$ fan-in merge on `goal/GOAL-XXX` $\rightarrow$ `T4` $\rightarrow$ `T5` $\rightarrow$ `T6` (`retrospective-learn` + `Curator`). |
 
 ## Dispatch Sequence (`T0`–`T6`)
 1. **`T0` (`/draft-goal`):** Dispatch `.agents/skills/goal-authoring/SKILL.md` (`T0a` $\rightarrow$ `T0b` $\rightarrow$ `T0c`). Pause at `T0c` for 30-second human sign-off.
@@ -33,8 +33,8 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
    - Automatically dispatch `.agents/skills/verifier-audit/SKILL.md` (`[ROLE: VERIFIER]`) in a **fresh, clean, strictly read-only** subagent against `git diff origin/main...HEAD` (including `./scripts/check-atomic-commits.sh`). Do **not** pause to ask the user to invoke `/verify`.
    - Ensure Browser Subagent verifies every `[MANUAL]` item in `goals/GOAL-XXX/progress.md` with screenshots attached to the Walkthrough artifact.
    - On `VERDICT: BLOCKING`, remediate and re-run `T5` (capped at **2 remediation cycles**).
-6. **`T6` Curated Closeout:**
-   - Immediately after `T5` `VERDICT: PASS`, dispatch `[ROLE: CURATOR]` following `.agents/workflows/close-goal.md` without pausing to ask the user to invoke `/close-goal`: verify `check-protected-paths.sh`, optionally harvest durable lessons via `retrospective-learn`, update Tier-1 `docs/` in place, release `harness-t1/GOAL-XXX` before `git rm -r goals/GOAL-XXX/`, commit atomically, and pass `./scripts/check-atomic-commits.sh`, `./scripts/pre-merge-check.sh`, and `./evals/run-evals.sh --track hygiene`.
+6. **`T6` Curated Closeout & Mandatory `/learn` Pass:**
+   - Immediately after `T5` `VERDICT: PASS`, follow `.agents/workflows/close-goal.md` without pausing to ask the user to invoke `/close-goal` or `/learn`: verify `check-protected-paths.sh`, release `harness-t1/GOAL-XXX`, **automatically run `.agents/skills/retrospective-learn/SKILL.md`** (`[ROLE: LEARNER]`, default no-op if nothing clears the durability filter, always reporting its outcome), then run `[ROLE: CURATOR]` to update Tier-1 `docs/` in place, `git rm -r goals/GOAL-XXX/`, commit atomically, and pass `./scripts/check-atomic-commits.sh`, `./scripts/pre-merge-check.sh`, and `./evals/run-evals.sh --track hygiene`.
 
 ## Hands-Off Autonomy & Legal Halt Conditions (`T1`–`T6`)
 Once the user signs off at `T0c` (or invokes `/goal GOAL-XXX`), execute **`T1` $\rightarrow$ `T6` completely hands-off in one uninterrupted run**. Halt and ask the user **only** on these 3 conditions:
