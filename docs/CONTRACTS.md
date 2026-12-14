@@ -9,6 +9,7 @@
 ## Registered Contracts
 - **`App\Contracts\RosterSchedulingContract`** (`scheduleShift`, `rescheduleShift`, `transitionStatus`, `weeklySummary`, `App\Enums\ShiftStatus`, `App\Services\Roster\WeeklySummary`, `App\Exceptions\Roster\*`) — tested by `tests/Unit/RosterSchedulingContractTest.php`.
 - **`App\Contracts\TravelTimeContract`** (`requiredTravelMinutes`, `App\Exceptions\Roster\InsufficientTravelTimeException`, `WeeklySummary::$totalTravelHours`, `WeeklySummary::$totalPaidHours`) — tested by `tests/Unit/TravelTimeContractTest.php`.
+- **`App\Contracts\SiteInventoryContract`** (`transitionAssetCondition`, `assertObjectBelongsToSite`, `App\Enums\{AssetCondition,CleaningFrequency}`, `App\Exceptions\Roster\{InvalidAssetTransitionException,ObjectSiteMismatchException}`) — tested by `tests/Unit/SiteInventoryContractTest.php`.
 
 ## Compatibility Policy
 - Breaking changes require a new goal (`T0a`–`T0c`), explicit ADR entry in `docs/DECISIONS.md`, and coordinated `T1` contract updates prior to locking.

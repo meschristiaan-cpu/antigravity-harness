@@ -5,9 +5,9 @@
 ## 1. High-Level System Topology
 ```mermaid
 flowchart TD
-    UI["Filament 5 Admin UI (T3b: app/Filament/)"] --> Contract["RosterSchedulingContract & TravelTimeContract (T1: app/Contracts/)"]
-    Contract --> Service["RosterSchedulingService & TravelTimeCalculator (T2: app/Services/Roster/)"]
-    Service --> Models["Eloquent Models (T3: Cleaner, Site, Shift)"]
+    UI["Filament 5 Admin UI (T3b: app/Filament/)"] --> Contract["RosterScheduling, TravelTime & SiteInventory Contracts (T1: app/Contracts/)"]
+    Contract --> Service["RosterScheduling, TravelTime & SiteInventory Services (T2: app/Services/Roster/)"]
+    Service --> Models["Eloquent Models (T3: Cleaner, Site, CleaningObject, Asset, Shift)"]
     Models --> DB[("SQLite (database.sqlite / :memory:)")]
 ```
 
@@ -35,4 +35,4 @@ sequenceDiagram
 
 ## 3. Data & Persistence Overview
 - **Primary Store:** SQLite (`database/database.sqlite` locally; `:memory:` with `RefreshDatabase` in Pest).
-- **Schema & Indexes:** `cleaners` (unique `email`), `sites`, and `shifts` (`paid_travel_minutes`, FKs to `sites`/`cleaners` with cascade delete, composite indexes on `['cleaner_id', 'starts_at', 'ends_at']` and `['starts_at', 'status']`).
+- **Schema & Indexes:** `cleaners` (unique `email`), `sites`, `cleaning_objects` (FK `site_id`), `assets` (FK `site_id`, unique `serial_number`), and `shifts` (`paid_travel_minutes`, nullable `cleaning_object_id`, FKs to `sites`/`cleaners` with cascade delete, composite indexes on `['cleaner_id', 'starts_at', 'ends_at']` and `['starts_at', 'status']`).

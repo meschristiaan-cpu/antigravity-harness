@@ -16,3 +16,8 @@
 - **Context:** Same-day multi-site rosters require travel buffers and paid travel accounting without retroactively altering completed shifts.
 - **Decision:** Compute required travel (`30m` between distinct sites, `0m` same-site) in `TravelTimeCalculator` (`TravelTimeContract`), persist `paid_travel_minutes` on new/rescheduled shifts only, and reject edits to `Completed`/`Cancelled` shifts.
 - **Consequences:** Historical completed work stays immutable while impossible same-day rosters are blocked at scheduling time.
+
+## ADR-003: Separate CleaningObject & Asset Entities Under Site
+- **Context:** Integrating objects, assets, contracts, and invoices requires clean site-level inventory before contracts (`GOAL-005`) and invoicing (`GOAL-006`) can reference them.
+- **Decision:** Model `CleaningObject` (zones/floors inside a `Site`) and `Asset` (serial-tracked equipment per `Site`) with condition lifecycle and site-ownership checks in `SiteInventoryService`.
+- **Consequences:** `Shift` can optionally target a `CleaningObject` with guaranteed site consistency, while keeping `GOAL-004` decoupled from billing.

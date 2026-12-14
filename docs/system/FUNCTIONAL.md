@@ -29,3 +29,15 @@ stateDiagram-v2
     Cancelled --> [*]
 ```
 - **Terminal-State Rules:** `Completed` and `Cancelled` shifts are immutable (`transitionStatus()` and `rescheduleShift()` both throw `InvalidShiftTransitionException`, and same-day scheduling never alters completed work; see `docs/INVARIANTS.md`). `Cancelled` shifts release the cleaner's time slot for rebooking.
+
+## 4. Equipment Asset Condition State Machine
+```mermaid
+stateDiagram-v2
+    [*] --> Operational
+    Operational --> MaintenanceRequired : flagMaintenance()
+    MaintenanceRequired --> Operational : markOperational()
+    Operational --> Retired : retire()
+    MaintenanceRequired --> Retired : retire()
+    Retired --> [*]
+```
+- **Retired Assets:** `Retired` is terminal (`InvalidAssetTransitionException` on any transition out of `Retired`). `CleaningObject` assignments on `Shift` must belong to the shift's active `Site` (`ObjectSiteMismatchException`).
