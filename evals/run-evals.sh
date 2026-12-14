@@ -77,11 +77,11 @@ run_e4() {
     fi
   fi
 
-  # E4-03: Total Tier-1 docs/ <= 6,000 tokens
+  # E4-03: Total Tier-1 docs (6 core files) <= 6,000 tokens
   local total_bytes=0
   local total_words=0
   local doc
-  for doc in docs/*.md; do
+  for doc in "${tier1_docs[@]}"; do
     [[ -f "$doc" ]] || continue
     local b w
     b="$(wc -c < "$doc" | tr -d '[:space:]')"
@@ -228,11 +228,26 @@ run_e4() {
     failures=$((failures + 1))
   fi
 
+  # E4-09: Optional Tier-2 backlog (docs/BACKLOG.md) <= 60 lines when present
+  local backlog_file="docs/BACKLOG.md"
+  if [[ -f "$backlog_file" ]]; then
+    local backlog_lines
+    backlog_lines="$(wc -l < "$backlog_file" | tr -d '[:space:]')"
+    if (( backlog_lines <= 60 )); then
+      echo "  [PASS] E4-09 ${backlog_file} line budget (${backlog_lines}/60 lines)"
+    else
+      echo "  [FAIL] E4-09 ${backlog_file} exceeds 60-line cap (${backlog_lines} lines); prune completed or stale items" >&2
+      failures=$((failures + 1))
+    fi
+  else
+    echo "  [PASS] E4-09 ${backlog_file} not present (optional / 0/60 lines)"
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 8 hygiene checks passed."
+  echo "E4 Summary: All 9 hygiene checks passed."
   return 0
 }
 

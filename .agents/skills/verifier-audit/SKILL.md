@@ -39,5 +39,5 @@ Emit a mandatory **Evidence Matrix** before the verdict (do **not** issue `VERDI
 | `[MANUAL]-1` | `<view_file-verified screenshot + video timestamp or N/A (headless) CLI proof>` | `PASS` / `FAIL` |
 
 Then emit a crisp verdict:
-- **`VERDICT: PASS`** — All mechanical gates exited `0` and every matrix row is `PASS` (include `Verified T5 Media:` paths for UI goals, and optionally `Tier-2 Doc Drift (for T6):` if any `docs/system/*.md` needs refreshing at `T6`).
+- **`VERDICT: PASS`** — All mechanical gates exited `0` and every matrix row is `PASS` (include `Verified T5 Media:` paths for UI goals, and optionally `Tier-2 Doc Drift (for T6):` if any `docs/system/*.md` needs refreshing or `Backlog Follow-Ups (for T6):` for non-blocking tech debt to record in `docs/BACKLOG.md`).
 - **`VERDICT: BLOCKING`** — List numbered blocking findings with file paths, line numbers, violated AC/invariant, and reproduction steps.

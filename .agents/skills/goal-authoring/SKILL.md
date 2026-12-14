@@ -8,7 +8,7 @@ description: Three-stage requirements decomposition for /draft-goal: T0a [ROLE: 
 Execute all three stages in order. Never write application or test code during `T0`.
 
 ## Stage `T0a`: `[ROLE: DECOMPOSER]`
-1. Read `docs/PRODUCT.md`, `docs/INVARIANTS.md`, and `docs/ACTIVE_STATE.md`.
+1. Read `docs/PRODUCT.md`, `docs/INVARIANTS.md`, and `docs/ACTIVE_STATE.md` (plus `docs/BACKLOG.md` if present, to pick up queued slices/debt and avoid Goal ID collisions).
 2. **Non-Goal Check:** Verify the request does not violate explicit Non-Goals in `docs/PRODUCT.md` or invariants in `docs/INVARIANTS.md`. Flag conflicts immediately.
 3. **Multi-Epic Slicing:** If the request spans multiple independent user outcomes, slice it into sequential `GOAL-XXX` units and propose tackling the smallest vertical slice first.
 4. **Acceptance Criteria (`AC-1..N`):** Convert fuzzy intent into concrete, observable, testable acceptance criteria (`AC-1`, `AC-2`, ...), including failure/edge cases.
@@ -35,5 +35,5 @@ Execute all three stages in order. Never write application or test code during `
    - `goals/GOAL-XXX/progress.md`
    - `goals/GOAL-XXX/decisions.md`
 2. Populate `AC-1..N`, explicit `T1` contract test path(s) matching `*contract*`, disjoint track `Write` scopes, scoped test commands, full test pyramid plan (`HARNESS_INTEGRATION_CMD`, `HARNESS_E2E_CMD`), and concrete `[MANUAL]` Browser Subagent QA items in `progress.md`.
-3. Update `docs/ACTIVE_STATE.md` (keeping it `<= 40` lines).
+3. Update `docs/ACTIVE_STATE.md` (keeping it `<= 40` lines); if `docs/BACKLOG.md` exists and `T0a` sliced deferred follow-up goals, append them to `docs/BACKLOG.md` (keeping it `<= 60` lines).
 4. **30-Second Sign-Off Pause:** Present a concise summary (Goal ID, mode, risk tier, `AC-1..N`, locked contract targets, `[MANUAL]` checks, and an explicit **`Assumptions Made`** list covering any defaults inferred without asking) and **stop** until the user approves or runs `/goal GOAL-XXX`.

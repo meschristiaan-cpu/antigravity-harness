@@ -91,7 +91,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | **`E1`** | 18 offline mechanical fault-injection checks (including `--verify-red`, `goal-status`, `sync-harness`, `check-t5-media`, concurrent locks, atomic commits, and hooks) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
-| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, Tier-1 `docs/*.md <= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines & `docs/system/*.md <= 150` lines/file) & harness integrity | `./evals/run-evals.sh --track e4` |
+| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, 6 Tier-1 `docs/` files `<= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines, `docs/system/*.md <= 150` lines/file, `docs/BACKLOG.md <= 60` lines) & harness integrity | `./evals/run-evals.sh --track e4` |
 | **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
 
 [`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` on all PRs and `goal/**` branches, and runs fail-closed `./scripts/pre-merge-check.sh` on every cloned/adopting repository.
@@ -107,7 +107,8 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 ├── .agents/
 │   ├── skills/                      # Specialist role skills (orchestrator, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
 │   └── workflows/                   # Slash workflows (/goal, /draft-goal, /swarm, /verify, /close-goal)
-├── docs/                            # Curated Tier-1 docs (<= 6,000 tokens total; ACTIVE_STATE.md <= 40 lines)
+├── docs/                            # Curated Tier-1 docs (6 core files <= 6,000 tokens; ACTIVE_STATE.md <= 40 lines)
+│   ├── BACKLOG.md                   # Optional Tier-2 backlog for deferred epic slices & non-blocking T5 debt (<= 60 lines; E4-09)
 │   ├── design/UI_UX.md              # Optional Tier-2 UI/UX design contract (<= 100 lines; delete if headless)
 │   └── system/                      # Optional Tier-2 Mermaid-first FUNCTIONAL.md & TECHNICAL.md (<= 150 lines/file; read T1, drift-checked T5, refreshed T6)
 ├── goals/GOAL-TEMPLATE/             # Template for goals/GOAL-XXX/{spec.md,progress.md,decisions.md}
