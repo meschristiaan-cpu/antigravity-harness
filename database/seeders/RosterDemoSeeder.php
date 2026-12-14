@@ -2,8 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AssetCondition;
+use App\Enums\CleaningFrequency;
 use App\Enums\ShiftStatus;
+use App\Models\Asset;
 use App\Models\Cleaner;
+use App\Models\CleaningObject;
 use App\Models\Shift;
 use App\Models\Site;
 use App\Models\User;
@@ -66,6 +70,45 @@ class RosterDemoSeeder extends Seeder
                 'paid_travel_minutes' => $paidTravelMinutes,
                 'notes' => $notes,
             ]);
+        }
+
+        if (! CleaningObject::query()->exists()) {
+            $objects = [
+                [$sites[0]->id, 'Executive Lobby & Atrium', 'Ground Floor', 420, CleaningFrequency::Daily, true],
+                [$sites[0]->id, 'Boardroom & Suites 4F', 'Floor 4', 310, CleaningFrequency::Daily, true],
+                [$sites[1]->id, 'Sterile Clinic Wing A', 'Level 1', 550, CleaningFrequency::Daily, true],
+                [$sites[2]->id, 'Loading Bay & Breakroom', 'East Wing', 680, CleaningFrequency::Weekly, true],
+                [$sites[3]->id, 'Retail Concourse', 'Main Hall', 900, CleaningFrequency::Daily, true],
+            ];
+            foreach ($objects as [$siteId, $name, $zone, $sqm, $freq, $active]) {
+                CleaningObject::query()->create([
+                    'site_id' => $siteId,
+                    'name' => $name,
+                    'floor_or_zone' => $zone,
+                    'surface_area_sqm' => $sqm,
+                    'cleaning_frequency' => $freq,
+                    'is_active' => $active,
+                ]);
+            }
+        }
+
+        if (! Asset::query()->exists()) {
+            $assets = [
+                [$sites[0]->id, 'Tennant T300 Scrubber', 'SN-APX-001', 'Floor Scrubber', AssetCondition::Operational],
+                [$sites[1]->id, 'Nilfisk HEPA Vacuum', 'SN-HBR-002', 'Vacuum', AssetCondition::Operational],
+                [$sites[2]->id, 'Karcher Ride-On Sweeper', 'SN-NGT-003', 'Sweeper', AssetCondition::MaintenanceRequired],
+                [$sites[3]->id, 'Taski Swingobot 2000', 'SN-MTR-004', 'Autonomous Scrubber', AssetCondition::Operational],
+            ];
+            foreach ($assets as [$siteId, $name, $serial, $category, $condition]) {
+                Asset::query()->create([
+                    'site_id' => $siteId,
+                    'name' => $name,
+                    'serial_number' => $serial,
+                    'category' => $category,
+                    'condition_status' => $condition,
+                    'last_inspected_at' => CarbonImmutable::now()->subDays(3),
+                ]);
+            }
         }
     }
 }

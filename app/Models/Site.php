@@ -30,4 +30,14 @@ class Site extends Model
     {
         return $this->hasMany(Shift::class);
     }
+
+    public function cleaningObjects(): HasMany
+    {
+        return $this->hasMany(CleaningObject::class);
+    }
+
+    public function assets(): HasMany
+    {
+        return $this->hasMany(Asset::class);
+    }
 }

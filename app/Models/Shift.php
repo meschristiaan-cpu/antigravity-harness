@@ -13,6 +13,7 @@ class Shift extends Model
 
     protected $fillable = [
         'site_id',
+        'cleaning_object_id',
         'cleaner_id',
         'starts_at',
         'ends_at',
@@ -34,6 +35,11 @@ class Shift extends Model
     public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class);
+    }
+
+    public function cleaningObject(): BelongsTo
+    {
+        return $this->belongsTo(CleaningObject::class);
     }
 
     public function cleaner(): BelongsTo
