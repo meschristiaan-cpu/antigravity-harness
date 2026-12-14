@@ -205,11 +205,33 @@ run_e4() {
     echo "  [PASS] E4-07 ${uiux_file} not present (headless / 0/100 lines)"
   fi
 
+  # E4-08: Optional Tier-2 system docs (docs/system/*.md) <= 150 lines per file
+  local sys_found=0
+  local sys_over=()
+  local sys_doc
+  for sys_doc in docs/system/*.md; do
+    [[ -f "$sys_doc" ]] || continue
+    sys_found=$((sys_found + 1))
+    local sys_lines
+    sys_lines="$(wc -l < "$sys_doc" | tr -d '[:space:]')"
+    if (( sys_lines > 150 )); then
+      sys_over+=("${sys_doc}(${sys_lines}/150)")
+    fi
+  done
+  if (( sys_found == 0 )); then
+    echo "  [PASS] E4-08 docs/system/*.md not present (optional / 0 files)"
+  elif (( ${#sys_over[@]} == 0 )); then
+    echo "  [PASS] E4-08 docs/system/*.md per-file line budget (${sys_found} file(s), all <= 150 lines)"
+  else
+    echo "  [FAIL] E4-08 docs/system/*.md exceeds 150-line per-file cap: ${sys_over[*]}; split modularly" >&2
+    failures=$((failures + 1))
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 7 hygiene checks passed."
+  echo "E4 Summary: All 8 hygiene checks passed."
   return 0
 }
 
