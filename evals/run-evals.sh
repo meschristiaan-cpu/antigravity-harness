@@ -190,11 +190,26 @@ run_e4() {
     fi
   fi
 
+  # E4-07: Optional Tier-2 UI/UX design doc <= 100 lines when present
+  local uiux_file="docs/design/UI_UX.md"
+  if [[ -f "$uiux_file" ]]; then
+    local uiux_lines
+    uiux_lines="$(wc -l < "$uiux_file" | tr -d '[:space:]')"
+    if (( uiux_lines <= 100 )); then
+      echo "  [PASS] E4-07 ${uiux_file} line budget (${uiux_lines}/100 lines)"
+    else
+      echo "  [FAIL] E4-07 ${uiux_file} exceeds 100-line cap (${uiux_lines} lines); keep concise and link code tokens" >&2
+      failures=$((failures + 1))
+    fi
+  else
+    echo "  [PASS] E4-07 ${uiux_file} not present (headless / 0/100 lines)"
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 6 hygiene checks passed."
+  echo "E4 Summary: All 7 hygiene checks passed."
   return 0
 }
 
