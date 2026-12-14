@@ -47,7 +47,8 @@ Select accurate, deterministic, non-interactive commands for the detected stack:
 | **Maven** | `mvn -B test-compile` | `mvn -B checkstyle:check` | `mvn -B test` |
 
 - Set `HARNESS_INTEGRATION_CMD` and `HARNESS_E2E_CMD` only if real integration or E2E suites exist (e.g., `npx playwright test`, `pytest tests/integration`); otherwise leave them commented out.
-- Preserve `HARNESS_MAX_LOOP_ATTEMPTS` (default `3`), `HARNESS_T1_TAG` (`harness-t1`), `HARNESS_DEFAULT_MODEL` (`inherit`), and per-agent `HARNESS_MODEL_*` defaults (`inherit` for all coding/control roles, `flash` for `HARNESS_MODEL_BROWSER`) unless the user explicitly asks to tune per-role tiers.
+- Preserve `HARNESS_MAX_LOOP_ATTEMPTS` (default `3`), `HARNESS_T1_TAG` (`harness-t1`), `HARNESS_T5_DEMO_MEDIA_DIR` (`docs/media`), `HARNESS_COMMIT_DEMO_MEDIA` (`true`; set `false` for artifact-only repos), `HARNESS_T5_MAX_VIDEO_MB` (`15`), `HARNESS_DEFAULT_MODEL` (`inherit`), and per-agent `HARNESS_MODEL_*` defaults (`inherit` for all coding/control roles, `flash` for `HARNESS_MODEL_BROWSER`).
+- **Recommended Tiered Tuning (Optional):** Keep `inherit` by default, and recommend overriding `HARNESS_MODEL_ARCHITECT="pro"` (`T1` contract depth) and `HARNESS_MODEL_VERIFIER="pro"` (`T5` bypass + visual audits) when the user primarily runs medium/fast models on `T2`–`T4`/`T6`.
 
 ### 3. Hydrate Tier-1 `docs/` In Place
 Replace template placeholders in `docs/` with concise, factual project details (never copy raw directory listings or verbose prose):

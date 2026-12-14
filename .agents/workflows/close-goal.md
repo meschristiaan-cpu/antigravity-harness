@@ -20,6 +20,7 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
    - Commit the `T6` curation changes as a single atomic commit (e.g., `docs(GOAL-XXX): curate Tier-1 docs and close goal`).
 4. **Final Gates:**
    - Run `./scripts/check-atomic-commits.sh` (must exit `0`).
+   - Run `./scripts/check-t5-media.sh` (must exit `0`; skips cleanly on headless repos).
    - Run `./scripts/pre-merge-check.sh` (must exit `0`).
    - Run `./evals/run-evals.sh --track hygiene` (must exit `0`).
 5. Present the concise closeout summary (including an explicit `Retrospective Learn:` line) and Walkthrough artifact ready for PR / merge to `main`.
