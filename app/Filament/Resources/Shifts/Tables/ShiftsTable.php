@@ -26,6 +26,10 @@ class ShiftsTable
                     ->label('Site')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('cleaningObject.name')
+                    ->label('Zone / Object')
+                    ->placeholder('Entire site')
+                    ->toggleable(),
                 TextColumn::make('cleaner.name')
                     ->label('Cleaner')
                     ->searchable()
