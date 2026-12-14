@@ -1,5 +1,5 @@
 # Antigravity Workspace Rules (`.antigravity/rules.md`)
-1. Always enter via `[ROLE: ORCHESTRATOR]` (`/goal` or `/draft-goal`). Never write code before checking `docs/ACTIVE_STATE.md` and `goals/GOAL-XXX/progress.md`.
+1. On any `/draft-goal` or `/goal` run—or whenever an active `goals/GOAL-XXX/` exists—enter strictly via `[ROLE: ORCHESTRATOR]` and check `docs/ACTIVE_STATE.md` + `goals/GOAL-XXX/progress.md` before writing code. Ad-hoc work without goals is allowed when idle, while still respecting locks and pre-merge checks.
 2. Never modify frozen `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md` after `./scripts/lock-t1.sh` pins `harness-t1` (`exit 2`).
 3. Run scoped tests via `./scripts/tdd-loop.sh "<cmd>"` and escalate `exit 3` circuit breakers to `.agents/skills/debugger-escalation/SKILL.md`.
 4. At `T5`, verify every `[MANUAL]` UI item in `goals/GOAL-XXX/progress.md` live via the Browser Subagent, capture numbered screenshots and a short walkthrough video (`.mp4`/`.webm`), and visually inspect every screenshot and video with `view_file` before passing—never trust script exit codes alone or accept unintended validation errors, frozen stalls, identical before/after frames, or clipped primary actions.
