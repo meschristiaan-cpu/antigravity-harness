@@ -2,18 +2,19 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Initialized (ready for `/draft-goal`)
+- **Harness Status:** Configured (ready for `/draft-goal` on `examples/rust/kantoorschoon`)
 - **Active Goal:** None
-- **Active Branch:** `main`
+- **Active Branch:** `examples/rust/kantoorschoon`
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
-- **Build/Lint/Test Config:** `scripts/harness.env` (unconfigured — fail-closed)
+- **Build/Lint/Test Config:** `scripts/harness.env` (configured — Rust + Frontend + Playwright E2E)
 
 ## Current Focus
-- Awaiting initial project setup or `/draft-goal "<idea>"`.
+- Laravel Rust `0.3.0` + Inertia React/TS + SQLite greenfield app and full-stack gates configured on `examples/rust/kantoorschoon`.
+- Next: run `/draft-goal "<idea>"` to start `GOAL-001` on this branch (keeping `main` clean).
 
 ## Active Risks / Blockers
-- Configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env` once project tooling is present.
+- `laravel-rust` is in `0.x` beta; keep versions pinned and always read version-matched docs (`docs-path.mjs`) before coding.
 
 ## Recently Closed Goals
 - _(None)_

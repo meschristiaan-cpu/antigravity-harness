@@ -1,35 +1,37 @@
 # Technical System Overview (`docs/system/TECHNICAL.md`)
 
-> **Optional Tier-2 Context Document** (`<= 150` lines per file, enforced by `E4-08`). Delete `docs/system/` for simple repos. Read at `T1` (`ARCHITECT`) for deep context before locking contracts; never loaded into `T2`–`T4` workers; drift flagged read-only at `T5` (`VERIFIER`); refreshed in place at `T6` (`CURATOR`) only when system topology or critical request flows change.
+> **Optional Tier-2 Context Document** (`<= 150` lines per file, enforced by `E4-08`). Read at `T1` (`ARCHITECT`); refreshed in place at `T6` (`CURATOR`) when topology changes.
 
 ## 1. High-Level System Topology
 ```mermaid
 flowchart TD
-    Client["Client / UI (T3b)"] --> API["API & Auth Layer (T3)"]
-    API --> Domain["Core Domain & Invariants (T2)"]
-    API --> DB[("Persistence / Storage")]
-    Domain --> Contracts["Frozen Public Contracts (T1)"]
+    Browser["Browser / Playwright (e2e/)"] --> ViteAssets["Vite Plus Assets (public/build/)"]
+    Browser --> Web["Laravel Rust Axum/Tokio Server (src/routes/)"]
+    Web --> MW["HandleInertiaRequests & Web Middleware"]
+    MW --> Handlers["Resource Handlers (src/http/handlers/)"]
+    Handlers --> Domain["Models & Actions (src/models/, src/actions/)"]
+    Domain --> SQLite[("SQLite (storage/app/*.sqlite)")]
+    Contracts["Locked Contract Tests (tests/*contract*.rs)"] -.-> Web
 ```
 
 ## 2. Critical End-to-End Request Sequence
 ```mermaid
 sequenceDiagram
-    participant C as Client
-    participant A as API / Auth
-    participant D as Domain Service
-    participant S as Storage / Audit
-    C->>A: Authenticated Request
-    A->>D: Validate Input + Authorize
-    D->>S: Atomic Write + Audit Event
-    S-->>D: Committed State
-    D-->>A: Redacted Response DTO
-    A-->>C: HTTP 200 / Error
+    participant B as Browser (Inertia React)
+    participant S as Laravel Rust (Axum)
+    participant H as Handler & Valid<T>
+    participant D as SQLite (laravel::db)
+    B->>S: HTTP Request (GET / or X-Inertia)
+    S->>H: Route + Middleware + Auth/Validation
+    H->>D: Typed Model / Query Builder
+    D-->>H: Rows / Committed Transaction
+    H-->>B: HTML (resources/views/app.html) or Inertia JSON Props
 ```
 
 ## 3. Data & Persistence Overview
-- **Primary Store:** _(Engine, schema migration strategy, transaction/concurrency guarantees.)_
-- **Key Entities & Constraints:** _(Concise table/collection list with critical unique/foreign-key/immutability constraints—link actual schema files rather than duplicating DDL.)_
+- **Primary Store:** SQLite (`database-sqlite` feature on `laravel-rust =0.3.0`), configured in `src/config/database.rs` (`sqlite://storage/app/database.sqlite?mode=rwc`).
+- **Migrations & Test Isolation:** Forward-only Rust migrations compiled from `database/migrations/` via `laravel::db::migrations!` (`build.rs` triggers rebuilds); `src/testing.rs` uses `.refresh_database()` with `testing.sqlite` so each `#[laravel::test]` runs in a rolled-back transaction.
 
 ## 4. External Integrations & Failure Boundaries
-- **Dependencies:** _(External APIs, queues, auth providers, or `None (local-first)`.)_
-- **Security & Observability:** _(Session/token strategy, redaction boundary, audit/log sinks.)_
+- **Dependencies:** `None (local-first)` — single Rust binary + SQLite file + Vite Plus static bundle (`public/build/`).
+- **Security & Observability:** Encrypted cookies/sessions via `APP_KEY` (`AES-256-CBC`), CSRF protection on `web` routes, `/up` health endpoint, stderr structured logging (`tracing`).

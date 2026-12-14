@@ -11,4 +11,8 @@
 6. **Atomic Commit Discipline:** Every commit is a single cohesive, reviewable, buildable unit (except `T1` Red lock) with a Conventional Commit subject (`<= 100` chars), zero `WIP`/`fixup!` history, and strict separation of harness control-plane vs. application code (`./scripts/check-atomic-commits.sh`, `exit 4` on violation).
 
 ## Domain Invariants
-- _(Add non-negotiable security, data-integrity, idempotency, and state-transition invariants for this repository here.)_
+7. **Docs-First Laravel Rust APIs:** Before writing or modifying code, consult the installed `laravel-rust` crate docs (`node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`) and skeleton skills in `.agents/skills/`. Never infer APIs, macros, or conventions from Laravel PHP.
+8. **External Contract Tests Only:** All locked `T1` contract tests MUST live under `tests/` with `contract` in the filename (e.g., `tests/<feature>_contract.rs`)—never inline (`#[cfg(test)]`) inside `src/`—so `./scripts/check-protected-paths.sh` protects them mechanically.
+9. **Exact Version Pinning:** Pin exact toolchain and dependency versions (`rust-toolchain.toml`, `=x.y.z` in `Cargo.toml`, exact versions in `package.json`, `.nvmrc`, committed `Cargo.lock` and `package-lock.json`).
+10. **SQLite & Library Crate Convention:** Keep `database-sqlite` enabled, forward-only migrations in `database/migrations/`, `refresh_database()` in `src/testing.rs`, and `[lib] name = "app"` in `Cargo.toml`.
+11. **Zero-Warning Full-Stack Gates:** Every mergeable commit must pass `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run types:check`, `npm run check`, `npm run build`, and `npx playwright test`.
