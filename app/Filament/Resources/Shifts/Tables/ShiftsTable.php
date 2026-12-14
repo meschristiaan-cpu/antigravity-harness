@@ -40,6 +40,11 @@ class ShiftsTable
                     ->badge()
                     ->formatStateUsing(fn (ShiftStatus $state): string => $state->label())
                     ->color(fn (ShiftStatus $state): string => $state->color()),
+                TextColumn::make('paid_travel_minutes')
+                    ->label('Paid Travel')
+                    ->badge()
+                    ->formatStateUsing(fn (int $state): string => $state > 0 ? "+{$state}m" : '—')
+                    ->color(fn (int $state): string => $state > 0 ? 'warning' : 'gray'),
                 TextColumn::make('notes')
                     ->limit(35)
                     ->toggleable(),
@@ -68,7 +73,8 @@ class ShiftsTable
                     ->requiresConfirmation()
                     ->visible(fn (Shift $record): bool => in_array($record->status, [ShiftStatus::Scheduled, ShiftStatus::InProgress], true))
                     ->action(fn (Shift $record) => self::transition($record, ShiftStatus::Cancelled)),
-                EditAction::make(),
+                EditAction::make()
+                    ->visible(fn (Shift $record): bool => ! in_array($record->status, [ShiftStatus::Completed, ShiftStatus::Cancelled], true)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

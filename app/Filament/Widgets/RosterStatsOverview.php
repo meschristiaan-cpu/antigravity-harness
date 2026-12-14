@@ -16,8 +16,8 @@ class RosterStatsOverview extends StatsOverviewWidget
         $summary = app(RosterSchedulingContract::class)->weeklySummary(CarbonImmutable::now());
 
         return [
-            Stat::make('Weekly Scheduled Hours', number_format($summary->totalScheduledHours, 1).' hrs')
-                ->description("{$summary->totalShifts} total shifts this week")
+            Stat::make('Weekly Paid Hours', number_format($summary->totalPaidHours, 1).' hrs')
+                ->description(number_format($summary->totalScheduledHours, 1).'h work + '.number_format($summary->totalTravelHours, 1).'h travel')
                 ->color('primary'),
             Stat::make('Active & Upcoming Shifts', (string) ($summary->scheduledShifts + $summary->inProgressShifts))
                 ->description("{$summary->inProgressShifts} in progress · {$summary->scheduledShifts} scheduled")

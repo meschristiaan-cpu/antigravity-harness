@@ -1,6 +1,6 @@
 # Goal Progress: `GOAL-002`
 
-- **Current Phase:** `T3b` (Filament UI implementation)
+- **Current Phase:** `T4` (Full test pyramid)
 - **Execution Mode:** `[MODE: TEAMWORK]`
 - **Branch:** `goal/GOAL-002`
 - **T1 Lock Commit (`harness-t1`):** `321f864`
@@ -12,7 +12,7 @@
 - [x] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run (`321f864`)
 - [x] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [x] `T3` Persistence/migration/seeder implementation green via `./scripts/tdd-loop.sh` & committed atomically
-- [ ] `T3b` Filament UI implementation green via `./scripts/tdd-loop.sh` & committed atomically
+- [x] `T3b` Filament UI implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T4` Full test pyramid (`HARNESS_TEST_CMD` + `HARNESS_E2E_CMD`) green & committed atomically
 - [ ] `T5` `[ROLE: VERIFIER]` fresh read-only diff + atomic commit audit + Browser Subagent QA + screenshots/mp4
 - [ ] `T6` `[ROLE: CURATOR]` Tier-1/Tier-2 docs updated, ADRs promoted, `goals/GOAL-002/` removed & committed atomically

@@ -45,6 +45,11 @@ class WeeklyRosterWidget extends TableWidget
                     ->badge()
                     ->formatStateUsing(fn (ShiftStatus $state): string => $state->label())
                     ->color(fn (ShiftStatus $state): string => $state->color()),
+                TextColumn::make('paid_travel_minutes')
+                    ->label('Paid Travel')
+                    ->badge()
+                    ->formatStateUsing(fn (int $state): string => $state > 0 ? "+{$state}m" : '—')
+                    ->color(fn (int $state): string => $state > 0 ? 'warning' : 'gray'),
                 TextColumn::make('notes')
                     ->limit(40),
             ]);
