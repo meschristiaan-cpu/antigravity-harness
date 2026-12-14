@@ -56,6 +56,7 @@ Replace template placeholders in `docs/` with concise, factual project details (
 - **`docs/INVARIANTS.md`:** Append concrete domain/security/data invariants below the 6 harness invariants.
 - **`docs/CONTRACTS.md`:** Document the repo's `*contract*` test naming/location convention (e.g., `tests/*contract*`) and register existing public interfaces/APIs.
 - **`docs/ACTIVE_STATE.md`:** Set `Build/Lint/Test Config` to `scripts/harness.env (configured)` and remove the unconfigured blocker; verify `<= 40` lines.
+- **`docs/design/UI_UX.md` (Optional Tier-2, UI repos only):** If the repo has a UI, hydrate it in place (`<= 100` lines, linking real theme token files rather than duplicating CSS); if the repo is headless/CLI, remove it (`git rm -r docs/design/`).
 
 ### 4. Check CI Gate Alignment & Opt-In Local Git Hooks
 - Inspect `.github/workflows/harness-gate.yml`.

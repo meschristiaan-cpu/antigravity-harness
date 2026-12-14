@@ -22,7 +22,7 @@ description: T5 [ROLE: VERIFIER] fresh clean-context, strictly read-only audit o
    - If `[HIGH_RISK_ZERO_TRUST]`, confirm `T4` `[ROLE: REDTEAM]` probes ran and passed.
 3. **Browser Subagent Live QA (`[MANUAL]` Items):**
    - For every `[MANUAL]` item in `goals/GOAL-XXX/progress.md`, invoke Antigravity's Browser Subagent against the running app/preview to exercise the real UI flow.
-   - Verify visual layout, DOM state, console/network errors, and edge states; attach screenshots to the Walkthrough artifact.
+   - Verify visual layout, DOM state, console/network errors, and edge states—checking compliance against `docs/design/UI_UX.md` if present (theme tokens, required loading/empty/error states, accessibility/viewport bar)—and attach screenshots to the Walkthrough artifact.
    - If the goal is strictly headless/CLI with no UI, verify that `progress.md` explicitly marks `[MANUAL]` browser items as `N/A (headless)` with CLI verification evidence.
 
 ## Output Format

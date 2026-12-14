@@ -23,6 +23,7 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
 2. **`T1` Contract Lock:** Ensure branch `goal/GOAL-XXX` is checked out. Dispatch `.agents/skills/contract-red-lock/SKILL.md` (`[ROLE: ARCHITECT]`). Verify `git rev-parse --verify harness-t1/GOAL-XXX` succeeds before dispatching any implementation track. For exploratory UI/architecture spikes, work on a throwaway spike branch *before* running `/draft-goal`.
 3. **`T2`–`T3b` Implementation:**
    - Enforce each worker's `Write` scope from `goals/GOAL-XXX/spec.md` and `.agents/skills/atomic-commits/SKILL.md` (one clean Conventional Commit per completed track; no `WIP`/`fixup!` commits).
+   - Provide `docs/design/UI_UX.md` (if present) **only** to `T3b` UI workers; never load it into `T2` domain or `T3` backend workers.
    - Require all test iterations to run through `./scripts/tdd-loop.sh "<scoped_test_cmd>"`.
    - On `exit 2` (protected path tamper): halt immediately and revert unauthorized changes.
    - On `exit 3` (circuit breaker): halt worker and dispatch `.agents/skills/debugger-escalation/SKILL.md` (`[ROLE: DEBUGGER]`).

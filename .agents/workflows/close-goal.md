@@ -12,7 +12,7 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
    - Reset loop counter (`./scripts/tdd-loop.sh --reset`) and release the goal-scoped lock tag (`git tag -d harness-t1/GOAL-XXX`) **before** applying learning updates or removing `goals/GOAL-XXX/` so local `pre-commit` hooks do not block `T6`.
    - **Always execute** `.agents/skills/retrospective-learn/SKILL.md` automatically (never wait for the user to ask for `/learn`): if no concrete friction signal occurred (Debugger `exit 3`, `T4`/`T5` defect catch, or user correction), emit the clean-run no-op; otherwise auto-update the relevant Tier-1 `docs/` (`ARCHITECTURE.md`, `CONTRACTS.md`, `PRODUCT.md`, `DECISIONS.md`) and/or sync-safe `.agents/skills/project-lessons/SKILL.md` (`<= 80` lines) in an atomic commit, and include any proposed `docs/INVARIANTS.md`/rule/test changes in the closeout summary without stalling.
 3. **In-Place Tier-1 Doc Sync, Goal Removal & Atomic Closeout Commit (`[ROLE: CURATOR]`):**
-   - Update `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` **in place** to reflect the shipped state (never append changelog narratives).
+   - Update `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` **in place** to reflect the shipped state (never append changelog narratives); if `docs/design/UI_UX.md` exists and the goal introduced reusable UI tokens/patterns, update it in place (`<= 100` lines).
    - Promote only durable architectural decisions (`<= 3` bullets per ADR) from `goals/GOAL-XXX/decisions.md` into `docs/DECISIONS.md`.
    - Prune and update `docs/ACTIVE_STATE.md` to clear the active goal and keep it strictly `<= 40` lines.
    - Keep total Tier-1 `docs/` strictly `<= 6,000` tokens.

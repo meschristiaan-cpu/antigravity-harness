@@ -24,7 +24,7 @@ If **none** of those 3 signals occurred, stop immediately with **zero file edits
 3. **Durability Filter (Max 3 Lessons Per Run):** Even when a friction signal occurred, discard one-off typos, transient flakes, or facts obvious from code. Keep only lessons that are **non-obvious, recurring, and actionable**.
 4. **Safe Write Authority (Auto-Apply vs. Propose — Prevents Post-`T5` Drift):**
    - **Auto-Apply In Place (Project-Owned Targets Only):**
-     - **Relevant Tier-1 Documentation** (depending on the lesson's nature): update `docs/ARCHITECTURE.md` (module/runtime constraint), `docs/CONTRACTS.md` (API/schema quirk), `docs/PRODUCT.md` (product edge case/non-goal), or `docs/DECISIONS.md` (`<= 3` bullets per durable ADR) **in place**—strictly keeping Tier-1 `docs/ <= 6,000` tokens.
+     - **Relevant Project Documentation** (depending on the lesson's nature): update `docs/ARCHITECTURE.md` (module/runtime constraint), `docs/CONTRACTS.md` (API/schema quirk), `docs/PRODUCT.md` (product edge case/non-goal), `docs/DECISIONS.md` (`<= 3` bullets per durable ADR), or `docs/design/UI_UX.md` (UI/UX pattern/accessibility lesson, UI repos only, `<= 100` lines) **in place**—strictly keeping Tier-1 `docs/*.md <= 6,000` tokens.
      - **Project-Specific Operational Lessons:** create or update `.agents/skills/project-lessons/SKILL.md` (explicitly preserved by `sync-harness.sh`), strictly **`<= 80` lines** (enforced by `E4-05`; prune or merge stale entries before adding).
    - **Propose Only in Summary (Never Silently Mutate Post-`T5`):**
      - Changes to `docs/INVARIANTS.md`, `.antigravity/rules.md`, `AGENTS.md`, or new regression tests/linters/CI rules. Present the exact concise diff/snippet in the closeout summary for human approval (or apply interactively when invoked manually via `/learn`).
@@ -32,9 +32,9 @@ If **none** of those 3 signals occurred, stop immediately with **zero file edits
 ## Procedure
 1. **Check Friction Gate:** Inspect `goals/GOAL-XXX/progress.md` (`Escalation & Debugger Log`), `T4`/`T5` findings, and session user corrections. If none exist, emit the clean-run no-op line and exit immediately.
 2. **Filter & Route (Max 3 Lessons):** Discard non-durable noise. Route each surviving lesson to its exact home:
-   - Architectural / contract / product / ADR insight → update the relevant `docs/*.md` file **in place** (+ prune stale lines).
+   - Architectural / contract / product / ADR / UI-UX insight → update the relevant `docs/*.md` or `docs/design/UI_UX.md` file **in place** (+ prune stale lines).
    - Repo-specific operational/tooling gotcha → update `.agents/skills/project-lessons/SKILL.md` (`<= 80` lines, + prune stale lines).
    - Protected invariant, always-on rule, or new test/linter → draft a concise proposal for the closeout summary.
 3. **Verify & Commit Atomically:**
-   - If any files were updated, run `./evals/run-evals.sh --track hygiene` (must exit `0`, verifying `ACTIVE_STATE.md <= 40` lines, `docs/ <= 6,000` tokens, and `project-lessons/SKILL.md <= 80` lines), commit cleanly per `.agents/skills/atomic-commits/SKILL.md` (e.g., `docs(learn): document sqlite lock quirk and architecture note`), and verify `./scripts/check-atomic-commits.sh` exits `0`.
+   - If any files were updated, run `./evals/run-evals.sh --track hygiene` (must exit `0`, verifying `ACTIVE_STATE.md <= 40` lines, `docs/*.md <= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, and `docs/design/UI_UX.md <= 100` lines), commit cleanly per `.agents/skills/atomic-commits/SKILL.md` (e.g., `docs(learn): document sqlite lock quirk and architecture note`), and verify `./scripts/check-atomic-commits.sh` exits `0`.
 4. **Always Report Outcome:** Include an explicit `Retrospective Learn:` line in the final output stating the exact updates applied (and any proposed invariant/rule/test diffs) or the clean-run no-op message.

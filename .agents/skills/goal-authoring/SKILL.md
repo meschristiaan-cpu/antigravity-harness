@@ -22,7 +22,7 @@ Execute all three stages in order. Never write application or test code during `
    - **Gate Rule:** If **any** dimension above is unstated in the prompt *and* not already settled by the codebase, **pause before `T0c`** and ask **1–3 concise, high-leverage clarifying questions** (each with a recommended default option; use `ask_question` when available). Do **not** skip questions by silently inventing requirements. You may proceed with 0 questions **only** when all 5 dimensions are explicitly covered by the prompt or existing code.
 
 ## Stage `T0b`: `[ROLE: EXPLORER]` (Strictly Read-Only)
-1. Inspect existing repository manifests, modules, test suites, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` without editing files.
+1. Inspect existing repository manifests, modules, test suites, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` (plus `docs/design/UI_UX.md` if present and the goal includes `T3b` UI work) without editing files.
 2. Map affected files, contract boundaries, and candidate `Write` scopes per track (`T1`, `T2`, `T3`, `T3b`, `T4`).
 3. **Select Execution Mode:**
    - `[MODE: SINGLE_AGENT]` only if 1–2 files with zero schema/invariant/contract changes.
