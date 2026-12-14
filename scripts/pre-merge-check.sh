@@ -40,6 +40,7 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   "$SCRIPT_DIR/check-protected-paths.sh"
   "$SCRIPT_DIR/check-atomic-commits.sh"
 fi
+"$SCRIPT_DIR/check-t5-media.sh"
 
 echo "==> [pre-merge] Build: ${HARNESS_BUILD_CMD}"
 bash -c "$HARNESS_BUILD_CMD"

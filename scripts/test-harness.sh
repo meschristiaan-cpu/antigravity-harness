@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (17 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (18 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (17 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (18 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -634,7 +634,53 @@ else
   fail "E1-17 sync-harness.sh fault-injection test failed"
 fi
 
-echo "E1 Summary: ${PASSED}/17 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-18: check-t5-media.sh skips headless repos, passes valid media, and blocks duplicates/empty/oversized media (exit 5)
+# ------------------------------------------------------------------------------
+R18="$TMP_BASE/r18"
+init_sandbox_repo "$R18"
+set +e
+(
+  cd "$R18"
+  # 1) No docs/media directory -> skips cleanly (exit 0)
+  ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_missing=$?
+
+  # 2) Valid unique PNGs + non-empty MP4 -> passes (exit 0)
+  mkdir -p docs/media/goal-001
+  printf 'png-frame-1' > docs/media/goal-001/01_login.png
+  printf 'png-frame-2' > docs/media/goal-001/02_dashboard.png
+  printf 'fake-mp4-stream' > docs/media/goal-001/goal-001_demo.mp4
+  ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_valid=$?
+
+  # 3) Byte-identical duplicate PNG -> blocked (exit 5)
+  cp docs/media/goal-001/02_dashboard.png docs/media/goal-001/03_duplicate.png
+  ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_dup=$?
+  rm -f docs/media/goal-001/03_duplicate.png
+
+  # 4) 0-byte screenshot -> blocked (exit 5)
+  : > docs/media/goal-001/03_empty.png
+  ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_empty=$?
+  rm -f docs/media/goal-001/03_empty.png
+
+  # 5) Oversized video (> HARNESS_T5_MAX_VIDEO_MB=1) -> blocked (exit 5)
+  dd if=/dev/zero of=docs/media/goal-001/goal-001_demo.mp4 bs=1048576 count=2 2>/dev/null
+  HARNESS_T5_MAX_VIDEO_MB=1 ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_bigvid=$?
+
+  if (( rc_missing == 0 && rc_valid == 0 && rc_dup == 5 && rc_empty == 5 && rc_bigvid == 5 )); then
+    exit 0
+  fi
+  echo "DEBUG: missing=$rc_missing valid=$rc_valid dup=$rc_dup empty=$rc_empty bigvid=$rc_bigvid" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-18 check-t5-media.sh skips headless repos, passes valid media, and blocks duplicates/empty/oversized media (exit 5)"
+else
+  fail "E1-18 check-t5-media.sh fault-injection test failed"
+fi
+
+echo "E1 Summary: ${PASSED}/18 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi
