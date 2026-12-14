@@ -13,5 +13,7 @@ readonly class WeeklySummary
         public float $totalScheduledHours,
         public int $activeSitesCovered,
         public int $activeCleanersScheduled,
+        public float $totalTravelHours = 0.0,
+        public float $totalPaidHours = 0.0,
     ) {}
 }
