@@ -4,16 +4,16 @@
 
 - **Harness Status:** Initialized (ready for `/draft-goal`)
 - **Active Goal:** None
-- **Active Branch:** `main`
+- **Active Branch:** `goal/GOAL-001` (closed; ready to merge)
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
-- **Build/Lint/Test Config:** `scripts/harness.env` (unconfigured — fail-closed)
+- **Build/Lint/Test Config:** `scripts/harness.env` (configured: npm build, Pint, Pest Unit+Feature, Pest Browser E2E)
 
 ## Current Focus
-- Awaiting initial project setup or `/draft-goal "<idea>"`.
+- Merge `goal/GOAL-001`, then `/draft-goal` the next slice.
 
 ## Active Risks / Blockers
-- Configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env` once project tooling is present.
+- None.
 
 ## Recently Closed Goals
-- _(None)_
+- `GOAL-001` Commercial Cleaning Roster (service, Filament UI, browser tests, demo assets)

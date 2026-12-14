@@ -11,4 +11,7 @@
 6. **Atomic Commit Discipline:** Every commit is a single cohesive, reviewable, buildable unit (except `T1` Red lock) with a Conventional Commit subject (`<= 100` chars), zero `WIP`/`fixup!` history, and strict separation of harness control-plane vs. application code (`./scripts/check-atomic-commits.sh`, `exit 4` on violation).
 
 ## Domain Invariants
-- _(Add non-negotiable security, data-integrity, idempotency, and state-transition invariants for this repository here.)_
+- Business rules live in plain PHP services under `app/Services/`; Filament classes contain no domain logic.
+- Services must not import `Filament\*`; they are unit-testable without HTTP or panel context.
+- SQLite is the only database; schema changes go through migrations.
+- Every critical user flow has a Pest browser test (`tests/Browser`).
