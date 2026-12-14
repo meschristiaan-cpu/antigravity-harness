@@ -10,10 +10,11 @@ test('admin logs in and views commercial cleaning roster dashboard and resources
     $page->fill('input[type="email"]', 'admin@cleanroster.test')
         ->fill('input[type="password"]', 'password')
         ->click('button[type="submit"]')
-        ->assertSee('Weekly Scheduled Hours')
+        ->assertSee('Weekly Paid Hours')
         ->assertPathIs('/admin')
         ->assertSee("This Week's Cleaning Roster")
         ->assertSee('Apex Tower HQ')
+        ->assertSee('+30m')
         ->assertNoJavascriptErrors();
 
     $page->navigate('/admin/shifts')
