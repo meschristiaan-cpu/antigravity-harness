@@ -31,4 +31,14 @@ test('admin logs in and views commercial cleaning roster dashboard and resources
         ->assertSee('Sites')
         ->assertSee('Harbor Medical Plaza')
         ->assertNoJavascriptErrors();
+
+    $page->navigate('/admin/cleaning-objects')
+        ->assertSee('Cleaning Objects')
+        ->assertSee('Executive Lobby & Atrium')
+        ->assertNoJavascriptErrors();
+
+    $page->navigate('/admin/assets')
+        ->assertSee('Assets')
+        ->assertSee('Tennant T300 Scrubber')
+        ->assertNoJavascriptErrors();
 })->group('browser');
