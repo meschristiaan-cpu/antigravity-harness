@@ -2,15 +2,15 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Idle (ready for `/draft-goal`)
-- **Active Goal:** None
-- **Active Branch:** `goal/GOAL-001` (ready for merge to `main`)
+- **Harness Status:** Active Goal (`GOAL-002`)
+- **Active Goal:** `GOAL-002` — Same-Day Travel Time & Impossible-Roster Blocking (`T1`)
+- **Active Branch:** `goal/GOAL-002`
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured: Vite, Pint, Pest, Pest Browser)
 
 ## Current Focus
-- `GOAL-001` closed; ready for PR/merge to `main` or next `/draft-goal "<idea>"`.
+- `GOAL-002`: Locking `T1` travel-time contracts on `goal/GOAL-002`.
 
 ## Active Risks / Blockers
 - _(None)_
