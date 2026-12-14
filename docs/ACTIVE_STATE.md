@@ -2,18 +2,18 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Active goal in progress
-- **Active Goal:** `GOAL-001` — Commercial Cleaning Roster (`[STANDARD]`)
-- **Active Branch:** `goal/GOAL-001`
+- **Harness Status:** Initialized (ready for `/draft-goal`)
+- **Active Goal:** None
+- **Active Branch:** `goal/GOAL-001` (closed; ready to merge)
 - **Execution Mode:** `TEAMWORK` (default)
-- **T1 Lock (`harness-t1/GOAL-001`):** Locked at `6a32ffb`
+- **T1 Lock (`harness-t1`):** Unlocked
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured: npm build, Pint, Pest Unit+Feature, Pest Browser E2E)
 
 ## Current Focus
-- `T1` locked; executing `T2`–`T6` for `GOAL-001`.
+- Merge `goal/GOAL-001`, then `/draft-goal` the next slice.
 
 ## Active Risks / Blockers
 - None.
 
 ## Recently Closed Goals
-- _(None)_
+- `GOAL-001` Commercial Cleaning Roster (service, Filament UI, browser tests, demo assets)

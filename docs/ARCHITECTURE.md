@@ -5,9 +5,10 @@
 ## High-Level Topology
 - **Runtime / Stack:** PHP 8.3, Laravel 13, Filament 5, SQLite, Vite; tests with Pest 4 (+ browser plugin on Playwright 1.59), style with Pint.
 - **Layer Boundaries:**
-  - `T2` Domain / Core Logic: `app/Services/` plain PHP services, no Filament/HTTP imports; `app/Models/`; `tests/Unit`.
-  - `T3` API / Persistence / Integration Layer: `app/Services/` plain PHP services, no Filament/HTTP imports; `app/Models/`; `tests/Unit`.
-  - `T3b` UI / Client Presentation Layer: `app/Services/` plain PHP services, no Filament/HTTP imports; `app/Models/`; `tests/Unit`.
+  - `T2` Domain / Core Logic: `app/Services/Roster/` (`RosterService` + typed `RosterException`s; no Filament/HTTP imports); `tests/Feature/*Contract*`.
+  - `T3` API / Persistence / Integration Layer: `app/Models/` (Site, Cleaner, Shift), `database/` (migrations, factories, `DemoRosterSeeder`).
+  - `T3b` UI / Client Presentation Layer: `app/Filament/` (Sites, Cleaners, Shifts resources; `Roster` week page), `resources/views/filament/`, theme in `resources/css/filament/`; tests in `tests/Feature/Filament`, `tests/Browser`.
+- **Demo assets:** `demo/capture.sh` regenerates `demo/screenshots/` and `demo/demo.webm` from a seeded throwaway DB.
 
 ## Harness Control Plane
 - **Orchestrator:** `.agents/skills/orchestrator-control/SKILL.md` routes `/draft-goal` (`T0a`–`T0c`) and `/goal` (`T1`–`T6`).
