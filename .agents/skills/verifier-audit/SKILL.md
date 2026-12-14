@@ -26,6 +26,13 @@ description: T5 [ROLE: VERIFIER] fresh clean-context, strictly read-only audit o
    - If the goal is strictly headless/CLI with no UI, verify that `progress.md` explicitly marks `[MANUAL]` browser items as `N/A (headless)` with CLI verification evidence.
 
 ## Output Format
-Emit a crisp verdict:
-- **`VERDICT: PASS`** — Cite verified `AC-1..N`, gate commands run, and Browser Subagent screenshot paths.
+Emit a mandatory **Evidence Matrix** before the verdict (do **not** issue `VERDICT: PASS` if any `AC-1..N` or `[MANUAL]` row lacks concrete evidence):
+
+| Item | Verification Evidence (`file:line`, test output, or screenshot path) | Status |
+| :--- | :--- | :--- |
+| `AC-1` | `<concrete diff/test citation>` | `PASS` / `FAIL` |
+| `[MANUAL]-1` | `<Browser Subagent screenshot path or N/A (headless) CLI proof>` | `PASS` / `FAIL` |
+
+Then emit a crisp verdict:
+- **`VERDICT: PASS`** — All mechanical gates exited `0` and every matrix row is `PASS`.
 - **`VERDICT: BLOCKING`** — List numbered blocking findings with file paths, line numbers, violated AC/invariant, and reproduction steps.

@@ -178,11 +178,23 @@ run_e4() {
     echo "  [PASS] E4-05 ${lessons_file} not yet created (0/80 lines)"
   fi
 
+  # E4-06: Always-on workspace rules <= 10 numbered rules
+  if [[ -f ".antigravity/rules.md" ]]; then
+    local rule_count
+    rule_count="$(grep -cE '^[0-9]+\.' .antigravity/rules.md || true)"
+    if (( rule_count <= 10 )); then
+      echo "  [PASS] E4-06 .antigravity/rules.md rule cap (${rule_count}/10 rules)"
+    else
+      echo "  [FAIL] E4-06 .antigravity/rules.md exceeds 10-rule cap (${rule_count} rules); prune or merge" >&2
+      failures=$((failures + 1))
+    fi
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 5 hygiene checks passed."
+  echo "E4 Summary: All 6 hygiene checks passed."
   return 0
 }
 
