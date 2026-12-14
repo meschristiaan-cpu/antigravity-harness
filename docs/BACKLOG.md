@@ -5,8 +5,7 @@
 ## Queued Goals & Multi-Epic Slices (KantoorSchoon — Dependency-Ordered)
 | Goal ID | Bounded Context & Vertical Slice | Risk Tier | Status |
 | :--- | :--- | :--- | :--- |
-| `GOAL-001` | `identity`: Multi-entity `Tenant -> Company` (KvK/BTW/IBAN/payment terms), auth, RBAC (`TenantAdmin`/`Planner`/`Cleaner`/`ClientContact`), `404` tenant isolation, soft-archive/deactivation + session revocation, Dutch Inertia shell | `HIGH_RISK_ZERO_TRUST` | Drafted (`T0c`) |
-| `GOAL-002` | `directory`: `Client` (strictly belongs to one `Company`), sites (travel defaults), cleaning objects, equipment assets, Client Contact site scoping, soft-archive protection, `404` tenant & client isolation | `HIGH_RISK_ZERO_TRUST` | Queued |
+| `GOAL-002` | `directory`: `Client` (strictly belongs to one `Company`), sites (travel defaults), cleaning objects, equipment assets, Client Contact site scoping, soft-archive protection, `404` tenant & client isolation | `HIGH_RISK_ZERO_TRUST` | Next |
 | `GOAL-003` | `contracts`: Service contracts scoped to `Client`/`Site` (frequency, `fixed_per_visit`/`hourly`/`fixed_monthly` EUR cents, NL BTW `21%`/`9%`/`0% verlegd`, validity dates), Admin-only rates, immutable snapshots | `STANDARD` | Queued |
 | `GOAL-004` | `scheduling`: Recurring visits from contracts across DST (`Europe/Amsterdam` wall-clock), assignment across tenant companies, sickness cover, travel buffers, no double-booking, NL Arbeidstijdenwet (12h shift / 11h rest), recalc matrix | `STANDARD` | Queued |
 | `GOAL-005` | `execution`: Phone-first Cleaner Inertia UI, UTC check-in/out, 15-min billable rounding + Planner override, checklists, private-disk EXIF-stripped photo proof via authorized route, completion snapshots & approval | `STANDARD` | Queued |
@@ -22,4 +21,4 @@
 ## Non-Blocking Tech Debt & Follow-Ups
 | Priority | Item | Origin | Suggested Goal |
 | :--- | :--- | :--- | :--- |
-| _(None yet)_ | _(Non-blocking `T5` Verifier findings promoted by `T6` Curator appear here)_ | — | — |
+| Low | Aggregate multiple domain validation errors (e.g., invalid KvK + BTW-id + IBAN) into a single `InvalidInput` bag on `POST /register` and `POST /companies` (`src/actions/identity.rs`) | `T5` `GOAL-001` | `GOAL-002` or standalone polish |
