@@ -2,15 +2,15 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Idle (ready for `/draft-goal`)
-- **Active Goal:** None
-- **Active Branch:** `goal/GOAL-002` (ready for merge)
+- **Harness Status:** Active Goal (`GOAL-004`)
+- **Active Goal:** `GOAL-004` — Site Cleaning Objects & Equipment Assets (`T1`)
+- **Active Branch:** `goal/GOAL-004`
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured: Vite, Pint, Pest, Pest Browser)
 
 ## Current Focus
-- `GOAL-002` closed; ready for PR/merge or next `/draft-goal "<idea>"`.
+- `GOAL-004`: Locking `T1` contracts for Cleaning Objects & Assets.
 
 ## Active Risks / Blockers
 - _(None)_
