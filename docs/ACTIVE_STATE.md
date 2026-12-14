@@ -2,18 +2,18 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Initialized (ready for `/draft-goal`)
+- **Harness Status:** Idle (ready for `/draft-goal`)
 - **Active Goal:** None
-- **Active Branch:** `main`
+- **Active Branch:** `goal/GOAL-001` (ready for merge to `main`)
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
-- **Build/Lint/Test Config:** `scripts/harness.env` (unconfigured — fail-closed)
+- **Build/Lint/Test Config:** `scripts/harness.env` (configured: Vite, Pint, Pest, Pest Browser)
 
 ## Current Focus
-- Awaiting initial project setup or `/draft-goal "<idea>"`.
+- `GOAL-001` closed; ready for PR/merge to `main` or next `/draft-goal "<idea>"`.
 
 ## Active Risks / Blockers
-- Configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env` once project tooling is present.
+- _(None)_
 
 ## Recently Closed Goals
-- _(None)_
+- `GOAL-001` — Commercial Cleaning Roster Application (`T1`–`T6` passed; Laravel 13, Filament 5, Pest, Pint, SQLite).
