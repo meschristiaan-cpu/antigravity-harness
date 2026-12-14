@@ -19,11 +19,13 @@ description: T5 [ROLE: VERIFIER] fresh clean-context, strictly read-only audit o
    - Verify every acceptance criterion `AC-1..N` in `goals/GOAL-XXX/spec.md` is genuinely satisfied (no dead code, skipped tests, mocked-out assertions, or scope creep).
    - Verify each commit in `origin/main..HEAD` is logically atomic (one coherent concern per commit, clean Conventional Commit subject, no unrelated formatting or mixed-layer bundles).
    - Verify all invariants in `docs/INVARIANTS.md` hold.
+   - **Entry-Point Bypass & Derived-State Audit:** Check every secondary CRUD/API entry point (Edit pages, Delete / Bulk Delete actions, relation/sub-resource managers, direct URLs) to confirm none bypass service-layer invariants or terminal-state immutability. For any persisted derived/computed field, verify out-of-order creation, updates, and cancellations/deletions do not leave sibling records stale.
    - If `[HIGH_RISK_ZERO_TRUST]`, confirm `T4` `[ROLE: REDTEAM]` probes ran and passed.
    - If `docs/system/*.md` exists and the diff changed a core functional flow, state machine, or technical topology, note which `docs/system/<file>.md` `T6` must refresh (read-only flag only—never edit at `T5`).
 3. **Browser Subagent Live QA (`[MANUAL]` Items):**
    - For every `[MANUAL]` item in `goals/GOAL-XXX/progress.md`, invoke Antigravity's Browser Subagent against the running app/preview to exercise the real UI flow.
-   - Verify visual layout, DOM state, console/network errors, and edge states—checking compliance against `docs/design/UI_UX.md` if present (theme tokens, required loading/empty/error states, accessibility/viewport bar)—and attach screenshots to the Walkthrough artifact.
+   - **Mandatory Visual Read-Back (`view_file`):** Never trust a Playwright/browser script exit code alone. Open and visually inspect **every** captured screenshot (and video/keyframe if recorded) with `view_file` before marking any `[MANUAL]` row `PASS`.
+   - **Negative Visual & UX Checks (Blocking on Failure):** Issue `VERDICT: BLOCKING` if any screenshot/flow shows: (a) unintended form validation errors when a domain error or successful mutation was claimed, (b) identical before/after screenshots when a state change was claimed, (c) clipped primary controls/table actions at the primary viewport (`docs/design/UI_UX.md`, e.g., `1280x720`), (d) unreplaced framework/scaffold boilerplate (e.g., default brand name or info widgets) or raw unformatted DB values/enum slugs, or (e) missing `UI_UX.md` loading/empty/error states or console/network errors. Attach verified screenshots to the Walkthrough artifact.
    - If the goal is strictly headless/CLI with no UI, verify that `progress.md` explicitly marks `[MANUAL]` browser items as `N/A (headless)` with CLI verification evidence.
 
 ## Output Format
