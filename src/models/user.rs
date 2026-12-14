@@ -1,4 +1,4 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Access, Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
@@ -34,6 +34,45 @@ impl User {
 
     pub fn actor_scope(&self) -> ActorScope {
         ActorScope::new(self.id, self.tenant_id, self.role)
+    }
+}
+
+pub struct UserPolicy;
+
+#[policy]
+impl UserPolicy {
+    pub fn view_any(user: &User) -> bool {
+        Self::can_manage(user)
+    }
+
+    pub fn create(user: &User) -> bool {
+        Self::can_manage(user)
+    }
+
+    pub fn view(user: &User, target: &User) -> Access {
+        Self::authorize_scoped(user, target)
+    }
+
+    pub fn deactivate(user: &User, target: &User) -> Access {
+        Self::authorize_scoped(user, target)
+    }
+}
+
+impl UserPolicy {
+    fn can_manage(user: &User) -> bool {
+        user.is_active() && user.role.can_manage_users()
+    }
+
+    fn authorize_scoped(user: &User, target: &User) -> Access {
+        if !Self::can_manage(user) {
+            return Access::deny("Alleen beheerders kunnen teamleden beheren.");
+        }
+
+        if user.tenant_id != target.tenant_id {
+            return Access::deny_as_not_found();
+        }
+
+        Access::allow()
     }
 }
 

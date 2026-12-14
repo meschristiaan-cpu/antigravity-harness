@@ -1,7 +1,8 @@
+use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::Tenant;
+use crate::models::{Tenant, User};
 
 #[model]
 pub struct Company {
@@ -24,6 +25,45 @@ pub struct Company {
 impl Company {
     pub fn is_active(&self) -> bool {
         self.archived_at.is_none()
+    }
+}
+
+pub struct CompanyPolicy;
+
+#[policy]
+impl CompanyPolicy {
+    pub fn view_any(user: &User) -> bool {
+        Self::can_manage(user)
+    }
+
+    pub fn create(user: &User) -> bool {
+        Self::can_manage(user)
+    }
+
+    pub fn view(user: &User, company: &Company) -> Access {
+        Self::authorize_scoped(user, company)
+    }
+
+    pub fn archive(user: &User, company: &Company) -> Access {
+        Self::authorize_scoped(user, company)
+    }
+}
+
+impl CompanyPolicy {
+    fn can_manage(user: &User) -> bool {
+        user.is_active() && user.role.can_manage_companies()
+    }
+
+    fn authorize_scoped(user: &User, company: &Company) -> Access {
+        if !Self::can_manage(user) {
+            return Access::deny("Alleen beheerders kunnen bedrijven beheren.");
+        }
+
+        if user.tenant_id != company.tenant_id {
+            return Access::deny_as_not_found();
+        }
+
+        Access::allow()
     }
 }
 

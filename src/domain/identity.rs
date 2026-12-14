@@ -1,4 +1,5 @@
 use laravel::prelude::Enum;
+use laravel::time::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -13,35 +14,35 @@ pub enum Role {
 
 impl Role {
     pub fn can_manage_users(&self) -> bool {
-        false
+        matches!(self, Self::TenantAdmin)
     }
 
     pub fn can_manage_companies(&self) -> bool {
-        false
+        matches!(self, Self::TenantAdmin)
     }
 
     pub fn can_manage_contracts(&self) -> bool {
-        false
+        matches!(self, Self::TenantAdmin)
     }
 
     pub fn can_manage_billing(&self) -> bool {
-        false
+        matches!(self, Self::TenantAdmin)
     }
 
     pub fn can_approve_visits(&self) -> bool {
-        false
+        matches!(self, Self::TenantAdmin | Self::Planner)
     }
 
     pub fn can_roster(&self) -> bool {
-        false
+        matches!(self, Self::TenantAdmin | Self::Planner)
     }
 
     pub fn can_manage_disputes(&self) -> bool {
-        false
+        matches!(self, Self::TenantAdmin | Self::Planner)
     }
 
     pub fn is_client_scoped(&self) -> bool {
-        false
+        matches!(self, Self::ClientContact)
     }
 }
 
@@ -80,37 +81,114 @@ pub enum IdentityError {
     CannotArchiveLastActiveCompany,
 }
 
-pub fn validate_kvk(_value: &str) -> Result<String, IdentityError> {
-    Err(IdentityError::InvalidKvk)
+pub fn validate_kvk(value: &str) -> Result<String, IdentityError> {
+    let trimmed = value.trim();
+    if trimmed.len() == 8 && trimmed.bytes().all(|byte| byte.is_ascii_digit()) {
+        Ok(trimmed.to_owned())
+    } else {
+        Err(IdentityError::InvalidKvk)
+    }
 }
 
-pub fn validate_btw_id(_value: &str) -> Result<String, IdentityError> {
-    Err(IdentityError::InvalidBtwId)
+pub fn validate_btw_id(value: &str) -> Result<String, IdentityError> {
+    let normalized = value.trim().to_ascii_uppercase();
+    let bytes = normalized.as_bytes();
+    if bytes.len() == 14
+        && &bytes[0..2] == b"NL"
+        && bytes[2..11].iter().all(u8::is_ascii_digit)
+        && bytes[11] == b'B'
+        && bytes[12..14].iter().all(u8::is_ascii_digit)
+    {
+        Ok(normalized)
+    } else {
+        Err(IdentityError::InvalidBtwId)
+    }
 }
 
-pub fn validate_iban(_value: &str) -> Result<String, IdentityError> {
-    Err(IdentityError::InvalidIban)
+pub fn validate_iban(value: &str) -> Result<String, IdentityError> {
+    let mut normalized = String::with_capacity(value.len());
+    for ch in value.chars() {
+        if ch.is_ascii_whitespace() {
+            continue;
+        }
+        if !ch.is_ascii_alphanumeric() {
+            return Err(IdentityError::InvalidIban);
+        }
+        normalized.push(ch.to_ascii_uppercase());
+    }
+
+    let bytes = normalized.as_bytes();
+    if !(15..=34).contains(&bytes.len())
+        || !bytes[0].is_ascii_uppercase()
+        || !bytes[1].is_ascii_uppercase()
+        || !bytes[2].is_ascii_digit()
+        || !bytes[3].is_ascii_digit()
+    {
+        return Err(IdentityError::InvalidIban);
+    }
+
+    let mut remainder: u32 = 0;
+    for &byte in bytes[4..].iter().chain(&bytes[0..4]) {
+        if byte.is_ascii_digit() {
+            remainder = (remainder * 10 + u32::from(byte - b'0')) % 97;
+        } else {
+            let value = u32::from(byte - b'A' + 10);
+            remainder = (remainder * 100 + value) % 97;
+        }
+    }
+
+    if remainder == 1 {
+        Ok(normalized)
+    } else {
+        Err(IdentityError::InvalidIban)
+    }
 }
 
-pub fn validate_iana_timezone(_value: &str) -> Result<String, IdentityError> {
-    Err(IdentityError::InvalidTimezone)
+pub fn validate_iana_timezone(value: &str) -> Result<String, IdentityError> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Err(IdentityError::InvalidTimezone);
+    }
+
+    let tz = TimeZone::get(trimmed).map_err(|_| IdentityError::InvalidTimezone)?;
+    tz.iana_name().map(str::to_owned).ok_or(IdentityError::InvalidTimezone)
 }
 
-pub fn validate_payment_term_days(_days: i32) -> Result<i32, IdentityError> {
-    Err(IdentityError::InvalidPaymentTermDays)
+pub fn validate_payment_term_days(days: i32) -> Result<i32, IdentityError> {
+    if (1..=90).contains(&days) {
+        Ok(days)
+    } else {
+        Err(IdentityError::InvalidPaymentTermDays)
+    }
 }
 
 pub fn ensure_can_deactivate_user(
-    _target_role: Role,
-    _target_already_deactivated: bool,
-    _active_tenant_admin_count: usize,
+    target_role: Role,
+    target_already_deactivated: bool,
+    active_tenant_admin_count: usize,
 ) -> Result<(), IdentityError> {
-    Err(IdentityError::CannotDeactivateLastTenantAdmin)
+    if target_already_deactivated {
+        return Ok(());
+    }
+
+    if target_role == Role::TenantAdmin && active_tenant_admin_count <= 1 {
+        return Err(IdentityError::CannotDeactivateLastTenantAdmin);
+    }
+
+    Ok(())
 }
 
 pub fn ensure_can_archive_company(
-    _target_already_archived: bool,
-    _active_company_count: usize,
+    target_already_archived: bool,
+    active_company_count: usize,
 ) -> Result<(), IdentityError> {
-    Err(IdentityError::CannotArchiveLastActiveCompany)
+    if target_already_archived {
+        return Ok(());
+    }
+
+    if active_company_count <= 1 {
+        return Err(IdentityError::CannotArchiveLastActiveCompany);
+    }
+
+    Ok(())
 }
