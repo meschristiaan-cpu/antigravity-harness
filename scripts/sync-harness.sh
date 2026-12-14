@@ -107,12 +107,16 @@ sync_file() {
 }
 
 # Strictly allow-listed harness-owned core paths ONLY.
-# NEVER touches scripts/harness.env, docs/, goals/GOAL-XXX/, .github/workflows/, README.md, or app source.
+# NEVER touches scripts/harness.env, docs/, goals/GOAL-XXX/, .agents/skills/project-lessons/,
+# .github/workflows/, README.md, or app source.
 sync_file "AGENTS.md"
 sync_file ".antigravity/rules.md"
 
 while IFS= read -r rel; do
   [[ -z "$rel" ]] && continue
+  case "$rel" in
+    .agents/skills/project-lessons/*) continue ;;
+  esac
   sync_file "$rel"
 done < <(
   cd "$UPSTREAM_DIR"

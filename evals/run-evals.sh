@@ -163,11 +163,26 @@ run_e4() {
     failures=$((failures + 1))
   fi
 
+  # E4-05: Optional project-owned lessons skill <= 80 lines when present
+  local lessons_file=".agents/skills/project-lessons/SKILL.md"
+  if [[ -f "$lessons_file" ]]; then
+    local lesson_lines
+    lesson_lines="$(wc -l < "$lessons_file" | tr -d '[:space:]')"
+    if (( lesson_lines <= 80 )); then
+      echo "  [PASS] E4-05 ${lessons_file} line budget (${lesson_lines}/80 lines)"
+    else
+      echo "  [FAIL] E4-05 ${lessons_file} exceeds 80-line cap (${lesson_lines} lines); prune stale lessons" >&2
+      failures=$((failures + 1))
+    fi
+  else
+    echo "  [PASS] E4-05 ${lessons_file} not yet created (0/80 lines)"
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 4 hygiene checks passed."
+  echo "E4 Summary: All 5 hygiene checks passed."
   return 0
 }
 
