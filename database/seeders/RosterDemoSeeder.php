@@ -45,23 +45,25 @@ class RosterDemoSeeder extends Seeder
         $monday = CarbonImmutable::now()->startOfWeek();
 
         $schedule = [
-            [$sites[0]->id, $cleaners[0]->id, $monday->setTime(6, 0), $monday->setTime(10, 0), ShiftStatus::Completed, 'Executive floors & glass lobby'],
-            [$sites[1]->id, $cleaners[1]->id, $monday->setTime(18, 0), $monday->setTime(22, 0), ShiftStatus::Completed, 'Sterile wing & reception'],
-            [$sites[0]->id, $cleaners[0]->id, $monday->addDay()->setTime(6, 0), $monday->addDay()->setTime(10, 0), ShiftStatus::InProgress, 'Morning office sanitize'],
-            [$sites[2]->id, $cleaners[2]->id, $monday->addDay()->setTime(14, 0), $monday->addDay()->setTime(18, 0), ShiftStatus::InProgress, 'Loading bay & breakrooms'],
-            [$sites[3]->id, $cleaners[3]->id, $monday->addDays(2)->setTime(7, 0), $monday->addDays(2)->setTime(11, 0), ShiftStatus::Scheduled, 'Atrium floor polish'],
-            [$sites[1]->id, $cleaners[1]->id, $monday->addDays(2)->setTime(18, 0), $monday->addDays(2)->setTime(22, 0), ShiftStatus::Scheduled, 'Clinic exam rooms'],
-            [$sites[0]->id, $cleaners[2]->id, $monday->addDays(3)->setTime(6, 0), $monday->addDays(3)->setTime(10, 0), ShiftStatus::Scheduled, 'Conference suites'],
-            [$sites[2]->id, $cleaners[3]->id, $monday->addDays(4)->setTime(15, 0), $monday->addDays(4)->setTime(19, 0), ShiftStatus::Scheduled, 'Weekly deep clean'],
+            [$sites[0]->id, $cleaners[0]->id, $monday->setTime(6, 0), $monday->setTime(10, 0), ShiftStatus::Completed, 0, 'Executive floors & glass lobby'],
+            [$sites[1]->id, $cleaners[1]->id, $monday->setTime(18, 0), $monday->setTime(22, 0), ShiftStatus::Completed, 0, 'Sterile wing & reception'],
+            [$sites[0]->id, $cleaners[0]->id, $monday->addDay()->setTime(6, 0), $monday->addDay()->setTime(10, 0), ShiftStatus::InProgress, 0, 'Morning office sanitize'],
+            [$sites[1]->id, $cleaners[0]->id, $monday->addDay()->setTime(10, 30), $monday->addDay()->setTime(14, 0), ShiftStatus::Scheduled, 30, 'Midday medical wing (30m cross-site travel)'],
+            [$sites[2]->id, $cleaners[2]->id, $monday->addDay()->setTime(14, 0), $monday->addDay()->setTime(18, 0), ShiftStatus::InProgress, 0, 'Loading bay & breakrooms'],
+            [$sites[3]->id, $cleaners[3]->id, $monday->addDays(2)->setTime(7, 0), $monday->addDays(2)->setTime(11, 0), ShiftStatus::Scheduled, 0, 'Atrium floor polish'],
+            [$sites[1]->id, $cleaners[1]->id, $monday->addDays(2)->setTime(18, 0), $monday->addDays(2)->setTime(22, 0), ShiftStatus::Scheduled, 0, 'Clinic exam rooms'],
+            [$sites[0]->id, $cleaners[2]->id, $monday->addDays(3)->setTime(6, 0), $monday->addDays(3)->setTime(10, 0), ShiftStatus::Scheduled, 0, 'Conference suites'],
+            [$sites[2]->id, $cleaners[3]->id, $monday->addDays(4)->setTime(15, 0), $monday->addDays(4)->setTime(19, 0), ShiftStatus::Scheduled, 0, 'Weekly deep clean'],
         ];
 
-        foreach ($schedule as [$siteId, $cleanerId, $startsAt, $endsAt, $status, $notes]) {
+        foreach ($schedule as [$siteId, $cleanerId, $startsAt, $endsAt, $status, $paidTravelMinutes, $notes]) {
             Shift::query()->create([
                 'site_id' => $siteId,
                 'cleaner_id' => $cleanerId,
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
                 'status' => $status,
+                'paid_travel_minutes' => $paidTravelMinutes,
                 'notes' => $notes,
             ]);
         }

@@ -17,6 +17,7 @@ class Shift extends Model
         'starts_at',
         'ends_at',
         'status',
+        'paid_travel_minutes',
         'notes',
     ];
 
@@ -26,6 +27,7 @@ class Shift extends Model
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'status' => ShiftStatus::class,
+            'paid_travel_minutes' => 'integer',
         ];
     }
 
