@@ -5,8 +5,8 @@
 ## 1. High-Level System Topology
 ```mermaid
 flowchart TD
-    UI["Filament 5 Admin UI (T3b: app/Filament/)"] --> Contract["RosterSchedulingContract (T1: app/Contracts/)"]
-    Contract --> Service["RosterSchedulingService (T2: app/Services/Roster/)"]
+    UI["Filament 5 Admin UI (T3b: app/Filament/)"] --> Contract["RosterSchedulingContract & TravelTimeContract (T1: app/Contracts/)"]
+    Contract --> Service["RosterSchedulingService & TravelTimeCalculator (T2: app/Services/Roster/)"]
     Service --> Models["Eloquent Models (T3: Cleaner, Site, Shift)"]
     Models --> DB[("SQLite (database.sqlite / :memory:)")]
 ```
@@ -17,15 +17,17 @@ sequenceDiagram
     participant U as Admin Browser
     participant F as Filament CreateShift / ShiftsTable
     participant S as RosterSchedulingService
+    participant T as TravelTimeCalculator
     participant DB as SQLite
     U->>F: Submit shift / transition action
     F->>S: scheduleShift() / transitionStatus()
-    S->>DB: Query cleaner, site, non-cancelled overlaps
-    alt Conflict or invalid state
+    S->>DB: Query cleaner, site, same-day non-cancelled shifts
+    S->>T: requiredTravelMinutes(fromSiteId, toSiteId)
+    alt Conflict, < 30m travel gap, or terminal state
         S-->>F: Throw DomainException
         F-->>U: Danger Notification + halt()
     else Valid
-        S->>DB: Persist Shift
+        S->>DB: Persist Shift + paid_travel_minutes
         S-->>F: Return Shift model
         F-->>U: Success Notification / Redirect
     end
@@ -33,4 +35,4 @@ sequenceDiagram
 
 ## 3. Data & Persistence Overview
 - **Primary Store:** SQLite (`database/database.sqlite` locally; `:memory:` with `RefreshDatabase` in Pest).
-- **Schema & Indexes:** `cleaners` (unique `email`), `sites`, and `shifts` (FKs to `sites`/`cleaners` with cascade delete, composite indexes on `['cleaner_id', 'starts_at', 'ends_at']` and `['starts_at', 'status']`).
+- **Schema & Indexes:** `cleaners` (unique `email`), `sites`, and `shifts` (`paid_travel_minutes`, FKs to `sites`/`cleaners` with cascade delete, composite indexes on `['cleaner_id', 'starts_at', 'ends_at']` and `['starts_at', 'status']`).

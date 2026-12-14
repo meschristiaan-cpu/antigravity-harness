@@ -12,9 +12,9 @@
 ```mermaid
 flowchart LR
     A["Admin submits Shift in Filament"] --> B["RosterSchedulingService::scheduleShift"]
-    B -->|Valid window + active cleaner + no overlap| C["Persist Scheduled Shift (SQLite)"]
+    B -->|Valid window + active cleaner + no overlap + travel gap >= 30m| C["Persist Shift + paid_travel_minutes (SQLite)"]
     B -->|DomainException| D["Danger Notification + halt()"]
-    C --> E["Update Dashboard KPIs & Weekly Roster"]
+    C --> E["Update Weekly Paid Hours KPI & Roster"]
 ```
 
 ## 3. Core Domain State Machine
@@ -28,4 +28,4 @@ stateDiagram-v2
     Completed --> [*]
     Cancelled --> [*]
 ```
-- **Terminal-State Rules:** `Completed` and `Cancelled` shifts cannot transition to any other status (`InvalidShiftTransitionException`; see `docs/INVARIANTS.md`). `Cancelled` shifts release the cleaner's time slot for rebooking.
+- **Terminal-State Rules:** `Completed` and `Cancelled` shifts are immutable (`transitionStatus()` and `rescheduleShift()` both throw `InvalidShiftTransitionException`, and same-day scheduling never alters completed work; see `docs/INVARIANTS.md`). `Cancelled` shifts release the cleaner's time slot for rebooking.

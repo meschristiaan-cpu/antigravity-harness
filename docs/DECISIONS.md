@@ -11,3 +11,8 @@
 - **Context:** Commercial cleaning scheduling requires overlap checks, active-cleaner enforcement, and shift state transitions across both Filament UI and unit tests.
 - **Decision:** Isolate all scheduling and transition rules in `App\Services\Roster\RosterSchedulingService` implementing `App\Contracts\RosterSchedulingContract`, with Filament Resources/Actions delegating to the service.
 - **Consequences:** Domain rules are unit-tested in isolation without booting Filament, and UI forms surface typed domain exceptions via notifications.
+
+## ADR-002: Immutable Completed Shifts & Paid Travel Time Calculation
+- **Context:** Same-day multi-site rosters require travel buffers and paid travel accounting without retroactively altering completed shifts.
+- **Decision:** Compute required travel (`30m` between distinct sites, `0m` same-site) in `TravelTimeCalculator` (`TravelTimeContract`), persist `paid_travel_minutes` on new/rescheduled shifts only, and reject edits to `Completed`/`Cancelled` shifts.
+- **Consequences:** Historical completed work stays immutable while impossible same-day rosters are blocked at scheduling time.

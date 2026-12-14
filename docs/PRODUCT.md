@@ -8,8 +8,8 @@
 
 ## In-Scope Capabilities
 - Filament 5 `/admin` panel (`AdminPanelProvider`) and SQLite persistence baseline.
-- Plain PHP service layer (`RosterSchedulingService`) enforcing shift overlap, valid time windows, active cleaner checks, and shift lifecycle transitions outside Filament classes.
-- Commercial Cleaning Roster (`CleanerResource`, `SiteResource`, `ShiftResource`, `RosterStatsOverview`, `WeeklyRosterWidget`).
+- Plain PHP service layer (`RosterSchedulingService`, `TravelTimeCalculator`) enforcing shift overlap, same-day cross-site paid travel time (`30m` default), impossible-roster blocking, and immutable completed/cancelled shifts outside Filament classes.
+- Commercial Cleaning Roster (`CleanerResource`, `SiteResource`, `ShiftResource`, `RosterStatsOverview` with paid travel hours, `WeeklyRosterWidget`).
 
 ## Explicit Non-Goals
 - Embedding domain/business rules inside Filament Resources, Pages, Actions, or Widgets.
