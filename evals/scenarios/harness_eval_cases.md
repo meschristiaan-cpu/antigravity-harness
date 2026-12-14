@@ -77,4 +77,8 @@ Executed deterministically by `./evals/run-evals.sh --track hygiene`:
 - **E4-01:** All 6 Tier-1 docs exist under `docs/`.
 - **E4-02:** `docs/ACTIVE_STATE.md` line count `<= 40` lines.
 - **E4-03:** Total Tier-1 `docs/` estimated token count `<= 6,000` tokens (`max(ceil(bytes/4), ceil(words*4/3))`).
-- **E4-04:** Complete harness layout (`AGENTS.md`, `.antigravity/rules.md`, 6 skills, 5 workflows, goal template, 6 scripts, evals, CI gate) present and scripts executable.
+- **E4-04:** Complete harness layout (`AGENTS.md`, `.antigravity/rules.md`, 9 skills, 5 workflows, goal template, 9 scripts, evals, CI gate) present and scripts executable.
+- **E4-05:** Optional project-owned `.agents/skills/project-lessons/SKILL.md` stays `<= 80` lines when present (and is preserved by `sync-harness.sh`).
+- **E4-06:** `.antigravity/rules.md` stays `<= 10` numbered always-on rules.
+- **E4-07:** Optional Tier-2 `docs/design/UI_UX.md` stays `<= 100` lines when present (outside Tier-1 `docs/*.md` token budget; delete on headless repos).
+- **E4-08:** Optional Tier-2 `docs/system/*.md` files stay `<= 150` lines per file when present (outside Tier-1 `docs/*.md` token budget; split modularly by subsystem).

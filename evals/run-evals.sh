@@ -163,11 +163,75 @@ run_e4() {
     failures=$((failures + 1))
   fi
 
+  # E4-05: Optional project-owned lessons skill <= 80 lines when present
+  local lessons_file=".agents/skills/project-lessons/SKILL.md"
+  if [[ -f "$lessons_file" ]]; then
+    local lesson_lines
+    lesson_lines="$(wc -l < "$lessons_file" | tr -d '[:space:]')"
+    if (( lesson_lines <= 80 )); then
+      echo "  [PASS] E4-05 ${lessons_file} line budget (${lesson_lines}/80 lines)"
+    else
+      echo "  [FAIL] E4-05 ${lessons_file} exceeds 80-line cap (${lesson_lines} lines); prune stale lessons" >&2
+      failures=$((failures + 1))
+    fi
+  else
+    echo "  [PASS] E4-05 ${lessons_file} not yet created (0/80 lines)"
+  fi
+
+  # E4-06: Always-on workspace rules <= 10 numbered rules
+  if [[ -f ".antigravity/rules.md" ]]; then
+    local rule_count
+    rule_count="$(grep -cE '^[0-9]+\.' .antigravity/rules.md || true)"
+    if (( rule_count <= 10 )); then
+      echo "  [PASS] E4-06 .antigravity/rules.md rule cap (${rule_count}/10 rules)"
+    else
+      echo "  [FAIL] E4-06 .antigravity/rules.md exceeds 10-rule cap (${rule_count} rules); prune or merge" >&2
+      failures=$((failures + 1))
+    fi
+  fi
+
+  # E4-07: Optional Tier-2 UI/UX design doc <= 100 lines when present
+  local uiux_file="docs/design/UI_UX.md"
+  if [[ -f "$uiux_file" ]]; then
+    local uiux_lines
+    uiux_lines="$(wc -l < "$uiux_file" | tr -d '[:space:]')"
+    if (( uiux_lines <= 100 )); then
+      echo "  [PASS] E4-07 ${uiux_file} line budget (${uiux_lines}/100 lines)"
+    else
+      echo "  [FAIL] E4-07 ${uiux_file} exceeds 100-line cap (${uiux_lines} lines); keep concise and link code tokens" >&2
+      failures=$((failures + 1))
+    fi
+  else
+    echo "  [PASS] E4-07 ${uiux_file} not present (headless / 0/100 lines)"
+  fi
+
+  # E4-08: Optional Tier-2 system docs (docs/system/*.md) <= 150 lines per file
+  local sys_found=0
+  local sys_over=()
+  local sys_doc
+  for sys_doc in docs/system/*.md; do
+    [[ -f "$sys_doc" ]] || continue
+    sys_found=$((sys_found + 1))
+    local sys_lines
+    sys_lines="$(wc -l < "$sys_doc" | tr -d '[:space:]')"
+    if (( sys_lines > 150 )); then
+      sys_over+=("${sys_doc}(${sys_lines}/150)")
+    fi
+  done
+  if (( sys_found == 0 )); then
+    echo "  [PASS] E4-08 docs/system/*.md not present (optional / 0 files)"
+  elif (( ${#sys_over[@]} == 0 )); then
+    echo "  [PASS] E4-08 docs/system/*.md per-file line budget (${sys_found} file(s), all <= 150 lines)"
+  else
+    echo "  [FAIL] E4-08 docs/system/*.md exceeds 150-line per-file cap: ${sys_over[*]}; split modularly" >&2
+    failures=$((failures + 1))
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 4 hygiene checks passed."
+  echo "E4 Summary: All 8 hygiene checks passed."
   return 0
 }
 

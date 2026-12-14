@@ -13,10 +13,16 @@ Execute all three stages in order. Never write application or test code during `
 3. **Multi-Epic Slicing:** If the request spans multiple independent user outcomes, slice it into sequential `GOAL-XXX` units and propose tackling the smallest vertical slice first.
 4. **Acceptance Criteria (`AC-1..N`):** Convert fuzzy intent into concrete, observable, testable acceptance criteria (`AC-1`, `AC-2`, ...), including failure/edge cases.
 5. **Risk Classification:** Mark `[STANDARD]` or `[HIGH_RISK_ZERO_TRUST]` (auth, payments, permissions, cryptography, PII, state transitions).
-6. **Clarifying Questions (0-Question Fast Path):** Default to **0 questions** whenever the user's goal prompt already specifies clear outcomes, scope, or acceptance criteria—proceed straight to `T0b` and `T0c`. Ask **at most 3** high-leverage questions *only* on genuine blocking ambiguity that cannot be resolved by inspecting the codebase.
+6. **Mandatory Ambiguity Gate (Do Not Silently Guess):** Before moving to `T0c`, check these 5 dimensions against the user's prompt and existing codebase/docs:
+   - **Scope & Non-Goals:** What is explicitly included vs. deferred?
+   - **Auth / Roles / Risk:** Who can perform each action, and are there `[HIGH_RISK_ZERO_TRUST]` boundaries?
+   - **Data & State Rules:** Persistence model, validation rules, and state transitions / terminal states?
+   - **Interface / UX Flow:** Exact API/CLI/UI entrypoints and user-visible outcomes?
+   - **Error & Edge Cases:** Expected behavior on invalid input, unauthorized access, or conflicts?
+   - **Gate Rule:** If **any** dimension above is unstated in the prompt *and* not already settled by the codebase, **pause before `T0c`** and ask **1–3 concise, high-leverage clarifying questions** (each with a recommended default option; use `ask_question` when available). Do **not** skip questions by silently inventing requirements. You may proceed with 0 questions **only** when all 5 dimensions are explicitly covered by the prompt or existing code.
 
 ## Stage `T0b`: `[ROLE: EXPLORER]` (Strictly Read-Only)
-1. Inspect existing repository manifests, modules, test suites, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` without editing files.
+1. Inspect existing repository manifests, modules, test suites, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` (plus `docs/design/UI_UX.md` if present and the goal includes `T3b` UI work) without editing files.
 2. Map affected files, contract boundaries, and candidate `Write` scopes per track (`T1`, `T2`, `T3`, `T3b`, `T4`).
 3. **Select Execution Mode:**
    - `[MODE: SINGLE_AGENT]` only if 1–2 files with zero schema/invariant/contract changes.
@@ -30,4 +36,4 @@ Execute all three stages in order. Never write application or test code during `
    - `goals/GOAL-XXX/decisions.md`
 2. Populate `AC-1..N`, explicit `T1` contract test path(s) matching `*contract*`, disjoint track `Write` scopes, scoped test commands, full test pyramid plan (`HARNESS_INTEGRATION_CMD`, `HARNESS_E2E_CMD`), and concrete `[MANUAL]` Browser Subagent QA items in `progress.md`.
 3. Update `docs/ACTIVE_STATE.md` (keeping it `<= 40` lines).
-4. **30-Second Sign-Off Pause:** Present a concise summary (Goal ID, mode, risk tier, `AC-1..N`, locked contract targets, `[MANUAL]` checks) and **stop** until the user approves or runs `/goal GOAL-XXX`.
+4. **30-Second Sign-Off Pause:** Present a concise summary (Goal ID, mode, risk tier, `AC-1..N`, locked contract targets, `[MANUAL]` checks, and an explicit **`Assumptions Made`** list covering any defaults inferred without asking) and **stop** until the user approves or runs `/goal GOAL-XXX`.

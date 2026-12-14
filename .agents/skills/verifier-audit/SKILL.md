@@ -20,12 +20,20 @@ description: T5 [ROLE: VERIFIER] fresh clean-context, strictly read-only audit o
    - Verify each commit in `origin/main..HEAD` is logically atomic (one coherent concern per commit, clean Conventional Commit subject, no unrelated formatting or mixed-layer bundles).
    - Verify all invariants in `docs/INVARIANTS.md` hold.
    - If `[HIGH_RISK_ZERO_TRUST]`, confirm `T4` `[ROLE: REDTEAM]` probes ran and passed.
+   - If `docs/system/*.md` exists and the diff changed a core functional flow, state machine, or technical topology, note which `docs/system/<file>.md` `T6` must refresh (read-only flag only—never edit at `T5`).
 3. **Browser Subagent Live QA (`[MANUAL]` Items):**
    - For every `[MANUAL]` item in `goals/GOAL-XXX/progress.md`, invoke Antigravity's Browser Subagent against the running app/preview to exercise the real UI flow.
-   - Verify visual layout, DOM state, console/network errors, and edge states; attach screenshots to the Walkthrough artifact.
+   - Verify visual layout, DOM state, console/network errors, and edge states—checking compliance against `docs/design/UI_UX.md` if present (theme tokens, required loading/empty/error states, accessibility/viewport bar)—and attach screenshots to the Walkthrough artifact.
    - If the goal is strictly headless/CLI with no UI, verify that `progress.md` explicitly marks `[MANUAL]` browser items as `N/A (headless)` with CLI verification evidence.
 
 ## Output Format
-Emit a crisp verdict:
-- **`VERDICT: PASS`** — Cite verified `AC-1..N`, gate commands run, and Browser Subagent screenshot paths.
+Emit a mandatory **Evidence Matrix** before the verdict (do **not** issue `VERDICT: PASS` if any `AC-1..N` or `[MANUAL]` row lacks concrete evidence):
+
+| Item | Verification Evidence (`file:line`, test output, or screenshot path) | Status |
+| :--- | :--- | :--- |
+| `AC-1` | `<concrete diff/test citation>` | `PASS` / `FAIL` |
+| `[MANUAL]-1` | `<Browser Subagent screenshot path or N/A (headless) CLI proof>` | `PASS` / `FAIL` |
+
+Then emit a crisp verdict:
+- **`VERDICT: PASS`** — All mechanical gates exited `0` and every matrix row is `PASS` (optionally include a `Tier-2 Doc Drift (for T6):` list if any `docs/system/*.md` needs refreshing at `T6`).
 - **`VERDICT: BLOCKING`** — List numbered blocking findings with file paths, line numbers, violated AC/invariant, and reproduction steps.

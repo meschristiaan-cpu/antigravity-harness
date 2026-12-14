@@ -1,6 +1,6 @@
 # Goal Specification: `GOAL-XXX` — `<Short Title>`
 
-> **Protected after `T1` lock** — Do not edit after `./scripts/lock-t1.sh GOAL-XXX` pins `harness-t1` (`exit 2`).
+> **Protected after `T1` lock** — Do not edit after `./scripts/lock-t1.sh GOAL-XXX --verify-red "<contract_test_cmd>"` pins `harness-t1/GOAL-XXX` (`exit 2`).
 
 ## 1. Metadata
 - **Goal ID:** `GOAL-XXX`
@@ -12,6 +12,8 @@
 - **Problem:** _(Clear 2–3 sentence problem statement.)_
 - **Non-Goals:**
   - _(Explicitly excluded scope to prevent creep.)_
+- **Assumptions Made:**
+  - _(Explicitly list any defaults inferred without asking during `T0a`, or write `None — all 5 Ambiguity Gate dimensions explicitly confirmed`.)_
 
 ## 3. Acceptance Criteria (`AC-1..N`)
 - **AC-1:** _(Testable, observable behavior.)_

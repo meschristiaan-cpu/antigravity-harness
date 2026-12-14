@@ -12,7 +12,7 @@ description: Execute gated [MODE: ORCHESTRATED_PARALLEL] worktree fan-out and fa
      - `git worktree add -b goal/GOAL-XXX-t2 ../wt-GOAL-XXX-t2 goal/GOAL-XXX`
      - `git worktree add -b goal/GOAL-XXX-t3 ../wt-GOAL-XXX-t3 goal/GOAL-XXX`
      - `git worktree add -b goal/GOAL-XXX-t3b ../wt-GOAL-XXX-t3b goal/GOAL-XXX`
-   - Dispatch each parallel worker strictly constrained to its `Write` scope and required to iterate via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`.
+   - Dispatch each parallel worker using `HARNESS_MODEL_WORKER` from `scripts/harness.env` (default `inherit`), strictly constrained to its `Write` scope and required to iterate via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`.
    - Escalate any `exit 3` circuit breaker to `.agents/skills/debugger-escalation/SKILL.md`.
 3. **Fan-In Merge & Cleanup:**
    - Verify each worktree passes `./scripts/check-protected-paths.sh`, `./scripts/check-atomic-commits.sh goal/GOAL-XXX`, and its scoped tests (one clean atomic commit per track).

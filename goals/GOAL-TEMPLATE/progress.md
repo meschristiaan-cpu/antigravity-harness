@@ -15,7 +15,7 @@
 - [ ] `T3b` UI/client implementation green via `./scripts/tdd-loop.sh` & committed atomically *(N/A if headless)*
 - [ ] `T4` Full test pyramid (`HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`) green & committed atomically *(+ `[ROLE: REDTEAM]` if `[HIGH_RISK_ZERO_TRUST]`)*
 - [ ] `T5` `[ROLE: VERIFIER]` fresh read-only diff + atomic commit audit (`./scripts/check-atomic-commits.sh`) + Browser Subagent QA passed
-- [ ] `T6` `[ROLE: CURATOR]` Tier-1 docs updated, ADRs promoted, `goals/GOAL-XXX/` removed & committed atomically
+- [ ] `T6` `[ROLE: LEARNER]` automatic `retrospective-learn` pass + `[ROLE: CURATOR]` Tier-1 docs updated, ADRs promoted, `goals/GOAL-XXX/` removed & committed atomically
 
 ## `[MANUAL]` Browser Subagent & Live QA Checklist (`T5`)
 - [ ] `[MANUAL]` _(Describe interactive user flow, expected visual/DOM state, and target URL/route; attach screenshot to Walkthrough artifact.)_

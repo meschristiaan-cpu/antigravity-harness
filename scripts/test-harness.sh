@@ -558,7 +558,8 @@ set +e
     && grep -q "T1 Lock Tag:         harness-t1/GOAL-001" <<< "$OUT" \
     && grep -q "Commits Since Lock:  1" <<< "$OUT" \
     && grep -q "TDD Loop Attempts:   1/3" <<< "$OUT" \
-    && grep -q "Protected Paths:     OK" <<< "$OUT"
+    && grep -q "Protected Paths:     OK" <<< "$OUT" \
+    && grep -q "Default Model:       inherit" <<< "$OUT"
 )
 RC=$?
 set -e
@@ -593,39 +594,42 @@ EOF
   echo "# UPSTREAM PRODUCT SHOULD NOT OVERWRITE" > docs/PRODUCT.md
   git add -A && git commit -q -m "chore(upstream): release harness v2"
 
-  # Prepare downstream adopting repo with project-owned config & docs
+  # Prepare downstream adopting repo with project-owned config, docs & project-lessons
   cd "$R17_DOWN"
+  mkdir -p .agents/skills/project-lessons
   echo "# Old AGENTS v1" > AGENTS.md
   echo 'HARNESS_BUILD_CMD="custom-project-build"' > scripts/harness.env
   echo "# My Real App Product" > docs/PRODUCT.md
+  echo "# Project-specific SQLite lock lesson" > .agents/skills/project-lessons/SKILL.md
   git add -A && git commit -q -m "chore(project): configure real project"
 
   # 1) --dry-run must NOT modify AGENTS.md
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main --dry-run >/dev/null 2>&1; rc_dry=$?
   grep -q "Old AGENTS v1" AGENTS.md; rc_dry_unchanged=$?
 
-  # 2) Real sync updates AGENTS.md & .agents/ while preserving scripts/harness.env & docs/PRODUCT.md
+  # 2) Real sync updates AGENTS.md & .agents/ while preserving harness.env, docs/, and project-lessons/
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_sync=$?
   grep -q "Upstream AGENTS v2" AGENTS.md; rc_agents_updated=$?
   test -f .agents/skills/demo/SKILL.md; rc_skill_synced=$?
   grep -q 'custom-project-build' scripts/harness.env; rc_env_preserved=$?
   grep -q "My Real App Product" docs/PRODUCT.md; rc_docs_preserved=$?
+  grep -q "Project-specific SQLite lock lesson" .agents/skills/project-lessons/SKILL.md; rc_lessons_preserved=$?
 
   # 3) Locked branch MUST block sync-harness.sh with exit 2
   git add -A && git commit -q -m "chore(harness): sync core v2"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_locked_blocked=$?
 
-  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_skill_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_locked_blocked == 2 )); then
+  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_skill_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_locked_blocked == 2 )); then
     exit 0
   fi
-  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated sk=$rc_skill_synced env=$rc_env_preserved docs=$rc_docs_preserved locked=$rc_locked_blocked" >&2
+  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated sk=$rc_skill_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved locked=$rc_locked_blocked" >&2
   exit 1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-17 sync-harness.sh updates core paths, preserves harness.env/docs/, and blocks when locked (exit 2)"
+  pass "E1-17 sync-harness.sh updates core paths, preserves harness.env/docs/project-lessons, and blocks when locked (exit 2)"
 else
   fail "E1-17 sync-harness.sh fault-injection test failed"
 fi

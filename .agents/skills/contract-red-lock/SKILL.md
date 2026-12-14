@@ -9,9 +9,9 @@ description: T1 [ROLE: ARCHITECT] skill. Defines public interfaces and failing (
 Freeze the public boundary and acceptance contract **before** any implementation track (`T2`–`T4`) begins, ensuring workers cannot weaken tests or specs to make code appear green.
 
 ## Procedure
-1. **Verify Preconditions:**
+1. **Verify Preconditions & Load Context:**
    - Confirm active branch is `goal/GOAL-XXX` (create from `main` if not yet created).
-   - Read `goals/GOAL-XXX/spec.md`, `docs/CONTRACTS.md`, and `docs/INVARIANTS.md`.
+   - Read `goals/GOAL-XXX/spec.md`, `docs/CONTRACTS.md`, and `docs/INVARIANTS.md` (plus relevant `docs/system/*.md` flowcharts/state machines if present, for deep architectural context before freezing contracts).
    - Confirm `harness-t1/GOAL-XXX` is not already pinned (re-locking requires the Audited Contract Amendment Protocol with human sign-off and `--force`).
 2. **Define Public Interfaces & Stubs:**
    - Author only the public types, function signatures, API schemas, CLI flags, or module stubs required for contract tests to compile/run and fail meaningfully.
