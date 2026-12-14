@@ -19,7 +19,7 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
 | **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`, ~5–10%) | Strictly $\ge 3$ disjoint `Write` tracks behind a **locked** `harness-t1` contract. | Create worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` $\rightarrow$ parallel atomic track commits $\rightarrow$ fan-in merge on `goal/GOAL-XXX` $\rightarrow$ `T4` $\rightarrow$ `T5` $\rightarrow$ `T6` (`retrospective-learn` + `Curator`). |
 
 ## Dispatch Sequence (`T0`–`T6`)
-1. **`T0` (`/draft-goal`):** Dispatch `.agents/skills/goal-authoring/SKILL.md` (`T0a` $\rightarrow$ `T0b` $\rightarrow$ `T0c`). Pause at `T0c` for 30-second human sign-off.
+1. **`T0` (`/draft-goal`):** Dispatch `.agents/skills/goal-authoring/SKILL.md` (`T0a` $\rightarrow$ `T0b` $\rightarrow$ Grill-Me design interview via `ask_question` $\rightarrow$ `T0c`). Pause at `T0c` for 30-second human sign-off.
 2. **`T1` Contract Lock:** Ensure branch `goal/GOAL-XXX` is checked out. Dispatch `.agents/skills/contract-red-lock/SKILL.md` (`[ROLE: ARCHITECT]`). Verify `git rev-parse --verify harness-t1/GOAL-XXX` succeeds before dispatching any implementation track. For exploratory UI/architecture spikes, work on a throwaway spike branch *before* running `/draft-goal`.
 3. **`T2`–`T3b` Implementation:**
    - Enforce each worker's `Write` scope from `goals/GOAL-XXX/spec.md` and `.agents/skills/atomic-commits/SKILL.md` (one clean Conventional Commit per completed track; no `WIP`/`fixup!` commits).

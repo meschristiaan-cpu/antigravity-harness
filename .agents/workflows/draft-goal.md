@@ -1,12 +1,13 @@
 ---
-description: Decompose a raw idea into a signed-off goal specification (T0a Decomposer -> T0b Explorer -> T0c Planner).
+description: Decompose a raw idea into a signed-off goal specification (T0a Decomposer -> T0b Explorer -> Grill-Me Interview Gate -> T0c Planner).
 ---
 
 # `/draft-goal` — Requirements Decomposition (`T0a`–`T0c`)
 
-1. Enter via **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`) and read `docs/ACTIVE_STATE.md`, `docs/PRODUCT.md`, and `docs/INVARIANTS.md`.
+1. Enter via **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`) and read `docs/ACTIVE_STATE.md`, `docs/PRODUCT.md`, and `docs/INVARIANTS.md` (plus `docs/BACKLOG.md` if present).
 2. Execute `.agents/skills/goal-authoring/SKILL.md` sequentially:
-   - **`T0a` `[ROLE: DECOMPOSER]`:** Non-Goal check, multi-epic slicing, `AC-1..N`, risk classification (`[STANDARD]` vs `[HIGH_RISK_ZERO_TRUST]`), and the **mandatory 5-point Ambiguity Gate**—if any dimension (scope, auth/risk, data/state, interface/UX, error/edge cases) is unstated in the prompt and codebase, **pause and ask 1–3 clarifying questions with recommended defaults** before proceeding to `T0c`.
-   - **`T0b` `[ROLE: EXPLORER]`:** Strictly read-only codebase inspection, track `Write` scope mapping, and execution mode selection (`TEAMWORK` default, `SINGLE_AGENT`, or `ORCHESTRATED_PARALLEL`).
-   - **`T0c` `[ROLE: PLANNER]`:** Instantiate `goals/GOAL-XXX/{spec.md, progress.md, decisions.md}` from `goals/GOAL-TEMPLATE/`.
-3. Present the 30-second human sign-off summary (Goal ID, mode, risk tier, `AC-1..N`, `T1` `*contract*` test paths, `[MANUAL]` QA items, and explicit **`Assumptions Made`**) and **pause** before writing any code. Wait for the user to approve or run `/goal GOAL-XXX`.
+   - **`T0a` `[ROLE: DECOMPOSER]`:** Non-Goal check, multi-epic slicing, candidate `AC-1..N`, risk classification (`[STANDARD]` vs `[HIGH_RISK_ZERO_TRUST]`), and identification of open design branches across the 5 dimensions (scope, auth/risk, data/state, interface/UX, error/edge cases).
+   - **`T0b` `[ROLE: EXPLORER]`:** Strictly read-only codebase inspection (answering any codebase-settled questions from facts), track `Write` scope mapping, and execution mode selection (`TEAMWORK` default, `SINGLE_AGENT`, or `ORCHESTRATED_PARALLEL`).
+   - **Grill-Me Gate (Before `T0c` Handoff):** Walk down each remaining unresolved design branch **one question at a time** via `ask_question` with a `(Recommended)` answer until shared understanding is reached (0 questions only if all 5 dimensions are explicitly settled by the prompt or codebase).
+   - **`T0c` `[ROLE: PLANNER]`:** Instantiate `goals/GOAL-XXX/{spec.md, progress.md, decisions.md}` from `goals/GOAL-TEMPLATE/`, capturing finalized `AC-1..N` and all resolved Grill-Me decisions.
+3. Present the 30-second human sign-off summary (Goal ID, mode, risk tier, `AC-1..N`, `T1` `*contract*` test paths, `[MANUAL]` QA items, resolved Grill-Me decisions, and explicit **`Assumptions Made`**) and **pause** before writing any code. Wait for the user to approve or run `/goal GOAL-XXX`.

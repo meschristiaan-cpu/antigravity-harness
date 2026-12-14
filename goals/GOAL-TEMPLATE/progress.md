@@ -6,9 +6,9 @@
 - **T1 Lock Commit (`harness-t1`):** _(Pending `lock-t1.sh`)_
 
 ## Stage Checklist
-- [ ] `T0a` `[ROLE: DECOMPOSER]` — Non-goals checked, sliced, `AC-1..N` defined
-- [ ] `T0b` `[ROLE: EXPLORER]` — Codebase read-only discovery & mode selected
-- [ ] `T0c` `[ROLE: PLANNER]` — Goal artifacts authored & user sign-off received
+- [ ] `T0a` `[ROLE: DECOMPOSER]` — Non-goals checked, sliced, candidate `AC-1..N` & open branches defined
+- [ ] `T0b` `[ROLE: EXPLORER]` — Codebase read-only discovery, mode selected & Grill-Me design interview resolved (`ask_question`)
+- [ ] `T0c` `[ROLE: PLANNER]` — Goal artifacts + Grill-Me decisions authored & user sign-off received
 - [ ] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
 - [ ] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3` API/persistence implementation green via `./scripts/tdd-loop.sh` & committed atomically

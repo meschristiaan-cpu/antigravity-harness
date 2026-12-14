@@ -35,7 +35,7 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
    ```
 
 3. **Run the two-command developer workflow in Antigravity:**
-   - `/draft-goal "<your feature or change>"` — decomposes requirements (`T0a`–`T0c`), runs a **5-point Ambiguity Gate** (asking 1–3 clarifying questions with recommended defaults whenever key requirements are unstated), authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}`, and pauses **once** for a 30-second sign-off.
+   - `/draft-goal "<your feature or change>"` — decomposes requirements (`T0a`–`T0b`), runs an iterative **`/grill-me` design interview** (resolving every open decision branch one question at a time via `ask_question` with `(Recommended)` answers, after codebase discovery settles existing facts), authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}` at `T0c`, and pauses **once** for a 30-second sign-off.
    - `/goal GOAL-001` — executes **`T1` → `T6` completely hands-off** in one uninterrupted run (`T1` contract lock, `T2`–`T3b` implementation, `T4` full pyramid + `REDTEAM`, fresh `T5` read-only Verifier + Browser Subagent QA, and `T6` automatic `retrospective-learn` + Curator closeout), halting only on a `T1` contract amendment, unresolved Debugger failure, or exhausted `T5` remediation cap.
 
 ---
@@ -58,7 +58,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | :--- | :--- | :--- |
 | *Setup* | [`project-configuration`](.agents/skills/project-configuration/SKILL.md) (`CONFIGURATOR`) | Branches onto `chore/configure-harness` (keeps `main` clean), detects stack, configures `scripts/harness.env`, hydrates Tier-1 `docs/`, aligns CI, and verifies all gates |
 | *Commit Hygiene* | [`atomic-commits`](.agents/skills/atomic-commits/SKILL.md) (`T1`–`T6`) | Enforces one cohesive, buildable Conventional Commit per stage (`<= 100` chars, zero `WIP`/`fixup!`, no mixed harness/app commits) |
-| `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `PLANNER`) | Non-Goal check, vertical slicing, `AC-1..N`, read-only codebase mapping, mode selection, goal scaffolding, 30s sign-off pause |
+| `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `Grill-Me` → `PLANNER`) | Non-Goal check, vertical slicing, read-only codebase mapping, one-at-a-time `/grill-me` design interview via `ask_question` with `(Recommended)` answers, goal scaffolding, and 30s sign-off pause |
 | `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + behavioral failing (Red) `*contract*` tests (no hollow type/constructor-only shells) and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1/GOAL-XXX` |
 | `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`, landing an atomic commit per track |
 | *Escalation* | [`debugger-escalation`](.agents/skills/debugger-escalation/SKILL.md) (`DEBUGGER`) | Triggered on `tdd-loop.sh` circuit breaker (`exit 3`); applies minimal in-scope fix, runs `--reset`, logs root cause |
