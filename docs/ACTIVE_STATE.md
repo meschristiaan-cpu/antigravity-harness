@@ -2,9 +2,9 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Ready (clean after `GOAL-001` closeout; ready to merge `goal/GOAL-001` into `examples/rust/kantoorschoon` or start `GOAL-002`)
+- **Harness Status:** Ready (clean after `GOAL-001` merge into `examples/rust/kantoorschoon`; ready for `GOAL-002`)
 - **Active Goal:** None
-- **Active Branch:** `goal/GOAL-001`
+- **Active Branch:** `examples/rust/kantoorschoon`
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured — Rust + Frontend + Playwright E2E)
