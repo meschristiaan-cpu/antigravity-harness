@@ -84,7 +84,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | **`E1`** | 17 offline mechanical fault-injection checks (including `--verify-red`, `goal-status`, `sync-harness`, concurrent locks, atomic commits, and hooks) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
-| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, Tier-1 `docs/*.md <= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines) & harness integrity | `./evals/run-evals.sh --track e4` |
+| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, Tier-1 `docs/*.md <= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines & `docs/system/*.md <= 150` lines/file) & harness integrity | `./evals/run-evals.sh --track e4` |
 | **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
 
 [`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` on all PRs and `goal/**` branches, and runs fail-closed `./scripts/pre-merge-check.sh` on every cloned/adopting repository.
@@ -101,7 +101,8 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 │   ├── skills/                      # Specialist role skills (orchestrator, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
 │   └── workflows/                   # Slash workflows (/goal, /draft-goal, /swarm, /verify, /close-goal)
 ├── docs/                            # Curated Tier-1 docs (<= 6,000 tokens total; ACTIVE_STATE.md <= 40 lines)
-│   └── design/UI_UX.md              # Optional Tier-2 UI/UX design contract (<= 100 lines; delete if headless)
+│   ├── design/UI_UX.md              # Optional Tier-2 UI/UX design contract (<= 100 lines; delete if headless)
+│   └── system/                      # Optional Tier-2 Mermaid-first FUNCTIONAL.md & TECHNICAL.md (<= 150 lines/file; read T1, drift-checked T5, refreshed T6)
 ├── goals/GOAL-TEMPLATE/             # Template for goals/GOAL-XXX/{spec.md,progress.md,decisions.md}
 ├── scripts/                         # Fail-closed harness.env and mechanical gate scripts
 ├── evals/                           # Offline hygiene/fault-injection runner and E1–E4 scenario cases
