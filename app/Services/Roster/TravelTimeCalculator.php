@@ -3,12 +3,17 @@
 namespace App\Services\Roster;
 
 use App\Contracts\TravelTimeContract;
-use BadMethodCallException;
 
 class TravelTimeCalculator implements TravelTimeContract
 {
+    public const int DEFAULT_CROSS_SITE_MINUTES = 30;
+
     public function requiredTravelMinutes(int $fromSiteId, int $toSiteId): int
     {
-        throw new BadMethodCallException('Not implemented yet.');
+        if ($fromSiteId === $toSiteId) {
+            return 0;
+        }
+
+        return self::DEFAULT_CROSS_SITE_MINUTES;
     }
 }

@@ -1,16 +1,16 @@
 # Goal Progress: `GOAL-002`
 
-- **Current Phase:** `T1` (Ready for contract lock on `goal/GOAL-002`)
+- **Current Phase:** `T3` (Persistence & migration implementation)
 - **Execution Mode:** `[MODE: TEAMWORK]`
 - **Branch:** `goal/GOAL-002`
-- **T1 Lock Commit (`harness-t1`):** _(Pending `lock-t1.sh`)_
+- **T1 Lock Commit (`harness-t1`):** `321f864`
 
 ## Stage Checklist
 - [x] `T0a` `[ROLE: DECOMPOSER]` — Non-goals checked, sliced, `AC-1..N` defined
 - [x] `T0b` `[ROLE: EXPLORER]` — Codebase read-only discovery & mode selected
 - [x] `T0c` `[ROLE: PLANNER]` — Goal artifacts authored & `/goal GOAL-002` invoked
-- [ ] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
-- [ ] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
+- [x] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run (`321f864`)
+- [x] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3` Persistence/migration/seeder implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3b` Filament UI implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T4` Full test pyramid (`HARNESS_TEST_CMD` + `HARNESS_E2E_CMD`) green & committed atomically

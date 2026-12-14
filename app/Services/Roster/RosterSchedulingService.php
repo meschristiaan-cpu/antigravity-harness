@@ -3,8 +3,10 @@
 namespace App\Services\Roster;
 
 use App\Contracts\RosterSchedulingContract;
+use App\Contracts\TravelTimeContract;
 use App\Enums\ShiftStatus;
 use App\Exceptions\Roster\CleanerInactiveException;
+use App\Exceptions\Roster\InsufficientTravelTimeException;
 use App\Exceptions\Roster\InvalidShiftTransitionException;
 use App\Exceptions\Roster\InvalidShiftWindowException;
 use App\Exceptions\Roster\ShiftConflictException;
@@ -18,6 +20,10 @@ use Illuminate\Support\Facades\Schema;
 
 class RosterSchedulingService implements RosterSchedulingContract
 {
+    public function __construct(
+        private readonly TravelTimeContract $travelTime = new TravelTimeCalculator,
+    ) {}
+
     public function scheduleShift(
         int $siteId,
         int $cleanerId,
@@ -38,6 +44,7 @@ class RosterSchedulingService implements RosterSchedulingContract
         Site::query()->findOrFail($siteId);
 
         $this->assertNoOverlap($cleanerId, $start, $end);
+        $paidTravelMinutes = $this->validateSameDayTravelAndComputeMinutes($cleanerId, $siteId, $start, $end);
 
         return Shift::query()->create([
             'site_id' => $siteId,
@@ -45,6 +52,7 @@ class RosterSchedulingService implements RosterSchedulingContract
             'starts_at' => $start,
             'ends_at' => $end,
             'status' => ShiftStatus::Scheduled,
+            'paid_travel_minutes' => $paidTravelMinutes,
             'notes' => $notes,
         ]);
     }
@@ -58,6 +66,16 @@ class RosterSchedulingService implements RosterSchedulingContract
         ?string $notes = null,
     ): Shift {
         $shift = Shift::query()->findOrFail($shiftId);
+        $current = $shift->status instanceof ShiftStatus
+            ? $shift->status
+            : ShiftStatus::from((string) $shift->status);
+
+        if (in_array($current, [ShiftStatus::Completed, ShiftStatus::Cancelled], true)) {
+            throw new InvalidShiftTransitionException(
+                "Cannot modify a {$current->value} shift."
+            );
+        }
+
         $start = CarbonImmutable::instance($startsAt);
         $end = CarbonImmutable::instance($endsAt);
 
@@ -71,12 +89,20 @@ class RosterSchedulingService implements RosterSchedulingContract
         Site::query()->findOrFail($siteId);
 
         $this->assertNoOverlap($cleanerId, $start, $end, ignoreShiftId: $shift->id);
+        $paidTravelMinutes = $this->validateSameDayTravelAndComputeMinutes(
+            $cleanerId,
+            $siteId,
+            $start,
+            $end,
+            ignoreShiftId: $shift->id,
+        );
 
         $shift->update([
             'site_id' => $siteId,
             'cleaner_id' => $cleanerId,
             'starts_at' => $start,
             'ends_at' => $end,
+            'paid_travel_minutes' => $paidTravelMinutes,
             'notes' => $notes,
         ]);
 
@@ -113,7 +139,7 @@ class RosterSchedulingService implements RosterSchedulingContract
         $end = $start->endOfWeek();
 
         if (Facade::getFacadeApplication() === null || ! class_exists(Shift::class) || ! Schema::hasTable('shifts')) {
-            return new WeeklySummary(0, 0, 0, 0, 0, 0.0, 0, 0);
+            return new WeeklySummary(0, 0, 0, 0, 0, 0.0, 0, 0, 0.0, 0.0);
         }
 
         $shifts = Shift::query()
@@ -131,15 +157,25 @@ class RosterSchedulingService implements RosterSchedulingContract
             return (int) $shift->starts_at->diffInMinutes($shift->ends_at);
         });
 
+        $totalTravelMinutes = $activeShifts->sum(function (Shift $shift): int {
+            return (int) ($shift->paid_travel_minutes ?? 0);
+        });
+
+        $totalScheduledHours = round($totalMinutes / 60, 2);
+        $totalTravelHours = round($totalTravelMinutes / 60, 2);
+        $totalPaidHours = round($totalScheduledHours + $totalTravelHours, 2);
+
         return new WeeklySummary(
             totalShifts: $shifts->count(),
             scheduledShifts: $scheduled,
             inProgressShifts: $inProgress,
             completedShifts: $completed,
             cancelledShifts: $cancelled,
-            totalScheduledHours: round($totalMinutes / 60, 2),
+            totalScheduledHours: $totalScheduledHours,
             activeSitesCovered: $activeShifts->pluck('site_id')->unique()->count(),
             activeCleanersScheduled: $activeShifts->pluck('cleaner_id')->unique()->count(),
+            totalTravelHours: $totalTravelHours,
+            totalPaidHours: $totalPaidHours,
         );
     }
 
@@ -167,5 +203,58 @@ class RosterSchedulingService implements RosterSchedulingContract
         if ($conflict) {
             throw new ShiftConflictException('Cleaner already has an overlapping shift during this time window.');
         }
+    }
+
+    private function validateSameDayTravelAndComputeMinutes(
+        int $cleanerId,
+        int $siteId,
+        CarbonImmutable $start,
+        CarbonImmutable $end,
+        ?int $ignoreShiftId = null,
+    ): int {
+        $dayStart = $start->startOfDay();
+        $dayEnd = $start->endOfDay();
+
+        $sameDayShifts = Shift::query()
+            ->with('site')
+            ->where('cleaner_id', $cleanerId)
+            ->where('status', '!=', ShiftStatus::Cancelled->value)
+            ->when($ignoreShiftId !== null, fn ($q) => $q->where('id', '!=', $ignoreShiftId))
+            ->whereBetween('starts_at', [$dayStart, $dayEnd])
+            ->orderBy('starts_at')
+            ->get();
+
+        $previous = $sameDayShifts->filter(fn (Shift $s): bool => $s->ends_at->lessThanOrEqualTo($start))->last();
+        $next = $sameDayShifts->first(fn (Shift $s): bool => $s->starts_at->greaterThanOrEqualTo($end));
+
+        $paidTravelMinutes = 0;
+
+        if ($previous instanceof Shift) {
+            $requiredBefore = $this->travelTime->requiredTravelMinutes((int) $previous->site_id, $siteId);
+            $gapBefore = (int) $previous->ends_at->diffInMinutes($start);
+
+            if ($gapBefore < $requiredBefore) {
+                $fromSite = $previous->site?->name ?? "Site #{$previous->site_id}";
+                throw new InsufficientTravelTimeException(
+                    "Impossible roster: {$requiredBefore}m travel required from '{$fromSite}' (only {$gapBefore}m gap)."
+                );
+            }
+
+            $paidTravelMinutes = $requiredBefore;
+        }
+
+        if ($next instanceof Shift) {
+            $requiredAfter = $this->travelTime->requiredTravelMinutes($siteId, (int) $next->site_id);
+            $gapAfter = (int) $end->diffInMinutes($next->starts_at);
+
+            if ($gapAfter < $requiredAfter) {
+                $toSite = $next->site?->name ?? "Site #{$next->site_id}";
+                throw new InsufficientTravelTimeException(
+                    "Impossible roster: {$requiredAfter}m travel required to '{$toSite}' (only {$gapAfter}m gap)."
+                );
+            }
+        }
+
+        return $paidTravelMinutes;
     }
 }
