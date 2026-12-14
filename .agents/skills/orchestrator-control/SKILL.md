@@ -30,10 +30,11 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
 4. **`T4` Full Pyramid + Conditional Red-Team:**
    - Wire and run `HARNESS_INTEGRATION_CMD` and `HARNESS_E2E_CMD` via `./scripts/tdd-loop.sh`, committing test pyramid additions atomically.
    - If `goals/GOAL-XXX/spec.md` is tagged `[HIGH_RISK_ZERO_TRUST]`, dispatch `.agents/skills/redteam-adversary/SKILL.md` (`[ROLE: REDTEAM]`) before `T5`.
-5. **`T5` Independent Verification:**
+5. **`T5` Independent Verification & Visual Media Capture:**
    - Automatically dispatch `.agents/skills/verifier-audit/SKILL.md` (`[ROLE: VERIFIER]`) in a **fresh, clean, strictly read-only** subagent against `git diff origin/main...HEAD` (including `./scripts/check-atomic-commits.sh`). Do **not** pause to ask the user to invoke `/verify`.
-   - Ensure Browser Subagent verifies every `[MANUAL]` item in `goals/GOAL-XXX/progress.md` with screenshots attached to the Walkthrough artifact.
+   - For UI goals, ensure `T5` verifies every `[MANUAL]` item live, captures numbered screenshots + a short walkthrough demo video (`.mp4`/`.webm`), visually inspects all captured media with `view_file`, and attaches them to the Walkthrough artifact (headless goals mark `N/A (headless)`).
    - On `VERDICT: BLOCKING`, remediate and re-run `T5` (capped at **2 remediation cycles**).
+   - On `VERDICT: PASS` for UI goals, if `HARNESS_COMMIT_DEMO_MEDIA=true` (default in `scripts/harness.env`), copy the verified screenshots and demo video into `${HARNESS_T5_DEMO_MEDIA_DIR:-docs/media}/goal-xxx/` and land one atomic commit (`docs(GOAL-XXX): add T5 verification screenshots and demo video`) before `T6`.
 6. **`T6` Curated Closeout & Mandatory `/learn` Pass:**
    - Immediately after `T5` `VERDICT: PASS`, follow `.agents/workflows/close-goal.md` without pausing to ask the user to invoke `/close-goal` or `/learn`: verify `check-protected-paths.sh`, release `harness-t1/GOAL-XXX`, **automatically run `.agents/skills/retrospective-learn/SKILL.md`** (`[ROLE: LEARNER]`, default no-op if nothing clears the durability filter, always reporting its outcome), then run `[ROLE: CURATOR]` to update Tier-1 `docs/` in place, `git rm -r goals/GOAL-XXX/`, commit atomically, and pass `./scripts/check-atomic-commits.sh`, `./scripts/pre-merge-check.sh`, and `./evals/run-evals.sh --track hygiene`.
 

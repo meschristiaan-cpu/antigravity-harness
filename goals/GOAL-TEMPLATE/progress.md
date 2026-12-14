@@ -14,11 +14,11 @@
 - [ ] `T3` API/persistence implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3b` UI/client implementation green via `./scripts/tdd-loop.sh` & committed atomically *(N/A if headless)*
 - [ ] `T4` Full test pyramid (`HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`) green & committed atomically *(+ `[ROLE: REDTEAM]` if `[HIGH_RISK_ZERO_TRUST]`)*
-- [ ] `T5` `[ROLE: VERIFIER]` fresh read-only diff + atomic commit audit (`./scripts/check-atomic-commits.sh`) + Browser Subagent QA passed
+- [ ] `T5` `[ROLE: VERIFIER]` fresh read-only diff + atomic commit audit (`./scripts/check-atomic-commits.sh`) + Browser Subagent QA (screenshots + demo video inspected via `view_file`, persisted to `docs/media/goal-xxx/` if UI) passed
 - [ ] `T6` `[ROLE: LEARNER]` automatic `retrospective-learn` pass + `[ROLE: CURATOR]` Tier-1 docs updated, ADRs promoted, `goals/GOAL-XXX/` removed & committed atomically
 
 ## `[MANUAL]` Browser Subagent & Live QA Checklist (`T5`)
-- [ ] `[MANUAL]` _(Describe interactive user flow, expected visual/DOM state, and target URL/route; attach screenshot to Walkthrough artifact.)_
+- [ ] `[MANUAL]` _(Describe interactive user flow, expected visual/DOM state, and target URL/route; capture numbered screenshots + short `.mp4`/`.webm` demo video, inspect all media with `view_file`, attach to Walkthrough artifact, and persist to `docs/media/goal-xxx/` — or mark `N/A (headless)` for CLI-only goals.)_
 
 ## Escalation & Debugger Log
 - _(Record any `exit 3` circuit-breaker escalations, root causes, and `--reset` resolutions here.)_

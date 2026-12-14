@@ -10,7 +10,7 @@ description: Run T5 fresh clean-context read-only diff audit plus Browser Subage
    - `./scripts/check-atomic-commits.sh`
    - `./scripts/pre-merge-check.sh`
 3. Audit `git diff origin/main...HEAD` and `git log --stat origin/main..HEAD` against `goals/GOAL-XXX/spec.md` (`AC-1..N`), atomic commit discipline, and `docs/INVARIANTS.md`.
-4. Invoke Antigravity's Browser Subagent to execute every `[MANUAL]` item listed in `goals/GOAL-XXX/progress.md` against the running app/preview and attach screenshots to the Walkthrough artifact.
+4. For UI goals, invoke Antigravity's Browser Subagent (plus demo video capture) to execute every `[MANUAL]` item in `goals/GOAL-XXX/progress.md`, capture numbered screenshots (`01_*.png`, …) and a short walkthrough video (`.mp4`/`.webm`), visually inspect **every** screenshot and video with `view_file`, and attach them to the Walkthrough artifact (or verify `N/A (headless)` CLI evidence for headless goals).
 5. Record the final verdict (`PASS` or numbered `BLOCKING` findings) in `goals/GOAL-XXX/progress.md`:
    - On **`BLOCKING`**: return control to `[ROLE: ORCHESTRATOR]` to remediate before re-running `/verify`.
-   - On **`PASS`**: proceed to `/close-goal` (`T6`).
+   - On **`PASS`**: if `HARNESS_COMMIT_DEMO_MEDIA=true` and the goal has UI media, `[ROLE: ORCHESTRATOR]` copies verified media into `${HARNESS_T5_DEMO_MEDIA_DIR:-docs/media}/goal-xxx/` and commits atomically (`docs(GOAL-XXX): add T5 verification screenshots and demo video`), then proceeds to `/close-goal` (`T6`).

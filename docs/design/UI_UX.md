@@ -26,4 +26,4 @@ Every interactive view must explicitly handle:
 ## 5. Accessibility & Browser QA Bar (`T5`)
 - **Keyboard & Focus:** Logical tab order, visible focus rings, `Escape` closes modals, focus trapped/restored on modal close.
 - **Semantics & Contrast:** Semantic landmarks (`main`, `nav`, `button`, `label`), accessible names on icon buttons, WCAG AA contrast.
-- **Browser Subagent Verification:** `[MANUAL]` items in `goals/GOAL-XXX/progress.md` must verify both functional `AC-1..N` and visual/state compliance with this contract.
+- **Browser Subagent Verification:** `[MANUAL]` items in `goals/GOAL-XXX/progress.md` must verify both functional `AC-1..N` and visual/state compliance with this contract, producing numbered screenshots + a short walkthrough demo video (`.mp4`/`.webm`) inspected via `view_file` before `T5` `PASS`.
