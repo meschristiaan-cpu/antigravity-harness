@@ -24,8 +24,9 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
    # Per-agent model routing (defaults to inherit; browser defaults to flash):
    HARNESS_DEFAULT_MODEL="inherit"
    # Recommended override when running medium/fast models on T2–T4/T6:
-   # HARNESS_MODEL_ARCHITECT="pro"    # T1 behavioral contract depth
-   # HARNESS_MODEL_VERIFIER="pro"     # T5 bypass & visual read-back audit
+   # HARNESS_MODEL_ARCHITECT="pro"       # T1 behavioral contract depth
+   # HARNESS_MODEL_VERIFIER="pro"        # T5 bypass, blast-radius & visual audit
+   # HARNESS_T5_SECOND_OPINION_MODEL="pro"  # optional 2nd independent T5 reviewer for high-risk diffs
    # HARNESS_MODEL_EXPLORER="flash"
    ```
 
@@ -60,12 +61,12 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | *Commit Hygiene* | [`atomic-commits`](.agents/skills/atomic-commits/SKILL.md) (`T1`–`T6`) | Enforces one cohesive, buildable Conventional Commit per stage (`<= 100` chars, zero `WIP`/`fixup!`, no mixed harness/app commits) |
 | `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `Grill-Me` → `PLANNER`) | Non-Goal check, vertical slicing, read-only codebase mapping, one-at-a-time `/grill-me` design interview via `ask_question` with `(Recommended)` answers, goal scaffolding, and 30s sign-off pause |
 | `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + behavioral failing (Red) `*contract*` tests (no hollow type/constructor-only shells) and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1/GOAL-XXX` |
-| `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`, landing an atomic commit per track |
-| *Escalation* | [`debugger-escalation`](.agents/skills/debugger-escalation/SKILL.md) (`DEBUGGER`) | Triggered on `tdd-loop.sh` circuit breaker (`exit 3`); applies minimal in-scope fix, runs `--reset`, logs root cause |
+| `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes under the **Worker Code-Craft Bar** (minimal diff / subtract before adding, boundary discipline, prove it works) via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`, landing an atomic commit per track |
+| *Escalation* | [`debugger-escalation`](.agents/skills/debugger-escalation/SKILL.md) (`DEBUGGER`) | Triggered on `tdd-loop.sh` circuit breaker (`exit 3`); **attacks the shared premise** before editing, applies minimal in-scope fix, proves on the real surface, runs `--reset`, logs root cause |
 | `T4` | Full Pyramid + [`redteam-adversary`](.agents/skills/redteam-adversary/SKILL.md) (`REDTEAM`) | Runs `HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`; runs adversarial probes (IDOR, replay, redaction, terminal-state mutation) on `[HIGH_RISK_ZERO_TRUST]` goals |
-| `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD`, secondary CRUD/API invariant bypasses, commit atomicity, and Browser Subagent live verification with numbered screenshots + demo video visually read back via `view_file` (persisted to `docs/media/goal-xxx/` on `PASS`) |
+| `T5` | [`verifier-audit`](.agents/skills/verifier-audit/SKILL.md) (`VERIFIER`) | Fresh clean-context, strictly read-only audit of `git diff origin/main...HEAD`, secondary CRUD/API invariant bypasses, proof-based blast-radius & minimalism check (plus optional `HARNESS_T5_SECOND_OPINION_MODEL`), commit atomicity, and Browser Subagent live verification with numbered screenshots + demo video visually read back via `view_file` (persisted to `docs/media/goal-xxx/` on `PASS`) |
 | `T6` | `LEARNER` + `CURATOR` ([`/close-goal`](.agents/workflows/close-goal.md)) | Automatically runs `retrospective-learn`, updates Tier-1 `docs/` in place, promotes durable ADRs (`<= 3` bullets), prunes `ACTIVE_STATE.md` (`<= 40` lines), releases lock & runs `git rm -r goals/GOAL-XXX/` |
-| *Reflect (Auto)* | [`retrospective-learn`](.agents/skills/retrospective-learn/SKILL.md) (`/learn`) | Runs automatically at every `T6` (and `SINGLE_AGENT`); requires a concrete friction signal to write (else instant no-op), updates relevant Tier-1 `docs/` & sync-safe `project-lessons/SKILL.md` (`<= 80` lines), and proposes protected invariant/rule/test changes |
+| *Reflect (Auto)* | [`retrospective-learn`](.agents/skills/retrospective-learn/SKILL.md) (`/learn`) | Runs automatically at every `T6` (and `SINGLE_AGENT`); requires a concrete friction signal to write (else instant no-op), escalates lessons up the **Enforcement Ladder** (architecture/types → lint/script/CI → test → docs last), updates project-owned `docs/` & `project-lessons/SKILL.md` (`<= 80` lines), and proposes structural/rule changes |
 
 ---
 
