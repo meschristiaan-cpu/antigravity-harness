@@ -2,15 +2,15 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Configured (ready for `/draft-goal`)
-- **Active Goal:** None
-- **Active Branch:** `chore/configure-harness`
-- **Execution Mode:** `TEAMWORK` (default)
-- **T1 Lock (`harness-t1`):** Unlocked
+- **Harness Status:** `T0c` Drafted (awaiting 30s sign-off for `GOAL-001`)
+- **Active Goal:** `GOAL-001` — Authenticated Kanban MVP (Boards, Columns, and Task Cards)
+- **Active Branch:** `goal/GOAL-001`
+- **Execution Mode:** `TEAMWORK` (`[HIGH_RISK_ZERO_TRUST]`)
+- **T1 Lock (`harness-t1`):** Unlocked (pending user sign-off + `/goal GOAL-001`)
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured — Laravel Rust + SQLite + Inertia/React)
 
 ## Current Focus
-- Review and merge `chore/configure-harness` into `main`, then run `/draft-goal` to spec `GOAL-001` (Kanban MVP).
+- Awaiting 30-second human sign-off on `goals/GOAL-001/spec.md` before launching `/goal GOAL-001` (`T1`–`T6`).
 
 ## Active Risks / Blockers
 - _(None)_

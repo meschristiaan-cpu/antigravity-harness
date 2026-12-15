@@ -5,7 +5,7 @@
 ## Queued Goals & Multi-Epic Slices
 | Goal ID | Title / Vertical Slice | Source | Status |
 | :--- | :--- | :--- | :--- |
-| _(None yet)_ | _(Deferred slices from `T0a` multi-epic decomposition appear here)_ | — | — |
+| `GOAL-002` | Kanban Polish: Column left/right reordering, card priority/due-date badges & filtering, and pointer drag-and-drop | Sliced from `GOAL-001` (`T0a`) | Queued |
 
 ## Non-Blocking Tech Debt & Follow-Ups
 | Priority | Item | Origin | Suggested Goal |
