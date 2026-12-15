@@ -8,14 +8,14 @@
 - **Typography & Spacing:** `Instrument Sans` UI typography, compact card padding (`p-3`–`p-4`), consistent `rounded-lg`/`rounded-xl` radii, and clear visual hierarchy for column headers + card count badges.
 
 ## 2. Layout & Navigation Shell
-- **App Chrome:** Compact top header bar (app title, board selector/switcher if multiple boards, primary `+ New Card` / `+ Add Column` actions) above a full-height horizontally scrollable column board container.
-- **Responsive Breakpoints:** Desktop primary (`1280×800`) displays multi-column side-by-side lanes (`w-72`–`w-80`); mobile (`390×844`) scrolls columns smoothly (`snap-x` or stacked lane switcher) with unclipped primary actions.
+- **App Chrome:** Compact top header bar (board list link, inline board rename, board switcher `<select>`, `+ New Board` modal trigger, `Delete board` confirm trigger, user name, and `Log out`) above a full-height horizontally scrollable column board container.
+- **Responsive Breakpoints:** Desktop primary (`1280×800`) displays multi-column side-by-side lanes (`sm:w-80`); mobile (`390×844`) scrolls columns smoothly (`snap-x`) with unclipped primary actions.
 
 ## 3. Component & Interaction Patterns
-- **Modals vs. Drawers vs. Inline:** Inline quick-add input at column top/bottom for rapid card creation (title required); modal dialog or slide-over drawer for editing full card details (title, description, column/status, priority).
-- **Forms & Validation:** Use Inertia `useForm` / `<Form>` with visible labels, inline field validation messages from Laravel `422` errors, and disabled/loading submit buttons while `processing`.
-- **Card Movement & Data Views:** Support both accessible move controls (explicit column/position action buttons or keyboard move shortcuts) and pointer drag-and-drop; display card count per column and clear priority/status chips.
-- **Destructive Actions:** Deleting a card or non-empty column requires an explicit confirmation modal stating the consequence; never silent delete.
+- **Modals vs. Drawers vs. Inline:** Per-column inline quick-add (`+ Notes` / `Add card`) for rapid creation; `CardEditModal` (`title` + optional `description`) for editing; `NewBoardModal` for creating boards from the workspace header; `ConfirmModal` for deletes.
+- **Forms & Validation:** Use Inertia `useForm` with `noValidate`, visible `<label>`s, inline `role="alert"` field errors from Laravel `422` responses, and disabled/loading submit buttons while `processing`.
+- **Card Movement & Data Views:** Accessible card move controls (`← ↑ ↓ →` buttons with boundary `disabled` states and `aria-label`s; pointer drag-and-drop and priority badges queued in `GOAL-002`), plus column card count badges.
+- **Destructive Actions:** Deleting a card, column (including non-empty columns), or board requires an explicit `ConfirmModal` stating the exact consequence; never silent delete.
 
 ## 4. Required UI States
 Every interactive view must explicitly handle:

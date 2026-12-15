@@ -7,8 +7,8 @@
 - **Primary Value Proposition:** Organize work across boards, ordered columns, and task cards with single-binary Rust performance, typed request/model safety, and instant Inertia UI updates.
 
 ## In-Scope Capabilities
-- **Current Baseline (Configured Skeleton):** Stock starter routes (`/` Inertia `Welcome`, `/api/version`, `/up` health check) and SQLite migrations (`users`, `sessions`, `cache`, `jobs`).
-- **Planned Kanban Goals:** Board management, ordered columns (`Todo`, `In Progress`, `Done`, or custom), task card CRUD (title, description, priority/due metadata), and deterministic card/column moving & reordering.
+- **Shipped (`GOAL-001`):** Session auth (`/register`, throttled `/login`, `/logout`), public `/` landing page + `/api/version` + `/up` health check, per-user Kanban boards (`/boards`, `/boards/{board}`) with auto-seeded `To Do` / `In Progress` / `Done` columns, custom column create/rename/cascade-delete, and task card create/edit/move/reorder/delete with SQLite persistence.
+- **Queued (`GOAL-002`):** Column left/right reordering, card priority/due-date metadata & filtering, and pointer drag-and-drop (tracked in `docs/BACKLOG.md`).
 
 ## Explicit Non-Goals
 - Multi-tenant enterprise org hierarchies, fine-grained RBAC, or billing/subscriptions.

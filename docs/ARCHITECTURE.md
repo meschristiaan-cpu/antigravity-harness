@@ -5,10 +5,10 @@
 ## High-Level Topology
 - **Runtime / Stack:** Rust `1.100+` (`edition = "2024"`, MSRV `1.99`), `laravel-rust` `0.3` (Axum + Tokio + SQLx `database-sqlite`), SQLite (`storage/app/database.sqlite`), Node.js `22+`, Inertia v3 + React 19 + TypeScript 5.9 + Tailwind CSS v4 + Vite Plus (`vp`).
 - **Layer Boundaries:**
-  - `T2` Domain / Core Logic: `src/models/` (`#[model]` structs, enums, `#[policy]` rules, factories, card/column ordering invariants) and domain modules declared in `src/lib.rs`.
-  - `T3` API / Persistence / Integration Layer: `database/migrations/` (forward-only Rust migrations compiled via `build.rs` & `src/app.rs`), `src/routes/{web,api}.rs`, `src/http/handlers/` (lean resource CRUD & sub-resource move handlers), `src/http/middleware/`.
-  - `T3b` UI / Client Presentation Layer: `resources/js/pages/` (Inertia React `.tsx` pages & Kanban components), `resources/css/app.css` (Tailwind v4 theme tokens), `resources/views/app.html`.
-- **Framework Conventions & Skills:** Keep `[lib] name = "app"` in `Cargo.toml` (`package = "kanban-app"`); declare every module in `src/lib.rs`; eager-load relationships with `.with(...)`; use `#[laravel::input(fills = ...)]` + `Valid<T>`; follow `.agents/skills/{writing-laravel-rust-apps,database-and-models,validation-and-input,auth-and-authorization,inertia-frontend,testing-laravel-rust-apps,queues-and-workflows,upgrading-laravel-rust}/`.
+  - `T2` Domain / Core Logic: `src/models/{user,board,column,card}.rs` (`#[model]`, `BoardPolicy`, factories) and transactional actions/DTOs in `src/actions/kanban.rs` (`pub mod actions` in `src/lib.rs`).
+  - `T3` API / Persistence / Integration Layer: `database/migrations/` (7 forward-only SQLite migrations), `src/routes/{web,api}.rs`, `src/http/handlers/{welcome,sessions,registrations,boards,columns,cards,card_moves}.rs`, and `src/http/middleware/handle_inertia_requests.rs` (safe `AuthUser` shared props + history encryption).
+  - `T3b` UI / Client Presentation Layer: `resources/js/pages/{Welcome,Error,Auth/Login,Auth/Register,Boards/Index,Boards/Show}.tsx`, `resources/js/components/{Modal,ConfirmModal,CardEditModal,NewBoardModal,BoardColumn}.tsx`, `resources/js/types/kanban.ts`, `resources/css/app.css`, `resources/views/app.html`.
+- **Framework Conventions & Skills:** Keep `[lib] name = "app"` in `Cargo.toml`; declare modules in `src/lib.rs`; run `find_owned_*` (`BoardPolicy::manage` stealth `404`) before `request.validate()`; follow `.agents/skills/{writing-laravel-rust-apps,database-and-models,validation-and-input,auth-and-authorization,inertia-frontend,testing-laravel-rust-apps,queues-and-workflows,upgrading-laravel-rust}/`.
 
 ## Harness Control Plane
 - **Orchestrator:** `.agents/skills/orchestrator-control/SKILL.md` routes `/draft-goal` (`T0a`–`T0c`) and `/goal` (`T1`–`T6`).

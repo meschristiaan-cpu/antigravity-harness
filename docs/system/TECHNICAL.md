@@ -15,22 +15,25 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant C as Inertia React UI
-    participant A as Axum Route / Handler
-    participant D as Domain Model / Policy
+    participant A as Authenticate + Handler
+    participant D as actions::kanban + Policy
     participant S as SQLite (SQLx Tx)
-    C->>A: Inertia Form / JSON Mutation
-    A->>D: Validate Valid<T> + Authorize Policy
-    D->>S: Atomic DB Transaction
+    C->>A: Authenticated Mutation
+    A->>D: find_owned_* (BoardPolicy::manage)
+    D-->>C: Stealth 404 (if missing / non-owner)
+    A->>A: request.validate() (422 if invalid)
+    A->>D: Domain Action
+    D->>S: Atomic db::transaction (write + 0..N-1 compact)
     S-->>D: Committed State
-    D-->>A: Redirect or JSON DTO
-    A-->>C: Updated Inertia Props / 422 Errors
+    D-->>A: Redirect
+    A-->>C: Updated Inertia Props (encrypt_history)
 ```
 
 ## 3. Data & Persistence Overview
 - **Primary Store:** SQLite (`database-sqlite` feature on `laravel-rust = "0.3"`), configured in `src/config/database.rs` (`storage/app/database.sqlite?mode=rwc`); forward-only Rust migrations in `database/migrations/*.rs` compiled via `build.rs` and `src/app.rs`.
-- **Testing Isolation:** `src/testing.rs` sets `DB_CONNECTION=sqlite` (`storage/app/testing.sqlite?mode=rwc`) with `refresh_database()`, giving each `#[laravel::test]` an isolated rolled-back slot.
-- **Starter Entities:** `User` (`src/models/user.rs`, `0001_01_01_000000_create_users_table.rs`) plus framework `sessions`, `cache`, and `jobs` tables; Kanban tables (`boards`, `columns`, `cards`) will be added in upcoming goals.
+- **Testing Isolation:** `src/testing.rs` sets `DB_CONNECTION=sqlite` (`storage/app/testing.sqlite?mode=rwc`) with `refresh_database()`, verified by `tests/kanban_{contract,domain,redteam}.rs`, `tests/api.rs`, and `tests/welcome.rs`.
+- **Shipped Entities:** `User` (`users`), `Board` (`boards`, `user_id` FK), `Column` (`columns`, `board_id` FK, `position`), `Card` (`cards`, `column_id` FK, `position`), plus framework `sessions`, `cache`, and `jobs` tables.
 
 ## 4. External Integrations & Failure Boundaries
 - **Dependencies:** None (`local-first` SQLite single binary + Vite-bundled static assets in `public/build/`). Redis and SQS features are disabled.
-- **Security & Observability:** Cookie-based sessions & CSRF protection via Laravel middleware (`src/http/middleware/`), structured `tracing` logs to `stderr`, health probe at `GET /up`.
+- **Security & Observability:** Cookie-based sessions & CSRF protection via Laravel middleware (`src/http/middleware/`), `encrypt_history(true)` + `clear_history()` on logout, `AuthUser` secret redaction, `Limit::per_minute(5)` login throttling, `tracing` logs to `stderr`, and `GET /up`.
