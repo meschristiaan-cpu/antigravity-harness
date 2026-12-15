@@ -40,7 +40,7 @@
 ## 5. Track Ownership & Write Scope
 | Track | Role | Allowed `Write` Paths | Scoped Test Command |
 | :--- | :--- | :--- | :--- |
-| `T1` | `ARCHITECT` | `goals/GOAL-001/spec.md`, `tests/kanban_contract.rs` | `./scripts/lock-t1.sh GOAL-001 --verify-red "cargo test --test kanban_contract"` |
+| `T1` | `ARCHITECT` | `goals/GOAL-001/spec.md`, `tests/kanban_contract.rs`, `resources/js/pages/{Auth,Boards}/*.tsx` | `./scripts/lock-t1.sh GOAL-001 --verify-red "cargo test --test kanban_contract"` |
 | `T2` | `DOMAIN_IMPL` | `database/migrations/`, `src/models/`, `src/actions/`, `src/lib.rs`, `tests/kanban_domain.rs` | `cargo test --test kanban_domain && cargo clippy --all-targets -- -D warnings` |
 | `T3` | `INTEGRATION_IMPL` | `src/routes/web.rs`, `src/http/handlers/`, `src/http/middleware/handle_inertia_requests.rs`, `src/app.rs` | `cargo test --test kanban_contract && cargo test && cargo fmt --check && cargo clippy --all-targets -- -D warnings` |
 | `T3b` | `UI_IMPL` | `resources/js/`, `resources/css/app.css` | `npm run types:check && npm run check && npm run build && cargo test` |
