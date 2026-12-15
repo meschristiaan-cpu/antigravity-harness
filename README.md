@@ -6,38 +6,59 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
 
 ---
 
-## Quick Start
+## Usage Guide
 
-1. **Configure your stack on a dedicated branch (fail-closed by default):**
-   Use the [`project-configuration`](.agents/skills/project-configuration/SKILL.md) skill (which branches off `main` onto `chore/configure-harness` so `main` stays clean for PR review) to detect your stack, configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD`, hydrate Tier-1 `docs/`, and align CI:
-   ```bash
-   HARNESS_BUILD_CMD="..."
-   HARNESS_LINT_CMD="..."
-   HARNESS_TEST_CMD="..."
-   # Optional T4 full-pyramid commands:
-   # HARNESS_INTEGRATION_CMD="..."
-   # HARNESS_E2E_CMD="..."
-   # T5 visual QA media (screenshots + demo video for UI goals; skipped on headless goals):
-   HARNESS_T5_DEMO_MEDIA_DIR="docs/media"
-   HARNESS_COMMIT_DEMO_MEDIA="true"   # set false to keep media in Walkthrough artifacts only
-   HARNESS_T5_MAX_VIDEO_MB="15"
-   # Per-agent model routing (defaults to inherit; browser defaults to flash):
-   HARNESS_DEFAULT_MODEL="inherit"
-   # Recommended override when running medium/fast models on T2–T4/T6:
-   # HARNESS_MODEL_ARCHITECT="pro"       # T1 behavioral contract depth
-   # HARNESS_MODEL_VERIFIER="pro"        # T5 bypass, blast-radius & visual audit
-   # HARNESS_T5_SECOND_OPINION_MODEL="pro"  # optional 2nd independent T5 reviewer for high-risk diffs
-   # HARNESS_MODEL_EXPLORER="flash"
-   ```
+Working with the harness follows a simple **3-step flow** (and when no goal is active, you can still do normal ad-hoc work without goal ceremony):
 
-2. **Verify harness hygiene & offline mechanical gates:**
-   ```bash
-   ./evals/run-evals.sh --track hygiene
-   ```
+### 1. Configure the Project (Once per Repo)
+Start by running the [`project-configuration`](.agents/skills/project-configuration/SKILL.md) skill in Antigravity:
+```text
+/project-configuration
+```
+This branches off `main` onto `chore/configure-harness` (keeping `main` clean for PR review), detects your stack, configures fail-closed gates in `scripts/harness.env`, hydrates Tier-1 `docs/` (and optional Tier-2 `UI_UX.md` / `docs/system/*.md`), aligns `.github/workflows/harness-gate.yml`, and verifies `./evals/run-evals.sh --track hygiene` + `./scripts/pre-merge-check.sh`. Merge the setup branch into `main` when ready.
 
-3. **Run the two-command developer workflow in Antigravity:**
-   - `/draft-goal "<your feature or change>"` — decomposes requirements (`T0a`–`T0b`), runs an iterative **`/grill-me` design interview** (resolving every open decision branch one question at a time via `ask_question` with `(Recommended)` answers, after codebase discovery settles existing facts), authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}` at `T0c`, and pauses **once** for a 30-second sign-off.
-   - `/goal GOAL-001` — executes **`T1` → `T6` completely hands-off** in one uninterrupted run (`T1` contract lock, `T2`–`T3b` implementation, `T4` full pyramid + `REDTEAM`, fresh `T5` read-only Verifier + Browser Subagent QA, and `T6` automatic `retrospective-learn` + Curator closeout), halting only on a `T1` contract amendment, unresolved Debugger failure, or exhausted `T5` remediation cap.
+<details>
+<summary>Key settings configured in <code>scripts/harness.env</code></summary>
+
+```bash
+HARNESS_BUILD_CMD="..."
+HARNESS_LINT_CMD="..."
+HARNESS_TEST_CMD="..."
+# Optional T4 full-pyramid commands:
+# HARNESS_INTEGRATION_CMD="..."
+# HARNESS_E2E_CMD="..."
+# T5 visual QA media (screenshots + demo video for UI goals; skipped on headless goals):
+HARNESS_T5_DEMO_MEDIA_DIR="docs/media"
+HARNESS_COMMIT_DEMO_MEDIA="true"   # set false to keep media in Walkthrough artifacts only
+HARNESS_T5_MAX_VIDEO_MB="15"
+# Per-agent model routing (defaults to inherit; browser defaults to flash):
+HARNESS_DEFAULT_MODEL="inherit"
+# Recommended override when running medium/fast models on T2–T4/T6:
+# HARNESS_MODEL_ARCHITECT="pro"       # T1 behavioral contract depth
+# HARNESS_MODEL_VERIFIER="pro"        # T5 bypass, blast-radius & visual audit
+# HARNESS_T5_SECOND_OPINION_MODEL="pro"  # optional 2nd independent T5 reviewer for high-risk diffs
+# HARNESS_MODEL_EXPLORER="flash"
+```
+
+</details>
+
+### 2. Draft the Goal (`/goal-authoring` or `/draft-goal`)
+Next, invoke the [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) skill. Your prompt can range from a few words to pointing at a specific file, folder, or full specification:
+- **A few words:** `/goal-authoring Add same-day travel time validation between sites`
+- **A specific file:** `/goal-authoring Implement the spec in docs/specs/invoicing.md`
+- **A folder of notes/designs:** `/goal-authoring Build the client portal from specs/client-portal/`
+- **A detailed prompt:** `/goal-authoring <paste requirements, constraints, or user stories>`
+
+The skill runs **`T0a` (Decomposer)** → **`T0b` (read-only Explorer)** → an iterative **`/grill-me` design interview** (resolving any remaining open decisions one question at a time via `ask_question` with `(Recommended)` options) → **`T0c` (Planner)**, which writes `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}` and pauses **once** for your 30-second sign-off.
+
+### 3. Run the Goal Hands-Off (`/goal GOAL-XXX`)
+Once the goal files are written out and you're happy with the `T0c` summary, launch execution:
+```text
+/goal GOAL-001
+```
+The orchestrator executes **`T1` → `T6` completely hands-off** in one uninterrupted run (`T1` behavioral contract lock → `T2`–`T3b` implementation under `tdd-loop.sh` → `T4` full pyramid + conditional `REDTEAM` → fresh `T5` read-only Verifier + Browser Subagent QA with visually inspected screenshots & demo video → `T6` automatic `retrospective-learn` + Curator closeout), halting only on a `T1` contract amendment, unresolved Debugger escalation, or exhausted `T5` remediation cap.
+
+*(To verify the harness offline at any time, run `./evals/run-evals.sh --track hygiene`.)*
 
 ---
 
