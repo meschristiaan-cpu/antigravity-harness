@@ -92,7 +92,7 @@ is_contract_test_file() {
   local lower_path base
   lower_path="$(printf '%s' "$path" | tr '[:upper:]' '[:lower:]')"
   case "$lower_path" in
-    .agents/*|.antigravity/*|docs/*|goals/*|evals/*)
+    .agents/*|.antigravity/*|.claude/*|docs/*|goals/*|evals/*)
       return 1
       ;;
   esac

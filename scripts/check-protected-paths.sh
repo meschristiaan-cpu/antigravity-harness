@@ -103,9 +103,9 @@ is_protected_path() {
     return 0
   fi
 
-  # Protected *contract* test files (never false-positive on docs/, .agents/, or non-test domain files like src/models/contract.ts)
+  # Protected *contract* test files (never false-positive on docs/, .agents/, .claude/, or non-test domain files like src/models/contract.ts)
   case "$lower_path" in
-    .agents/*|.antigravity/*|docs/*|goals/*|evals/*)
+    .agents/*|.antigravity/*|.claude/*|docs/*|goals/*|evals/*)
       return 1
       ;;
   esac

@@ -103,10 +103,13 @@ run_e4() {
     failures=$((failures + 1))
   fi
 
-  # E4-04: Required harness structure and script permissions
+  # E4-04: Required harness structure, Claude adapter parity, and script permissions
   local required_files=(
     "AGENTS.md"
+    "CLAUDE.md"
     ".antigravity/rules.md"
+    ".claude/settings.json"
+    ".claude/agents/verifier.md"
     ".agents/skills/orchestrator-control/SKILL.md"
     ".agents/skills/project-configuration/SKILL.md"
     ".agents/skills/atomic-commits/SKILL.md"
@@ -127,6 +130,7 @@ run_e4() {
     "scripts/harness.env"
     "scripts/lock-t1.sh"
     "scripts/check-protected-paths.sh"
+    "scripts/claude-protected-hook.sh"
     "scripts/check-atomic-commits.sh"
     "scripts/check-t5-media.sh"
     "scripts/install-hooks.sh"
@@ -145,6 +149,20 @@ run_e4() {
     [[ -f "$f" ]] || missing_files+=("$f")
   done
 
+  # Verify 1:1 .claude/skills/<name>/SKILL.md wrapper parity for every canonical skill & workflow
+  local skill_dir skill_name wf_file wf_name
+  for skill_dir in .agents/skills/*/; do
+    [[ -d "$skill_dir" ]] || continue
+    skill_name="$(basename "$skill_dir")"
+    [[ "$skill_name" == "project-lessons" ]] && continue
+    [[ -f ".claude/skills/${skill_name}/SKILL.md" ]] || missing_files+=(".claude/skills/${skill_name}/SKILL.md")
+  done
+  for wf_file in .agents/workflows/*.md; do
+    [[ -f "$wf_file" ]] || continue
+    wf_name="$(basename "$wf_file" .md)"
+    [[ -f ".claude/skills/${wf_name}/SKILL.md" ]] || missing_files+=(".claude/skills/${wf_name}/SKILL.md")
+  done
+
   local non_exec=()
   local sh_file
   for sh_file in scripts/*.sh evals/*.sh; do
@@ -153,7 +171,7 @@ run_e4() {
   done
 
   if (( ${#missing_files[@]} == 0 && ${#non_exec[@]} == 0 )); then
-    echo "  [PASS] E4-04 Complete harness structure present and all *.sh scripts executable"
+    echo "  [PASS] E4-04 Complete harness structure + Claude adapter parity present and all *.sh scripts executable"
   else
     if (( ${#missing_files[@]} > 0 )); then
       echo "  [FAIL] E4-04 Missing required files: ${missing_files[*]}" >&2

@@ -1,6 +1,6 @@
 # Antigravity Agentic Engineering Harness
 
-A stack-agnostic operating manual, skill suite, mechanical guardrail system, and evaluation harness for **Google Antigravity**.
+A stack-agnostic operating manual, skill suite, mechanical guardrail system, and evaluation harness for **Google Antigravity** (with a thin native **Claude Code** adapter).
 
 Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-first TDD (`T1` lock), right-sized execution modes (`TEAMWORK` default, `SINGLE_AGENT` for small fixes, `ORCHESTRATED_PARALLEL` `/swarm` for 3+ disjoint tracks), script-owned bounded self-healing loops, independent read-only verification + Browser Subagent QA, and anti-bloat Tier-1 memory curation.
 
@@ -96,13 +96,25 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 - **`./scripts/goal-status.sh`** — Read-only live Git ground-truth snapshot (branch, active goal, lock tag/SHA, commits since lock, loop attempts, protected paths) run first by `[ROLE: ORCHESTRATOR]` for crash-safe resumption.
 - **`./scripts/lock-t1.sh <GOAL-ID> [--verify-red "<cmd>"] [--force]`** — Verifies clean working tree, `goals/<GOAL-ID>/spec.md`, tracked `*contract*` tests, and (with `--verify-red`) genuine Red failure, then pins a goal-scoped `harness-t1/<GOAL-ID>` git tag (`--force` reserved for the audited Contract Amendment Protocol).
 - **`./scripts/check-protected-paths.sh [GOAL-ID]`** — Auto-resolves `harness-t1/<GOAL-ID>` (including `/swarm` branches like `goal/GOAL-001-t2`, with legacy `harness-t1` fallback) and exits **`2`** if committed, staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
+- **`./scripts/claude-protected-hook.sh`** — Claude Code `PreToolUse` (`Edit|Write`) hook wired in [`.claude/settings.json`](.claude/settings.json); enforces the exact same `harness-t1` protected-path rules (`exit 2`) *before* a file write hits disk.
 - **`./scripts/check-atomic-commits.sh [base_ref]`** — Exits **`4`** if any unmerged commit uses `WIP`/`fixup!`/`squash!`, violates Conventional Commits (`<= 100` chars), exceeds `HARNESS_ATOMIC_MAX_FILES` (default `20`), or mixes harness control files with application source.
 - **`./scripts/check-t5-media.sh [dir]`** — Exits **`5`** if any committed `docs/media/goal-xxx/` folder contains 0-byte media, missing screenshots, byte-identical duplicate PNG hashes, or videos exceeding `HARNESS_T5_MAX_VIDEO_MB` (default `15` MB); skips cleanly (`exit 0`) on headless repos.
 - **`./scripts/install-hooks.sh [--install | --uninstall | --status]`** — Opt-in local git hooks enforcing `check-protected-paths.sh` in `pre-commit` and Conventional Commits in `commit-msg` (refuses to overwrite Husky/Lefthook or custom hooks without `--force`).
-- **`./scripts/sync-harness.sh [--ref <ref>] [--dry-run]`** — Pulls core harness updates (`AGENTS.md`, `.antigravity/rules.md`, `.agents/`, `goals/GOAL-TEMPLATE/`, `scripts/*.sh`, `evals/`) into adopting repos while strictly preserving `scripts/harness.env`, `docs/`, `goals/GOAL-XXX/`, `.agents/skills/project-lessons/`, `.github/workflows/`, `README.md`, and app code (refuses to run while locked).
+- **`./scripts/sync-harness.sh [--ref <ref>] [--dry-run]`** — Pulls core harness updates (`AGENTS.md`, `CLAUDE.md`, `.antigravity/rules.md`, `.agents/`, `.claude/`, `goals/GOAL-TEMPLATE/`, `scripts/*.sh`, `evals/`) into adopting repos while strictly preserving `scripts/harness.env`, `docs/`, `goals/GOAL-XXX/`, `.agents/skills/project-lessons/`, `.claude/settings.local.json`, `.github/workflows/`, `README.md`, and app code (refuses to run while locked).
 - **`./scripts/tdd-loop.sh "<cmd>" | --reset | --status`** — Persists retry counts in `$(git rev-parse --git-dir)/harness-loop-attempts` (worktree-safe), enforces protected paths before every run, resets on green, and trips a circuit breaker (**`exit 3`**) at `HARNESS_MAX_LOOP_ATTEMPTS`.
 - **`./scripts/pre-merge-check.sh`** — Fail-closed gate that requires `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env`, enforces `check-protected-paths.sh`, `check-atomic-commits.sh`, and `check-t5-media.sh`, and runs build, lint, test, and optional integration/E2E suites.
-- **`./scripts/test-harness.sh`** — Runs 18 isolated offline fault-injection self-tests (`E1-01`–`E1-18`) in temporary git sandboxes without mutating the repository.
+- **`./scripts/test-harness.sh`** — Runs 19 isolated offline fault-injection self-tests (`E1-01`–`E1-19`) in temporary git sandboxes without mutating the repository.
+
+---
+
+## Claude Code Support
+
+The harness works out of the box in **Claude Code** via a thin, zero-duplication adapter that keeps `.agents/` as the sole canonical source of truth:
+
+- **[`CLAUDE.md`](CLAUDE.md)** — Points Claude Code to `AGENTS.md` + `.antigravity/rules.md` with a compact tool/model mapping (`ask_question` → `AskUserQuestion`, `view_file` → `Read`, `Browser Subagent` → Playwright/Chrome MCP, `HARNESS_MODEL_*` → `inherit`/`haiku`/`sonnet`/`opus`).
+- **[`.claude/skills/*/SKILL.md`](.claude/skills/)** — Cross-platform thin pointer wrappers exposing the exact same slash commands (`/project-configuration`, `/goal-authoring`, `/draft-goal`, `/goal`, `/swarm`, `/verify`, `/close-goal`, etc.) with 1:1 parity mechanically verified by `E4-04`.
+- **[`.claude/agents/verifier.md`](.claude/agents/verifier.md)** — Native read-only `T5` Verifier subagent (`disallowedTools: [Edit, Write, NotebookEdit]`).
+- **[`.claude/settings.json`](.claude/settings.json)** — Native `PreToolUse` hook calling `scripts/claude-protected-hook.sh` on `Edit|Write` to block edits to locked `T1` protected paths *before* touching disk. Keep personal overrides in `.claude/settings.local.json`.
 
 ---
 
@@ -110,10 +122,10 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 | Track | Scope | Command |
 | :--- | :--- | :--- |
-| **`E1`** | 18 offline mechanical fault-injection checks (including `--verify-red`, `goal-status`, `sync-harness`, `check-t5-media`, concurrent locks, atomic commits, and hooks) | `./evals/run-evals.sh --track e1` |
+| **`E1`** | 19 offline mechanical fault-injection checks (including `--verify-red`, `goal-status`, `sync-harness`, `check-t5-media`, `claude-protected-hook`, concurrent locks, atomic commits, and hooks) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
-| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, 6 Tier-1 `docs/` files `<= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines, `docs/system/*.md <= 150` lines/file, `docs/BACKLOG.md <= 60` lines) & harness integrity | `./evals/run-evals.sh --track e4` |
+| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, 6 Tier-1 `docs/` files `<= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines, `docs/system/*.md <= 150` lines/file, `docs/BACKLOG.md <= 60` lines) & harness/Claude adapter parity | `./evals/run-evals.sh --track e4` |
 | **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
 
 [`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` on all PRs and `goal/**` branches, and runs fail-closed `./scripts/pre-merge-check.sh` on every cloned/adopting repository.
@@ -124,11 +136,16 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 ```text
 .
-├── AGENTS.md                        # Top-level Antigravity operating manual
+├── AGENTS.md                        # Top-level Antigravity operating manual (canonical)
+├── CLAUDE.md                        # Thin Claude Code adapter + tool/model mapping
 ├── .antigravity/rules.md            # Always-on workspace rules (<= 10 rules)
 ├── .agents/
-│   ├── skills/                      # Specialist role skills (orchestrator, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
-│   └── workflows/                   # Slash workflows (/goal, /draft-goal, /swarm, /verify, /close-goal)
+│   ├── skills/                      # Canonical specialist role skills (orchestrator, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
+│   └── workflows/                   # Canonical slash workflows (/goal, /draft-goal, /swarm, /verify, /close-goal)
+├── .claude/
+│   ├── settings.json                # PreToolUse hook blocking locked T1 protected paths (exit 2)
+│   ├── agents/verifier.md           # Native read-only T5 Verifier subagent
+│   └── skills/                      # Thin cross-platform pointer wrappers (1:1 parity with .agents/)
 ├── docs/                            # Curated Tier-1 docs (6 core files <= 6,000 tokens; ACTIVE_STATE.md <= 40 lines)
 │   ├── BACKLOG.md                   # Optional Tier-2 backlog for deferred epic slices & non-blocking T5 debt (<= 60 lines; E4-09)
 │   ├── design/UI_UX.md              # Optional Tier-2 UI/UX design contract (<= 100 lines; delete if headless)

@@ -108,19 +108,20 @@ sync_file() {
 
 # Strictly allow-listed harness-owned core paths ONLY.
 # NEVER touches scripts/harness.env, docs/, goals/GOAL-XXX/, .agents/skills/project-lessons/,
-# .github/workflows/, README.md, or app source.
+# .claude/settings.local.json, .github/workflows/, README.md, or app source.
 sync_file "AGENTS.md"
+sync_file "CLAUDE.md"
 sync_file ".antigravity/rules.md"
 
 while IFS= read -r rel; do
   [[ -z "$rel" ]] && continue
   case "$rel" in
-    .agents/skills/project-lessons/*) continue ;;
+    .agents/skills/project-lessons/*|.claude/settings.local.json) continue ;;
   esac
   sync_file "$rel"
 done < <(
   cd "$UPSTREAM_DIR"
-  find .agents goals/GOAL-TEMPLATE evals -type f 2>/dev/null | sed 's|^\./||' | sort
+  find .agents .claude goals/GOAL-TEMPLATE evals -type f 2>/dev/null | sed 's|^\./||' | sort
   find scripts -maxdepth 1 -type f -name '*.sh' 2>/dev/null | sort
 )
 

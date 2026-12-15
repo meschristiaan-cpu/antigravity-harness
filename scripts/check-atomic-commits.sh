@@ -152,7 +152,7 @@ while IFS= read -r sha; do
       non_lock_count=$((non_lock_count + 1))
     fi
     case "$f" in
-      .agents/*|.antigravity/*|scripts/harness.env|scripts/*.sh|.github/*)
+      .agents/*|.antigravity/*|.claude/*|CLAUDE.md|scripts/harness.env|scripts/*.sh|.github/*)
         has_harness_ctl=1
         ;;
       src/*|app/*|lib/*|pkg/*|cmd/*|frontend/*|backend/*)

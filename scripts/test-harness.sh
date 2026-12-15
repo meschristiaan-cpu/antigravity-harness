@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (18 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (19 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (18 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (19 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -580,10 +580,12 @@ set +e
 (
   # Prepare mock upstream repo
   cd "$R17_UP"
-  mkdir -p .antigravity .agents/skills/demo goals/GOAL-TEMPLATE evals
+  mkdir -p .antigravity .agents/skills/demo .claude/agents goals/GOAL-TEMPLATE evals
   echo "# Upstream AGENTS v2" > AGENTS.md
+  echo "# Upstream CLAUDE v2" > CLAUDE.md
   echo "# Upstream Rules v2" > .antigravity/rules.md
   echo "# Demo Skill v2" > .agents/skills/demo/SKILL.md
+  echo "# Verifier Agent v2" > .claude/agents/verifier.md
   echo "# Upstream Template" > goals/GOAL-TEMPLATE/spec.md
   cat > evals/run-evals.sh <<'EOF'
 #!/usr/bin/env bash
@@ -594,42 +596,46 @@ EOF
   echo "# UPSTREAM PRODUCT SHOULD NOT OVERWRITE" > docs/PRODUCT.md
   git add -A && git commit -q -m "chore(upstream): release harness v2"
 
-  # Prepare downstream adopting repo with project-owned config, docs & project-lessons
+  # Prepare downstream adopting repo with project-owned config, docs, project-lessons & local Claude settings
   cd "$R17_DOWN"
-  mkdir -p .agents/skills/project-lessons
+  mkdir -p .agents/skills/project-lessons .claude
   echo "# Old AGENTS v1" > AGENTS.md
   echo 'HARNESS_BUILD_CMD="custom-project-build"' > scripts/harness.env
   echo "# My Real App Product" > docs/PRODUCT.md
   echo "# Project-specific SQLite lock lesson" > .agents/skills/project-lessons/SKILL.md
+  echo '{"local_override": true}' > .claude/settings.local.json
   git add -A && git commit -q -m "chore(project): configure real project"
 
   # 1) --dry-run must NOT modify AGENTS.md
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main --dry-run >/dev/null 2>&1; rc_dry=$?
   grep -q "Old AGENTS v1" AGENTS.md; rc_dry_unchanged=$?
 
-  # 2) Real sync updates AGENTS.md & .agents/ while preserving harness.env, docs/, and project-lessons/
+  # 2) Real sync updates AGENTS.md, CLAUDE.md, .agents/ & .claude/ while preserving harness.env, docs/, project-lessons/, and settings.local.json
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_sync=$?
   grep -q "Upstream AGENTS v2" AGENTS.md; rc_agents_updated=$?
+  grep -q "Upstream CLAUDE v2" CLAUDE.md; rc_claude_updated=$?
   test -f .agents/skills/demo/SKILL.md; rc_skill_synced=$?
+  test -f .claude/agents/verifier.md; rc_claude_agent_synced=$?
   grep -q 'custom-project-build' scripts/harness.env; rc_env_preserved=$?
   grep -q "My Real App Product" docs/PRODUCT.md; rc_docs_preserved=$?
   grep -q "Project-specific SQLite lock lesson" .agents/skills/project-lessons/SKILL.md; rc_lessons_preserved=$?
+  grep -q '"local_override": true' .claude/settings.local.json; rc_local_preserved=$?
 
   # 3) Locked branch MUST block sync-harness.sh with exit 2
   git add -A && git commit -q -m "chore(harness): sync core v2"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_locked_blocked=$?
 
-  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_skill_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_locked_blocked == 2 )); then
+  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_claude_updated == 0 && rc_skill_synced == 0 && rc_claude_agent_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_local_preserved == 0 && rc_locked_blocked == 2 )); then
     exit 0
   fi
-  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated sk=$rc_skill_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved locked=$rc_locked_blocked" >&2
+  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated cl=$rc_claude_updated sk=$rc_skill_synced ca=$rc_claude_agent_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved local=$rc_local_preserved locked=$rc_locked_blocked" >&2
   exit 1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-17 sync-harness.sh updates core paths, preserves harness.env/docs/project-lessons, and blocks when locked (exit 2)"
+  pass "E1-17 sync-harness.sh updates core + Claude adapter paths, preserves project files/settings.local.json, and blocks when locked (exit 2)"
 else
   fail "E1-17 sync-harness.sh fault-injection test failed"
 fi
@@ -680,7 +686,52 @@ else
   fail "E1-18 check-t5-media.sh fault-injection test failed"
 fi
 
-echo "E1 Summary: ${PASSED}/18 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-19: claude-protected-hook.sh allows unlocked/non-protected edits and blocks locked protected paths (exit 2)
+# ------------------------------------------------------------------------------
+R19="$TMP_BASE/r19"
+init_sandbox_repo "$R19"
+set +e
+(
+  cd "$R19"
+  git checkout -q -b goal/GOAL-001
+
+  # 1) Unlocked repo allows editing contract test
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"tests/app_contract.test"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_unlocked=$?
+
+  # Lock T1
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+
+  # 2) Locked repo allows editing non-protected app file, domain contract model, .claude/ wrapper, and non-file payload
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"src/app.txt"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_app_ok=$?
+  printf '{"tool_name":"Write","tool_input":{"file_path":"src/models/contract.ts"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_domain_ok=$?
+  printf '{"tool_name":"Edit","tool_input":{"file_path":".claude/skills/contract-red-lock/SKILL.md"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_claude_ok=$?
+  printf '{"tool_name":"Edit","tool_input":{}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_empty_ok=$?
+
+  # 3) Locked repo blocks relative & absolute paths to protected files (exit 2)
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"tests/app_contract.test"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_rel_contract=$?
+  printf '{"tool_name":"Write","tool_input":{"file_path":"%s/tests/app_contract.test"}}' "$R19" | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_abs_contract=$?
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"./goals/GOAL-001/spec.md"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_spec=$?
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"docs/INVARIANTS.md"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_inv=$?
+  printf '{"tool_name":"Write","tool_input":{"file_path":"scripts/harness.env"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_env=$?
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"scripts/tdd-loop.sh"}}' | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_sh=$?
+
+  if (( rc_unlocked == 0 && rc_app_ok == 0 && rc_domain_ok == 0 && rc_claude_ok == 0 && rc_empty_ok == 0 \
+     && rc_rel_contract == 2 && rc_abs_contract == 2 && rc_spec == 2 && rc_inv == 2 && rc_env == 2 && rc_sh == 2 )); then
+    exit 0
+  fi
+  echo "DEBUG: unl=$rc_unlocked app=$rc_app_ok dom=$rc_domain_ok cl=$rc_claude_ok emp=$rc_empty_ok relc=$rc_rel_contract absc=$rc_abs_contract spec=$rc_spec inv=$rc_inv env=$rc_env sh=$rc_sh" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-19 claude-protected-hook.sh allows unlocked/non-protected edits and blocks locked protected paths before disk write (exit 2)"
+else
+  fail "E1-19 claude-protected-hook.sh fault-injection test failed"
+fi
+
+echo "E1 Summary: ${PASSED}/19 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi
