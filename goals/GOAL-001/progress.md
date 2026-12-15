@@ -1,6 +1,6 @@
 # Goal Progress: `GOAL-001`
 
-- **Current Phase:** `T3b` (Building Inertia React UI)
+- **Current Phase:** `T4` (Full Pyramid & Redteam)
 - **Execution Mode:** `[MODE: TEAMWORK]` (`[HIGH_RISK_ZERO_TRUST]`)
 - **Branch:** `goal/GOAL-001`
 - **T1 Lock Commit (`harness-t1`):** `2e88df1` (tag `harness-t1/GOAL-001`)
@@ -12,7 +12,7 @@
 - [x] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
 - [x] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [x] `T3` API/persistence implementation green via `./scripts/tdd-loop.sh` & committed atomically
-- [ ] `T3b` UI/client implementation green via `./scripts/tdd-loop.sh` & committed atomically
+- [x] `T3b` UI/client implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T4` Full test pyramid (`cargo test` + `tests/kanban_redteam.rs` + `./scripts/pre-merge-check.sh`) green & committed atomically (`[ROLE: REDTEAM]` required for `[HIGH_RISK_ZERO_TRUST]`)
 - [ ] `T5` `[ROLE: VERIFIER]` fresh read-only diff + atomic commit audit (`./scripts/check-atomic-commits.sh`) + Browser Subagent QA (screenshots + demo video inspected via `view_file`, persisted to `docs/media/goal-001/`) passed
 - [ ] `T6` `[ROLE: LEARNER]` automatic `retrospective-learn` pass + `[ROLE: CURATOR]` Tier-1 docs updated, ADRs promoted, `goals/GOAL-001/` removed & committed atomically

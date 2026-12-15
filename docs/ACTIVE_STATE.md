@@ -2,7 +2,7 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Executing `GOAL-001` (`T3b` Inertia UI)
+- **Harness Status:** Executing `GOAL-001` (`T4` Pyramid + Redteam)
 - **Active Goal:** `GOAL-001` — Authenticated Kanban MVP (Boards, Columns, and Task Cards)
 - **Active Branch:** `goal/GOAL-001`
 - **Execution Mode:** `TEAMWORK` (`[HIGH_RISK_ZERO_TRUST]`)
@@ -10,7 +10,7 @@
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured — Laravel Rust + SQLite + Inertia/React)
 
 ## Current Focus
-- `T3` complete; implementing `T3b` Inertia React UI.
+- `T3b` complete; running `T4` full test pyramid + `[ROLE: REDTEAM]` probes (`tests/kanban_redteam.rs`).
 
 ## Active Risks / Blockers
 - _(None)_
