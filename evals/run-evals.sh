@@ -150,7 +150,8 @@ run_e4() {
   done
 
   # Verify 1:1 .claude/skills/<name>/SKILL.md wrapper parity for every canonical skill & workflow
-  local skill_dir skill_name wf_file wf_name
+  # (mapping goal -> run-goal and verify -> verify-goal to avoid shadowing Claude Code built-ins)
+  local skill_dir skill_name wf_file wf_name claude_wf_name
   for skill_dir in .agents/skills/*/; do
     [[ -d "$skill_dir" ]] || continue
     skill_name="$(basename "$skill_dir")"
@@ -160,7 +161,21 @@ run_e4() {
   for wf_file in .agents/workflows/*.md; do
     [[ -f "$wf_file" ]] || continue
     wf_name="$(basename "$wf_file" .md)"
-    [[ -f ".claude/skills/${wf_name}/SKILL.md" ]] || missing_files+=(".claude/skills/${wf_name}/SKILL.md")
+    case "$wf_name" in
+      goal) claude_wf_name="run-goal" ;;
+      verify) claude_wf_name="verify-goal" ;;
+      *) claude_wf_name="$wf_name" ;;
+    esac
+    [[ -f ".claude/skills/${claude_wf_name}/SKILL.md" ]] || missing_files+=(".claude/skills/${claude_wf_name}/SKILL.md")
+  done
+
+  # Guard against shadowing Claude Code's built-in /goal or bundled /verify commands
+  local shadowed_cmds=()
+  local reserved_cmd
+  for reserved_cmd in goal verify; do
+    if [[ -f ".claude/skills/${reserved_cmd}/SKILL.md" ]] && grep -q '\.agents/workflows/' ".claude/skills/${reserved_cmd}/SKILL.md" 2>/dev/null; then
+      shadowed_cmds+=(".claude/skills/${reserved_cmd}/SKILL.md")
+    fi
   done
 
   local non_exec=()
@@ -170,14 +185,17 @@ run_e4() {
     [[ -x "$sh_file" ]] || non_exec+=("$sh_file")
   done
 
-  if (( ${#missing_files[@]} == 0 && ${#non_exec[@]} == 0 )); then
-    echo "  [PASS] E4-04 Complete harness structure + Claude adapter parity present and all *.sh scripts executable"
+  if (( ${#missing_files[@]} == 0 && ${#non_exec[@]} == 0 && ${#shadowed_cmds[@]} == 0 )); then
+    echo "  [PASS] E4-04 Complete harness structure + collision-free Claude adapter parity present and all *.sh scripts executable"
   else
     if (( ${#missing_files[@]} > 0 )); then
       echo "  [FAIL] E4-04 Missing required files: ${missing_files[*]}" >&2
     fi
     if (( ${#non_exec[@]} > 0 )); then
       echo "  [FAIL] E4-04 Non-executable scripts: ${non_exec[*]}" >&2
+    fi
+    if (( ${#shadowed_cmds[@]} > 0 )); then
+      echo "  [FAIL] E4-04 Harness wrappers shadow Claude Code built-in/bundled commands: ${shadowed_cmds[*]} (use run-goal/verify-goal)" >&2
     fi
     failures=$((failures + 1))
   fi

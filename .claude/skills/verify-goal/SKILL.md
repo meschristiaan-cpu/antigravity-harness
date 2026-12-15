@@ -1,6 +1,6 @@
 ---
-name: verify
-description: Run T5 fresh clean-context read-only diff audit plus live UI verification of [MANUAL] QA items.
+name: verify-goal
+description: Run T5 fresh clean-context read-only diff audit plus live UI verification of [MANUAL] QA items (named /verify-goal to avoid shadowing Claude Code's bundled /verify skill).
 disable-model-invocation: true
 ---
 

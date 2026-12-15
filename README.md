@@ -111,8 +111,9 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 The harness works out of the box in **Claude Code** via a thin, zero-duplication adapter that keeps `.agents/` as the sole canonical source of truth:
 
-- **[`CLAUDE.md`](CLAUDE.md)** — Points Claude Code to `AGENTS.md` + `.antigravity/rules.md` with a compact tool/model mapping (`ask_question` → `AskUserQuestion`, `view_file` → `Read`, `Browser Subagent` → Playwright/Chrome MCP, `HARNESS_MODEL_*` → `inherit`/`haiku`/`sonnet`/`opus`).
-- **[`.claude/skills/*/SKILL.md`](.claude/skills/)** — Cross-platform thin pointer wrappers exposing the exact same slash commands (`/project-configuration`, `/goal-authoring`, `/draft-goal`, `/goal`, `/swarm`, `/verify`, `/close-goal`, etc.) with 1:1 parity mechanically verified by `E4-04`.
+- **[`CLAUDE.md`](CLAUDE.md)** — Automatically inlines `@AGENTS.md` and `@.antigravity/rules.md` at session startup and provides a compact tool/model mapping (`ask_question` → `AskUserQuestion`, `view_file` → `Read`, `Browser Subagent` → Playwright/Chrome MCP, `HARNESS_MODEL_*` → `inherit`/`haiku`/`sonnet`/`opus`).
+- **[`.claude/skills/*/SKILL.md`](.claude/skills/)** — Cross-platform thin pointer wrappers exposing `/project-configuration`, `/goal-authoring`, `/draft-goal`, `/run-goal`, `/swarm`, `/verify-goal`, `/close-goal`, and all specialist skills (collision-free with Claude Code's built-in `/goal` loop and bundled `/verify` skill; parity and non-shadowing verified by `E4-04`).
+- **Native `/goal` pairing** — Because `/goal` is left unshadowed, you can combine Claude Code's built-in evaluator loop with the harness: `/goal Execute GOAL-001 end-to-end (T1-T6) following .agents/workflows/goal.md until T6 closes and ./scripts/pre-merge-check.sh passes`.
 - **[`.claude/agents/verifier.md`](.claude/agents/verifier.md)** — Native read-only `T5` Verifier subagent (`disallowedTools: [Edit, Write, NotebookEdit]`).
 - **[`.claude/settings.json`](.claude/settings.json)** — Native `PreToolUse` hook calling `scripts/claude-protected-hook.sh` on `Edit|Write` to block edits to locked `T1` protected paths *before* touching disk. Keep personal overrides in `.claude/settings.local.json`.
 
