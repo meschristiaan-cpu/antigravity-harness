@@ -108,21 +108,36 @@ sync_file() {
 
 # Strictly allow-listed harness-owned core paths ONLY.
 # NEVER touches scripts/harness.env, docs/, goals/GOAL-XXX/, .agents/skills/project-lessons/,
-# .github/workflows/, README.md, or app source.
+# .claude/settings.local.json, .github/workflows/, README.md, or app source.
 sync_file "AGENTS.md"
+sync_file "CLAUDE.md"
 sync_file ".antigravity/rules.md"
 
 while IFS= read -r rel; do
   [[ -z "$rel" ]] && continue
   case "$rel" in
-    .agents/skills/project-lessons/*) continue ;;
+    .agents/skills/project-lessons/*|.claude/settings.local.json) continue ;;
   esac
   sync_file "$rel"
 done < <(
   cd "$UPSTREAM_DIR"
-  find .agents goals/GOAL-TEMPLATE evals -type f 2>/dev/null | sed 's|^\./||' | sort
+  find .agents .claude goals/GOAL-TEMPLATE evals -type f 2>/dev/null | sed 's|^\./||' | sort
   find scripts -maxdepth 1 -type f -name '*.sh' 2>/dev/null | sort
 )
+
+# Remove deprecated v1.4.0 harness wrappers that shadowed Claude Code's built-in /goal & bundled /verify
+# (only removes files pointing to .agents/workflows/, never user/Claude-generated recipes)
+for deprecated_wrapper in ".claude/skills/goal/SKILL.md" ".claude/skills/verify/SKILL.md"; do
+  if [[ -f "${REPO_ROOT}/${deprecated_wrapper}" ]] && grep -q '\.agents/workflows/' "${REPO_ROOT}/${deprecated_wrapper}" 2>/dev/null; then
+    if (( DRY_RUN == 1 )); then
+      echo "  [dry-run remove] ${deprecated_wrapper}"
+    else
+      rm -f "${REPO_ROOT}/${deprecated_wrapper}"
+      rmdir "$(dirname "${REPO_ROOT}/${deprecated_wrapper}")" 2>/dev/null || true
+      echo "  [removed] ${deprecated_wrapper}"
+    fi
+  fi
+done
 
 if (( DRY_RUN == 1 )); then
   echo "OK: Dry run complete (no files modified; scripts/harness.env and docs/ untouched)."
