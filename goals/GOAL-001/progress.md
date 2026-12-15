@@ -1,16 +1,16 @@
 # Goal Progress: `GOAL-001`
 
-- **Current Phase:** `T0c` (Drafted — awaiting 30-second human sign-off)
+- **Current Phase:** `T3` (Implementing API & Auth)
 - **Execution Mode:** `[MODE: TEAMWORK]` (`[HIGH_RISK_ZERO_TRUST]`)
 - **Branch:** `goal/GOAL-001`
-- **T1 Lock Commit (`harness-t1`):** _(Pending `lock-t1.sh`)_
+- **T1 Lock Commit (`harness-t1`):** `2e88df1` (tag `harness-t1/GOAL-001`)
 
 ## Stage Checklist
 - [x] `T0a` `[ROLE: DECOMPOSER]` — Non-goals checked, sliced, candidate `AC-1..N` & open branches defined
 - [x] `T0b` `[ROLE: EXPLORER]` — Codebase read-only discovery, mode selected & Grill-Me design interview resolved (`ask_question`)
-- [ ] `T0c` `[ROLE: PLANNER]` — Goal artifacts + Grill-Me decisions authored & user sign-off received
-- [ ] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
-- [ ] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
+- [x] `T0c` `[ROLE: PLANNER]` — Goal artifacts + Grill-Me decisions authored & user sign-off received
+- [x] `T1` `[ROLE: ARCHITECT]` — Interfaces + Red `*contract*` tests committed atomically & `lock-t1.sh` run
+- [x] `T2` Domain implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3` API/persistence implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T3b` UI/client implementation green via `./scripts/tdd-loop.sh` & committed atomically
 - [ ] `T4` Full test pyramid (`cargo test` + `tests/kanban_redteam.rs` + `./scripts/pre-merge-check.sh`) green & committed atomically (`[ROLE: REDTEAM]` required for `[HIGH_RISK_ZERO_TRUST]`)
