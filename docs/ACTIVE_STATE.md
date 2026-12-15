@@ -2,7 +2,7 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Executing `GOAL-001` (`T5` Verification)
+- **Harness Status:** Executing `GOAL-001` (`T6` Closeout)
 - **Active Goal:** `GOAL-001` — Authenticated Kanban MVP (Boards, Columns, and Task Cards)
 - **Active Branch:** `goal/GOAL-001`
 - **Execution Mode:** `TEAMWORK` (`[HIGH_RISK_ZERO_TRUST]`)
@@ -10,7 +10,7 @@
 - **Build/Lint/Test Config:** `scripts/harness.env` (configured — Laravel Rust + SQLite + Inertia/React)
 
 ## Current Focus
-- `T4` full test pyramid & `[ROLE: REDTEAM]` probes (`tests/kanban_redteam.rs`, 9/9) green; ready for `T5` `[ROLE: VERIFIER]` + Browser Subagent QA.
+- `T5` `VERDICT: PASS` (code audit + live Browser QA + media verified); running `T6` learn & curated closeout.
 
 ## Active Risks / Blockers
 - _(None)_
