@@ -23,6 +23,9 @@ fi
 
 cd "$REPO_ROOT"
 
+# The lock tag prefix comes from harness.env only, never from the caller's environment
+# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
+unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
@@ -61,9 +64,16 @@ resolve_lock_tag() {
     fi
   fi
 
+  # On a goal/<GOAL-ID> branch only that goal's own tag applies: a new goal branched
+  # from a commit that still carries another goal's unreleased tag must not inherit it.
+  local on_goal_branch=0
+  [[ "$branch" =~ ^goal/GOAL- ]] && on_goal_branch=1
+
   # 3. Ancestor goal-scoped tag reachable from HEAD (safe across concurrent branches)
-  local merged_tag
-  merged_tag="$(git tag --merged HEAD --sort=-creatordate --list "${TAG_PREFIX}/*" 2>/dev/null | head -n 1 || true)"
+  local merged_tag=""
+  if (( on_goal_branch == 0 )); then
+    merged_tag="$(git tag --merged HEAD --sort=-creatordate --list "${TAG_PREFIX}/*" 2>/dev/null | head -n 1 || true)"
+  fi
   if [[ -n "$merged_tag" ]]; then
     echo "$merged_tag"
     return

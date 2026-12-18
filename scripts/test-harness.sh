@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (19 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (22 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -731,7 +731,97 @@ else
   fail "E1-19 claude-protected-hook.sh fault-injection test failed"
 fi
 
-echo "E1 Summary: ${PASSED}/19 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-20: tdd-loop.sh counter survives an unrelated passing command; failure output is tailed to a log
+# ------------------------------------------------------------------------------
+R20="$TMP_BASE/r20"
+init_sandbox_repo "$R20"
+set +e
+(
+  cd "$R20"
+  export HARNESS_MAX_LOOP_ATTEMPTS=3
+  ./scripts/tdd-loop.sh "echo boom-output; false" >/dev/null 2>"$R20.err"; rc1=$?
+  ./scripts/tdd-loop.sh "true" >/dev/null 2>&1; rc_other=$?
+  kept="$(head -n 1 .git/harness-loop-attempts 2>/dev/null)"
+  grep -q boom-output "$R20.err"; tailed=$?
+  test -f .git/harness-tdd-loop.log; has_log=$?
+  ./scripts/tdd-loop.sh "echo boom-output; false" >/dev/null 2>&1; rc2=$?
+  ./scripts/tdd-loop.sh "echo boom-output; false" >/dev/null 2>&1; rc3=$?
+  if (( rc1 == 1 && rc_other == 0 && tailed == 0 && has_log == 0 && rc2 == 1 && rc3 == 3 )) && [[ "$kept" == "1" ]]; then
+    exit 0
+  fi
+  echo "DEBUG: rc1=$rc1 other=$rc_other kept=$kept tailed=$tailed log=$has_log rc2=$rc2 rc3=$rc3" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-20 tdd-loop.sh keeps the circuit-breaker count when an unrelated command passes and tails failure output"
+else
+  fail "E1-20 tdd-loop.sh counter-reset bypass or output tailing check failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-21: Lock scoping: goal branch ignores other goals' ancestor tags; exported HARNESS_T1_TAG cannot disable the lock
+# ------------------------------------------------------------------------------
+R21="$TMP_BASE/r21"
+init_sandbox_repo "$R21"
+set +e
+(
+  cd "$R21"
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  echo "tamper" >> docs/INVARIANTS.md
+  HARNESS_T1_TAG=bogus ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_env=$?
+  git checkout -q -- docs/INVARIANTS.md
+  git checkout -q -b goal/GOAL-002
+  mkdir -p goals/GOAL-002
+  echo "# Spec GOAL-002" > goals/GOAL-002/spec.md
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_new_goal=$?
+  if (( rc_env == 2 && rc_new_goal == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: env=$rc_env new_goal=$rc_new_goal" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-21 Goal branches only honor their own lock tag and HARNESS_T1_TAG env overrides are ignored"
+else
+  fail "E1-21 Lock tag scoping check failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-22: lock-t1.sh on a diverged goal branch requires the goal's own contract test change
+# ------------------------------------------------------------------------------
+R22="$TMP_BASE/r22"
+init_sandbox_repo "$R22"
+set +e
+(
+  cd "$R22"
+  git checkout -q -b goal/GOAL-002
+  mkdir -p goals/GOAL-002
+  echo "# Spec GOAL-002" > goals/GOAL-002/spec.md
+  git add -A && git commit -q -m "docs(GOAL-002): add spec"
+  ./scripts/lock-t1.sh GOAL-002 >/dev/null 2>&1; rc_stale=$?
+  echo "contract_v2=true" > tests/board_contract.test
+  git add -A && git commit -q -m "test(GOAL-002): lock T1 board contract"
+  ./scripts/lock-t1.sh GOAL-002 >/dev/null 2>&1; rc_fresh=$?
+  if (( rc_stale == 1 && rc_fresh == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: stale=$rc_stale fresh=$rc_fresh" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-22 lock-t1.sh rejects goals that only inherit earlier contract tests"
+else
+  fail "E1-22 lock-t1.sh contract scoping check failed"
+fi
+
+echo "E1 Summary: ${PASSED}/22 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi

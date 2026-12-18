@@ -71,7 +71,7 @@ if (( ${#subdirs[@]} > 0 )); then
   done
 else
   # Treat MEDIA_ROOT itself as a single goal media directory if it contains any files
-  if find "$MEDIA_ROOT" -maxdepth 1 -type f | grep -q .; then
+  if [[ -n "$(find "$MEDIA_ROOT" -maxdepth 1 -type f -print -quit)" ]]; then
     TARGET_DIRS+=("${MEDIA_ROOT%/}")
   fi
 fi

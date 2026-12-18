@@ -7,15 +7,16 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
 
 ## Hard Constraints
 1. **Never write application or test code.** The Orchestrator only reads state, updates `docs/ACTIVE_STATE.md` / `goals/GOAL-XXX/progress.md` control markers, runs gate scripts, manages git branches/worktrees, and dispatches specialist roles.
-2. **State-First Entry (Crash-Safe Resumption):** On every `/goal` entry or resume, run `./scripts/goal-status.sh` first to read live Git ground truth (branch, lock SHA, commits since lock, loop attempts, protected-path status), then read `docs/ACTIVE_STATE.md` and (if an active goal exists) `goals/GOAL-XXX/spec.md` and `goals/GOAL-XXX/progress.md`.
+2. **State-First Entry (Crash-Safe Resumption):** On every `/goal` entry or resume, run `./scripts/goal-status.sh` first to read live Git ground truth (branch, lock SHA, commits since lock, loop attempts, protected-path status), then read `docs/ACTIVE_STATE.md`, `.agents/skills/project-lessons/SKILL.md` (if present; this is where `retrospective-learn` writes repo-specific lessons), and (if an active goal exists) `goals/GOAL-XXX/spec.md` and `goals/GOAL-XXX/progress.md`.
 3. **Mechanical Gate Authority:** Never waive a failing `./scripts/check-protected-paths.sh` (`exit 2`), `./scripts/tdd-loop.sh` circuit breaker (`exit 3`), `./scripts/check-atomic-commits.sh` violation (`exit 4`), or `./scripts/pre-merge-check.sh` failure.
 4. **Per-Agent Model Routing (`scripts/harness.env`):** Default every subagent and `/swarm` worker to `HARNESS_DEFAULT_MODEL` (`inherit`), honoring any explicit `HARNESS_MODEL_<ROLE>` override in `scripts/harness.env` (`HARNESS_MODEL_BROWSER` defaults to `flash`). Never switch tiers on your own unless configured in `scripts/harness.env` or explicitly requested by the user.
 
 ## Mode Selection Matrix
 | Mode | Criteria | Path |
 | :--- | :--- | :--- |
-| **`[MODE: SINGLE_AGENT]`** (~15%) | Localized 1–2 file fix; **zero** schema, invariant, or public contract changes. | Direct specialist edit $\rightarrow$ single atomic commit $\rightarrow$ `./scripts/pre-merge-check.sh` $\rightarrow$ automatic `retrospective-learn` pass (no-op if nothing qualifies). |
+| **`[MODE: SINGLE_AGENT]`** (~15%) | Localized 1–2 file fix; **zero** schema, invariant, or public contract changes. | Direct specialist edit $\rightarrow$ single atomic commit $\rightarrow$ `./scripts/pre-merge-check.sh` $\rightarrow$ friction check: load `retrospective-learn` only if a friction signal occurred (debugger `exit 3`, caught defect, user correction); otherwise report the clean-run line without loading it. |
 | **`[MODE: TEAMWORK]`** (~75–80%, **DEFAULT**) | Standard multi-layer feature or refactor. | `/draft-goal` (`T0a`–`T0c`) $\rightarrow$ `goal/GOAL-XXX` branch $\rightarrow$ `T1` + `lock-t1.sh` $\rightarrow$ sequential `T2` $\rightarrow$ `T3` $\rightarrow$ `T3b` $\rightarrow$ `T4` (atomic commit per track) $\rightarrow$ fresh `T5` `Verifier` + Browser Subagent QA $\rightarrow$ `T6` (`retrospective-learn` + `Curator`). |
+| **`[MODE: LITE]`** | `[STANDARD]` risk, one implementation track, no schema/invariant change. | `T1` + `lock-t1.sh` $\rightarrow$ one combined `T2`–`T4` track $\rightarrow$ `T5` `Verifier` (screenshots, no video) $\rightarrow$ short `T6`. See **Lite Mode** below. |
 | **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`, ~5–10%) | Strictly $\ge 3$ disjoint `Write` tracks behind a **locked** `harness-t1` contract. | Create worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` $\rightarrow$ parallel atomic track commits $\rightarrow$ fan-in merge on `goal/GOAL-XXX` $\rightarrow$ `T4` $\rightarrow$ `T5` $\rightarrow$ `T6` (`retrospective-learn` + `Curator`). |
 
 ## Dispatch Sequence (`T0`–`T6`)
@@ -39,6 +40,15 @@ description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /
    - On `VERDICT: PASS` for UI goals, if `HARNESS_COMMIT_DEMO_MEDIA=true` (default in `scripts/harness.env`), copy the verified screenshots and demo video into `${HARNESS_T5_DEMO_MEDIA_DIR:-docs/media}/goal-xxx/`, run `./scripts/check-t5-media.sh` (must exit `0`; blocks empty files, byte-identical duplicate PNGs, or oversized videos with `exit 5`), and land one atomic commit (`docs(GOAL-XXX): add T5 verification screenshots and demo video`) before `T6`.
 6. **`T6` Curated Closeout & Mandatory `/learn` Pass:**
    - Immediately after `T5` `VERDICT: PASS`, follow `.agents/workflows/close-goal.md` without pausing to ask the user to invoke `/close-goal` or `/learn`: verify `check-protected-paths.sh`, release `harness-t1/GOAL-XXX`, **automatically run `.agents/skills/retrospective-learn/SKILL.md`** (`[ROLE: LEARNER]`, default no-op if nothing clears the durability filter, always reporting its outcome), then run `[ROLE: CURATOR]` to update Tier-1 `docs/` in place, `git rm -r goals/GOAL-XXX/`, commit atomically, and pass `./scripts/check-atomic-commits.sh`, `./scripts/pre-merge-check.sh`, and `./evals/run-evals.sh --track hygiene`.
+
+## Lite Mode (`[MODE: LITE]`)
+Set in `spec.md` at `T0b`/sign-off, or by running `/goal-lite GOAL-XXX` (`.agents/workflows/goal-lite.md`). Keeps the guarantees (locked Red contract, tdd-loop circuit breaker, protected paths, fresh read-only `T5` Verifier, atomic commits) and drops the ceremony:
+1. **`T1`:** Unchanged (`contract-red-lock` + `./scripts/lock-t1.sh GOAL-XXX --verify-red "<cmd>"`).
+2. **One Implementation Track (`T2`–`T4`):** Implement in this session (no worker subagents, no per-track Write-scope split) through `./scripts/tdd-loop.sh`. Add integration/E2E tests only where an `AC` needs them, and run configured `HARNESS_INTEGRATION_CMD`/`HARNESS_E2E_CMD`. Land 1–2 atomic commits (`feat` + `test` if they separate cleanly).
+3. **`T5`:** Dispatch the fresh read-only Verifier as usual, with these changes: one screenshot per `[MANUAL]` item, **no demo video and no media commit**, and at most **1** remediation cycle (then halt).
+4. **`T6`:** Release the lock, apply the `retrospective-learn` friction gate (load the skill only if a signal occurred), update `docs/ACTIVE_STATE.md` and only the Tier-1 docs whose content actually changed, `git rm -r goals/GOAL-XXX/`, and commit once. Skip `pre-merge-check.sh` if `HEAD` has no non-`docs/`/`goals/` change since the Verifier's run; still run `check-atomic-commits.sh` and `./evals/run-evals.sh --track hygiene`.
+5. **Progress Updates:** Touch `goals/GOAL-XXX/progress.md` and `docs/ACTIVE_STATE.md` only at `T1` lock, `T5` verdict, and `T6`.
+6. **Escalate to `TEAMWORK`** (say so, then continue in full mode) if the work turns out to need a schema/invariant change, a second disjoint track, or `[HIGH_RISK_ZERO_TRUST]` handling.
 
 ## Hands-Off Autonomy & Legal Halt Conditions (`T1`–`T6`)
 Once the user signs off at `T0c` (or invokes `/goal GOAL-XXX`), execute **`T1` $\rightarrow$ `T6` completely hands-off in one uninterrupted run**. Halt and ask the user **only** on these 3 conditions:

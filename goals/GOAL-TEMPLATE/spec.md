@@ -4,7 +4,7 @@
 
 ## 1. Metadata
 - **Goal ID:** `GOAL-XXX`
-- **Execution Mode:** `[MODE: TEAMWORK]` *(default; change to `SINGLE_AGENT` or `ORCHESTRATED_PARALLEL` only if criteria met)*
+- **Execution Mode:** `[MODE: TEAMWORK]` *(default; change to `SINGLE_AGENT`, `LITE`, or `ORCHESTRATED_PARALLEL` only if criteria met)*
 - **Risk Tier:** `[STANDARD]` *(or `[HIGH_RISK_ZERO_TRUST]` to trigger `T4` `[ROLE: REDTEAM]`)*
 - **Branch:** `goal/GOAL-XXX`
 

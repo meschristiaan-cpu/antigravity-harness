@@ -18,6 +18,9 @@ fi
 
 cd "$REPO_ROOT"
 
+# The lock tag prefix comes from harness.env only, never from the caller's environment
+# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
+unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
