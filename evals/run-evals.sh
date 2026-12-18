@@ -279,11 +279,43 @@ run_e4() {
     echo "  [PASS] E4-09 ${backlog_file} not present (optional / 0/60 lines)"
   fi
 
+  # E4-10: Every GitHub Actions workflow file parses as valid YAML
+  # (an unquoted "key: value" inside a run: scalar silently breaks the whole workflow)
+  local wf_parser=""
+  if command -v ruby >/dev/null 2>&1; then
+    wf_parser="ruby"
+  elif command -v python3 >/dev/null 2>&1 && python3 -c 'import yaml' >/dev/null 2>&1; then
+    wf_parser="python3"
+  fi
+  local wf_found=0
+  local wf_bad=()
+  local wf_file
+  for wf_file in .github/workflows/*.yml .github/workflows/*.yaml; do
+    [[ -f "$wf_file" ]] || continue
+    wf_found=$((wf_found + 1))
+    [[ -n "$wf_parser" ]] || continue
+    if [[ "$wf_parser" == "ruby" ]]; then
+      ruby -ryaml -e 'YAML.safe_load(File.read(ARGV[0]))' "$wf_file" >/dev/null 2>&1 || wf_bad+=("$wf_file")
+    else
+      python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$wf_file" >/dev/null 2>&1 || wf_bad+=("$wf_file")
+    fi
+  done
+  if (( wf_found == 0 )); then
+    echo "  [PASS] E4-10 .github/workflows/*.yml not present (0 files)"
+  elif [[ -z "$wf_parser" ]]; then
+    echo "  [PASS] E4-10 Workflow YAML parse skipped (no ruby or python3+PyYAML available; ${wf_found} file(s))"
+  elif (( ${#wf_bad[@]} == 0 )); then
+    echo "  [PASS] E4-10 Workflow YAML parses cleanly (${wf_found} file(s) via ${wf_parser})"
+  else
+    echo "  [FAIL] E4-10 Invalid workflow YAML: ${wf_bad[*]}; quote run: scalars that contain ': '" >&2
+    failures=$((failures + 1))
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 9 hygiene checks passed."
+  echo "E4 Summary: All 10 hygiene checks passed."
   return 0
 }
 
