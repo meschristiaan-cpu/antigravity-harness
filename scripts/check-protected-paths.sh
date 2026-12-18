@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Mechanically block edits to protected paths once a T1 lock tag is pinned.
 # Resolves goal-scoped tags (harness-t1/GOAL-XXX) from optional arg, active
-# goal/GOAL-XXX (or swarm goal/GOAL-XXX-t2) branch, merged ancestor tag, or
+# goal/GOAL-XXX (or a track branch goal/GOAL-XXX-t2) branch, merged ancestor tag, or
 # legacy global harness-t1 fallback.
 #
 # Usage: ./scripts/check-protected-paths.sh [GOAL-ID]

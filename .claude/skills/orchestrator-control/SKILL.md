@@ -1,6 +1,6 @@
 ---
 name: orchestrator-control
-description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /draft-goal. Inspects state, selects execution mode (SINGLE_AGENT, TEAMWORK default, ORCHESTRATED_PARALLEL), enforces mechanical gates, and dispatches T0-T6 specialist roles.
+description: Top-level [ROLE: ORCHESTRATOR] control-plane router for /goal and /draft-goal. Inspects state, selects execution mode (SINGLE_AGENT, TEAMWORK default, LITE), enforces mechanical gates, and dispatches T0-T6 specialist roles.
 disable-model-invocation: true
 ---
 

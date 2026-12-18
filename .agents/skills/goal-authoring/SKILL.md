@@ -28,7 +28,6 @@ Execute all stages in order. Never write application or test code during `T0`.
    - `[MODE: SINGLE_AGENT]` only if 1–2 files with zero schema/invariant/contract changes.
    - `[MODE: TEAMWORK]` (**default**) for standard multi-layer features.
    - `[MODE: LITE]` for `[STANDARD]`-risk goals that fit one implementation track with no schema or invariant change (suggest it; the user can override at sign-off).
-   - `[MODE: ORCHESTRATED_PARALLEL]` (`/swarm`) **only** if ≥ 3 strictly disjoint `Write` tracks exist behind a lockable `T1` contract.
 
 ## Grill-Me Gate: Iterative Design Interview (Mandatory Before `T0c` Handoff)
 Before authoring `goals/GOAL-XXX/` and handing off the goal, run the `/grill-me` decision-tree interview on every unresolved branch still open after `T0b` (Antigravity: the native `/grill-me` skill; Claude Code: `.claude/skills/grill-me/SKILL.md`, which batches independent questions):

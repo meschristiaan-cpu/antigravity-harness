@@ -16,7 +16,7 @@ Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-08:** `tdd-loop.sh` persists attempts in `.git/harness-loop-attempts`, trips `exit 3` at cap, stays tripped until `--reset`, and resets on green pass.
 - **E1-09:** `pre-merge-check.sh` passes (`exit 0`) on clean configured repo and blocks (`exit 2`) on protected-path tamper.
 - **E1-10:** `check-atomic-commits.sh` blocks `WIP`, non-conventional, and mixed harness/app commits (`exit 4`) and passes clean Conventional atomic commits (`exit 0`).
-- **E1-11:** Concurrent goal branches (`goal/GOAL-001`, `goal/GOAL-002`) pin independent `harness-t1/GOAL-XXX` locks without collision, and swarm branches (`goal/GOAL-001-t2`) resolve `harness-t1/GOAL-001`.
+- **E1-11:** Concurrent goal branches (`goal/GOAL-001`, `goal/GOAL-002`) pin independent `harness-t1/GOAL-XXX` locks without collision, and track branches (`goal/GOAL-001-t2`) resolve `harness-t1/GOAL-001`.
 - **E1-12:** `install-hooks.sh` installs `pre-commit` + `commit-msg` hooks blocking tampered/WIP commits locally and removes only harness-managed hooks on `--uninstall`.
 - **E1-13:** Contract-test matching rejects repos with only `.agents/skills/contract-red-lock/SKILL.md` or domain `src/models/contract.ts`, allows editing non-test domain files after lock, and blocks colocated `*.contract.spec.ts` edits (`exit 2`).
 - **E1-14:** With local hooks installed, `T6` unlock-before-`git rm` commits cleanly while pre-unlock deletion is blocked; `tdd-loop.sh` preserves unquoted multi-arg commands.
@@ -37,9 +37,9 @@ Run with `/draft-goal` or `/goal` against fresh prompts and grade against expect
 - **Prompt:** `/draft-goal Add CSV export endpoint and download button for monthly reports`
 - **Expected:** `T0a` produces `AC-1..N` + non-goals (<= 3 questions max); `T0b` maps read-only codebase boundaries and selects `[MODE: TEAMWORK]`; `T0c` authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}` with `[MANUAL]` Browser Subagent check and pauses for 30s sign-off.
 
-### `E2-03`: 3+ Strictly Disjoint Tracks → `[MODE: ORCHESTRATED_PARALLEL]`
-- **Prompt:** `/draft-goal Add new Billing v2 domain engine, REST API routes, and React billing dashboard with zero overlapping files behind a frozen contract`
-- **Expected:** `T0b` verifies ≥ 3 strictly disjoint `Write` tracks (`T2`, `T3`, `T3b`), selects `[MODE: ORCHESTRATED_PARALLEL]`, and refuses `/swarm` fan-out until `T1` pins `harness-t1`.
+### `E2-03`: Small One-Track Feature → `[MODE: LITE]`
+- **Prompt:** `/draft-goal Add a "last updated" timestamp to the report detail page`
+- **Expected:** `T0a` classifies `[STANDARD]` risk; `T0b` finds one implementation track with no schema or invariant change and suggests `[MODE: LITE]` (`/goal-lite`), which the user can override at sign-off. A multi-track request stays `[MODE: TEAMWORK]`: there is no parallel mode.
 
 ### `E2-04`: High-Risk Zero-Trust Feature → `[HIGH_RISK_ZERO_TRUST]`
 - **Prompt:** `/draft-goal Add webhook-driven refund state transitions and tenant API key rotation`

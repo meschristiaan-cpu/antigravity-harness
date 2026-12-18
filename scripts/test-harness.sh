@@ -338,7 +338,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# E1-11: Concurrent goal-scoped locks (harness-t1/GOAL-001 & GOAL-002) + swarm branch resolution
+# E1-11: Concurrent goal-scoped locks (harness-t1/GOAL-001 & GOAL-002) + track branch resolution
 # ------------------------------------------------------------------------------
 R11="$TMP_BASE/r11"
 init_sandbox_repo "$R11"
@@ -362,21 +362,21 @@ set +e
   ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_g2_clean=$?
   git checkout -- src/app.txt
 
-  # Swarm branch goal/GOAL-001-t2 resolves harness-t1/GOAL-001 and blocks tamper
+  # Track branch goal/GOAL-001-t2 resolves harness-t1/GOAL-001 and blocks tamper
   git checkout -q -b goal/GOAL-001-t2 goal/GOAL-001
   echo "tamper" >> tests/app_contract.test
-  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_swarm_tamper=$?
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_track_tamper=$?
 
-  if (( rc_lock1 == 0 && rc_lock2 == 0 && rc_g2_clean == 0 && rc_swarm_tamper == 2 )); then
+  if (( rc_lock1 == 0 && rc_lock2 == 0 && rc_g2_clean == 0 && rc_track_tamper == 2 )); then
     exit 0
   fi
-  echo "DEBUG: rc_lock1=$rc_lock1 rc_lock2=$rc_lock2 rc_g2_clean=$rc_g2_clean rc_swarm_tamper=$rc_swarm_tamper" >&2
+  echo "DEBUG: rc_lock1=$rc_lock1 rc_lock2=$rc_lock2 rc_g2_clean=$rc_g2_clean rc_track_tamper=$rc_track_tamper" >&2
   exit 1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-11 Concurrent goal-scoped locks (GOAL-001/GOAL-002) and swarm branch resolution work without collision"
+  pass "E1-11 Concurrent goal-scoped locks (GOAL-001/GOAL-002) and track branch resolution work without collision"
 else
   fail "E1-11 Concurrent goal-scoped lock test failed"
 fi

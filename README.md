@@ -2,7 +2,7 @@
 
 A stack-agnostic operating manual, skill suite, mechanical guardrail system, and evaluation harness for **Google Antigravity** (with a thin native **Claude Code** adapter).
 
-Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-first TDD (`T1` lock), right-sized execution modes (`TEAMWORK` default, `SINGLE_AGENT` for small fixes, `ORCHESTRATED_PARALLEL` `/swarm` for 3+ disjoint tracks), script-owned bounded self-healing loops, independent read-only verification + Browser Subagent QA, and anti-bloat Tier-1 memory curation.
+Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-first TDD (`T1` lock), right-sized execution modes (`TEAMWORK` default, `SINGLE_AGENT` for small fixes, `LITE` for one-track goals), script-owned bounded self-healing loops, independent read-only verification + Browser Subagent QA, and anti-bloat Tier-1 memory curation.
 
 ---
 
@@ -64,14 +64,13 @@ The orchestrator executes **`T1` → `T6` completely hands-off** in one uninterr
 
 ## Control Plane & Execution Modes
 
-Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`), which **never** writes application or test code directly. It inspects `docs/ACTIVE_STATE.md` and `goals/GOAL-XXX/progress.md`, enforces mechanical gates, and routes work into one of four modes. The orchestrator file is a small core; each stage has its own card in `orchestrator-control/stages/`, read only when that stage starts, and the `Next:` line in `progress.md` tells a resumed run which card to load.
+Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`), which **never** writes application or test code directly. It inspects `docs/ACTIVE_STATE.md` and `goals/GOAL-XXX/progress.md`, enforces mechanical gates, and routes work into one of three modes. The orchestrator file is a small core; each stage has its own card in `orchestrator-control/stages/`, read only when that stage starts, and the `Next:` line in `progress.md` tells a resumed run which card to load.
 
 | Mode | Typical Share | When Used | Pipeline |
 | :--- | :---: | :--- | :--- |
 | **`[MODE: SINGLE_AGENT]`** | ~15% | Localized 1–2 file fix; zero schema, invariant, or contract changes | Direct edit → `./scripts/pre-merge-check.sh` → auto `retrospective-learn` |
 | **`[MODE: TEAMWORK]`** *(default)* | ~75–80% | Standard multi-layer features & refactors | `/draft-goal` (`T0a`–`T0c`) → `goal/GOAL-XXX` → `T1` lock → sequential `T2` → `T3` → `T3b` → `T4` → `/verify` (`T5`) → `T6` (`retrospective-learn` + `/close-goal`) |
 | **`[MODE: LITE]`** | — | `[STANDARD]` risk, one implementation track, no schema/invariant change | `/draft-goal` → `/goal-lite GOAL-XXX` → `T1` lock → one `T2`–`T4` track → `T5` Verifier (screenshots, no video) → short `T6` |
-| **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`) | ~5–10% | ≥ 3 strictly disjoint `Write` tracks behind a locked `T1` contract | `T1` lock → worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` → fan-in merge → `T4` → `/verify` (`T5`) → `T6` (`retrospective-learn` + `/close-goal`) |
 
 ---
 
@@ -96,7 +95,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 - **`./scripts/goal-status.sh`** — Read-only live Git ground-truth snapshot (branch, active goal, lock tag/SHA, commits since lock, remote sync, loop attempts, protected paths) run first by `[ROLE: ORCHESTRATOR]` for crash-safe resumption.
 - **`./scripts/lock-t1.sh <GOAL-ID> [--verify-red "<cmd>"] [--force]`** — Verifies clean working tree, `goals/<GOAL-ID>/spec.md`, tracked `*contract*` tests, merged `Depends on` goals (`exit 6`), and (with `--verify-red`) genuine Red failure, then pins a goal-scoped `harness-t1/<GOAL-ID>` git tag (`--force` reserved for the audited Contract Amendment Protocol).
-- **`./scripts/check-protected-paths.sh [GOAL-ID]`** — Auto-resolves `harness-t1/<GOAL-ID>` (including `/swarm` branches like `goal/GOAL-001-t2`, with legacy `harness-t1` fallback) and exits **`2`** if committed, staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
+- **`./scripts/check-protected-paths.sh [GOAL-ID]`** — Auto-resolves `harness-t1/<GOAL-ID>` (including track branches like `goal/GOAL-001-t2`, with legacy `harness-t1` fallback) and exits **`2`** if committed, staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
 - **`./scripts/claude-protected-hook.sh`** — Claude Code `PreToolUse` (`Edit|Write`) hook wired in [`.claude/settings.json`](.claude/settings.json); enforces the exact same `harness-t1` protected-path rules (`exit 2`) *before* a file write hits disk.
 - **`./scripts/check-atomic-commits.sh [base_ref]`** — Exits **`4`** if any unmerged commit uses `WIP`/`fixup!`/`squash!`, violates Conventional Commits (`<= 100` chars), exceeds `HARNESS_ATOMIC_MAX_FILES` (default `20`), or mixes harness control files with application source.
 - **`./scripts/check-t5-media.sh [dir]`** — Exits **`5`** if any committed `docs/media/goal-xxx/` folder contains 0-byte media, missing screenshots, byte-identical duplicate PNG hashes, or videos exceeding `HARNESS_T5_MAX_VIDEO_MB` (default `15` MB); skips cleanly (`exit 0`) on headless repos.
@@ -115,7 +114,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 The harness works out of the box in **Claude Code** via a thin, zero-duplication adapter that keeps `.agents/` as the sole canonical source of truth:
 
 - **[`CLAUDE.md`](CLAUDE.md)** — Automatically inlines `@AGENTS.md` and `@.antigravity/rules.md` at session startup and provides a compact tool/model mapping (`ask_question` → `AskUserQuestion`, `view_file` → `Read`, `Browser Subagent` → Playwright/Chrome MCP, `HARNESS_MODEL_*` → `inherit`/`haiku`/`sonnet`/`opus`).
-- **[`.claude/skills/*/SKILL.md`](.claude/skills/)** — Cross-platform thin pointer wrappers exposing `/project-configuration`, `/goal-authoring`, `/draft-goal`, `/run-goal`, `/swarm`, `/verify-goal`, `/close-goal`, and all specialist skills (collision-free with Claude Code's built-in `/goal` loop and bundled `/verify` skill; parity and non-shadowing verified by `E4-04`).
+- **[`.claude/skills/*/SKILL.md`](.claude/skills/)** — Cross-platform thin pointer wrappers exposing `/project-configuration`, `/goal-authoring`, `/draft-goal`, `/run-goal`, `/verify-goal`, `/close-goal`, and all specialist skills (collision-free with Claude Code's built-in `/goal` loop and bundled `/verify` skill; parity and non-shadowing verified by `E4-04`).
 - **Native `/goal` pairing** — Because `/goal` is left unshadowed, you can combine Claude Code's built-in evaluator loop with the harness: `/goal Execute GOAL-001 end-to-end (T1-T6) following .agents/workflows/goal.md until T6 closes and ./scripts/pre-merge-check.sh passes`.
 - **[`.claude/agents/verifier.md`](.claude/agents/verifier.md)** — Native read-only `T5` Verifier subagent (`disallowedTools: [Edit, Write, NotebookEdit]`).
 - **[`.claude/settings.json`](.claude/settings.json)** — Native `PreToolUse` hook calling `scripts/claude-protected-hook.sh` on `Edit|Write` to block edits to locked `T1` protected paths *before* touching disk. Keep personal overrides in `.claude/settings.local.json`.
@@ -148,7 +147,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 ├── .antigravity/rules.md            # Always-on workspace rules (<= 10 rules)
 ├── .agents/
 │   ├── skills/                      # Canonical specialist role skills (orchestrator core + stages/ cards, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
-│   └── workflows/                   # Canonical slash workflows (/goal, /goal-lite, /draft-goal, /swarm, /verify, /close-goal)
+│   └── workflows/                   # Canonical slash workflows (/goal, /goal-lite, /draft-goal, /verify, /close-goal)
 ├── .claude/
 │   ├── settings.json                # PreToolUse hook blocking locked T1 protected paths (exit 2)
 │   ├── agents/verifier.md           # Native read-only T5 Verifier subagent

@@ -128,7 +128,6 @@ run_e4() {
     ".agents/workflows/goal.md"
     ".agents/workflows/goal-lite.md"
     ".agents/workflows/draft-goal.md"
-    ".agents/workflows/swarm.md"
     ".agents/workflows/verify.md"
     ".agents/workflows/close-goal.md"
     "goals/GOAL-TEMPLATE/spec.md"
