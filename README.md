@@ -118,6 +118,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 - **Native `/goal` pairing** — Because `/goal` is left unshadowed, you can combine Claude Code's built-in evaluator loop with the harness: `/goal Execute GOAL-001 end-to-end (T1-T6) following .agents/workflows/goal.md until T6 closes and ./scripts/pre-merge-check.sh passes`.
 - **[`.claude/agents/verifier.md`](.claude/agents/verifier.md)** — Native read-only `T5` Verifier subagent (`disallowedTools: [Edit, Write, NotebookEdit]`).
 - **[`.claude/settings.json`](.claude/settings.json)** — Native `PreToolUse` hook calling `scripts/claude-protected-hook.sh` on `Edit|Write` to block edits to locked `T1` protected paths *before* touching disk. Keep personal overrides in `.claude/settings.local.json`.
+- **Claude Projects (cloud threads)** — Slash commands are asked for in words, questions arrive as plain text, and releases go through `VERSION` (see below), because threads cannot push tags. Details in [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
@@ -132,6 +133,8 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 | **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
 
 [`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` on all PRs and `goal/**` branches, and runs fail-closed `./scripts/pre-merge-check.sh` on every cloned/adopting repository.
+
+**Releases (template repo only):** bump [`VERSION`](VERSION) in a PR and optionally add `.github/release-notes/vX.Y.Z.md`. On merge to `main`, [`.github/workflows/release.yml`](.github/workflows/release.yml) tags and publishes `vX.Y.Z` (generated notes if no file), and skips versions that are already tagged.
 
 ---
 
