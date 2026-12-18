@@ -132,6 +132,12 @@ else
   SYNC_STATUS="${BRANCH} not on ${REMOTE} yet"
 fi
 
+# Resume pointer: the "Next:" line the orchestrator updates in progress.md at every push
+PROGRESS_NEXT=""
+if [[ -n "$ACTIVE_GOAL" && "$ACTIVE_GOAL" != multiple* && -f "goals/${ACTIVE_GOAL}/progress.md" ]]; then
+  PROGRESS_NEXT="$(sed -nE 's/^[-*[:space:]]*(\*\*)?Next:(\*\*)?[[:space:]]*//p' "goals/${ACTIVE_GOAL}/progress.md" | head -n 1 || true)"
+fi
+
 # Determine suggested next step
 NEXT_STEP="Ready for /draft-goal"
 if (( PROTECTED_RC == 2 )); then
@@ -141,7 +147,7 @@ elif (( ATTEMPTS >= MAX_ATTEMPTS )); then
 elif (( SYNC_AHEAD > 0 )); then
   NEXT_STEP="PUSH: the last step's commits are not on ${REMOTE}; run ./scripts/goal-sync.sh --push <STEP> before the next step"
 elif [[ -n "$LOCK_TAG" ]]; then
-  NEXT_STEP="Locked at ${LOCK_TAG}; continue active track (T2–T5) via ./scripts/tdd-loop.sh or run T5/T6"
+  NEXT_STEP="Locked at ${LOCK_TAG}; resume at ${PROGRESS_NEXT:-the active track (T2–T5)} (stage card in .agents/skills/orchestrator-control/stages/)"
 elif (( DEPS_RC == 6 )); then
   NEXT_STEP="WAIT: ${ACTIVE_GOAL} is ${DEPS_STATUS} (merge those first, or pick a READY goal via ./scripts/check-goal-deps.sh)"
 elif [[ -n "$ACTIVE_GOAL" && "$ACTIVE_GOAL" != multiple* && -f "goals/${ACTIVE_GOAL}/spec.md" ]]; then
@@ -175,6 +181,9 @@ fi
 echo "Harness Env:         ${ENV_CONFIGURED}"
 echo "Default Model:       ${HARNESS_DEFAULT_MODEL:-inherit} (browser: ${HARNESS_MODEL_BROWSER:-flash})"
 echo "ACTIVE_STATE.md:     ${ACTIVE_STATE_LINES} lines"
+if [[ -n "$PROGRESS_NEXT" ]]; then
+  echo "Progress Next:       ${PROGRESS_NEXT}"
+fi
 echo "Suggested Next Step: ${NEXT_STEP}"
 if [[ -n "$RECENT_COMMITS" ]]; then
   echo "Recent Commits Since Lock:"

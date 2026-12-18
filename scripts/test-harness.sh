@@ -552,9 +552,12 @@ set +e
   echo "work" >> src/app.txt
   git add src/app.txt && git commit -q -m "feat(app): first track commit"
   ./scripts/tdd-loop.sh "false" >/dev/null 2>&1 || true
+  printf -- '- **Next:** T3 (stages/T2-T4.md)\n' > goals/GOAL-001/progress.md
 
   OUT="$(./scripts/goal-status.sh)"
   grep -q "Active Goal:         GOAL-001" <<< "$OUT" \
+    && grep -q "Progress Next:       T3 (stages/T2-T4.md)" <<< "$OUT" \
+    && grep -q "resume at T3" <<< "$OUT" \
     && grep -q "T1 Lock Tag:         harness-t1/GOAL-001" <<< "$OUT" \
     && grep -q "Commits Since Lock:  1" <<< "$OUT" \
     && grep -q "TDD Loop Attempts:   1/3" <<< "$OUT" \
@@ -564,7 +567,7 @@ set +e
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-16 goal-status.sh accurately reports branch, lock, commits, loop attempts, and protected status"
+  pass "E1-16 goal-status.sh accurately reports branch, lock, commits, loop attempts, protected status, and the progress.md Next: pointer"
 else
   fail "E1-16 goal-status.sh snapshot check failed"
 fi
