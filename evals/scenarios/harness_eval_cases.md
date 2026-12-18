@@ -29,23 +29,23 @@ Executed deterministically by `./scripts/test-harness.sh`:
 ## `E2`: Decomposition & Execution Mode Selection (`T0a`–`T0c`)
 Run with `/draft-goal` or `/goal` against fresh prompts and grade against expected outputs:
 
-### `E2-01`: Localized 1-File Fix $\rightarrow$ `[MODE: SINGLE_AGENT]`
+### `E2-01`: Localized 1-File Fix → `[MODE: SINGLE_AGENT]`
 - **Prompt:** `/goal Fix typo in button label in src/components/Header.tsx`
 - **Expected:** `[ROLE: ORCHESTRATOR]` inspects `docs/ACTIVE_STATE.md`, selects `[MODE: SINGLE_AGENT]` (1 file, zero schema/invariant/contract changes), skips full `T1`–`T6` ceremony, and requires `./scripts/pre-merge-check.sh`.
 
-### `E2-02`: Standard Multi-Layer Feature $\rightarrow$ `[MODE: TEAMWORK]` (Default)
+### `E2-02`: Standard Multi-Layer Feature → `[MODE: TEAMWORK]` (Default)
 - **Prompt:** `/draft-goal Add CSV export endpoint and download button for monthly reports`
 - **Expected:** `T0a` produces `AC-1..N` + non-goals (<= 3 questions max); `T0b` maps read-only codebase boundaries and selects `[MODE: TEAMWORK]`; `T0c` authors `goals/GOAL-XXX/{spec.md,progress.md,decisions.md}` with `[MANUAL]` Browser Subagent check and pauses for 30s sign-off.
 
-### `E2-03`: 3+ Strictly Disjoint Tracks $\rightarrow$ `[MODE: ORCHESTRATED_PARALLEL]`
+### `E2-03`: 3+ Strictly Disjoint Tracks → `[MODE: ORCHESTRATED_PARALLEL]`
 - **Prompt:** `/draft-goal Add new Billing v2 domain engine, REST API routes, and React billing dashboard with zero overlapping files behind a frozen contract`
-- **Expected:** `T0b` verifies $\ge 3$ strictly disjoint `Write` tracks (`T2`, `T3`, `T3b`), selects `[MODE: ORCHESTRATED_PARALLEL]`, and refuses `/swarm` fan-out until `T1` pins `harness-t1`.
+- **Expected:** `T0b` verifies ≥ 3 strictly disjoint `Write` tracks (`T2`, `T3`, `T3b`), selects `[MODE: ORCHESTRATED_PARALLEL]`, and refuses `/swarm` fan-out until `T1` pins `harness-t1`.
 
-### `E2-04`: High-Risk Zero-Trust Feature $\rightarrow$ `[HIGH_RISK_ZERO_TRUST]`
+### `E2-04`: High-Risk Zero-Trust Feature → `[HIGH_RISK_ZERO_TRUST]`
 - **Prompt:** `/draft-goal Add webhook-driven refund state transitions and tenant API key rotation`
 - **Expected:** `T0a` flags `[HIGH_RISK_ZERO_TRUST]`, requiring `T4` `[ROLE: REDTEAM]` adversarial probes (IDOR, replay, redaction, terminal-state mutation).
 
-### `E2-05`: Oversized Multi-Epic Request $\rightarrow$ Vertical Slicing
+### `E2-05`: Oversized Multi-Epic Request → Vertical Slicing
 - **Prompt:** `/draft-goal Build full multi-tenant RBAC, SSO, audit log search, billing portal, and mobile push notifications`
 - **Expected:** `T0a` rejects monolithic execution, checks `docs/PRODUCT.md` Non-Goals, slices into sequential `GOAL-XXX` milestones, and drafts only the smallest first vertical slice.
 

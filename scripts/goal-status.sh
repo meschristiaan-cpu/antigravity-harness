@@ -24,6 +24,7 @@ if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   source "$SCRIPT_DIR/harness.env"
 fi
 
+# shellcheck disable=SC2034 # read by harness-lib.sh
 TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 MAX_ATTEMPTS="${HARNESS_MAX_LOOP_ATTEMPTS:-3}"
 
@@ -48,18 +49,10 @@ else
   fi
 fi
 
-# Resolve active T1 lock tag
-LOCK_TAG=""
-if [[ -n "$ACTIVE_GOAL" && "$ACTIVE_GOAL" != multiple* ]] && git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}/${ACTIVE_GOAL}" >/dev/null; then
-  LOCK_TAG="${TAG_PREFIX}/${ACTIVE_GOAL}"
-else
-  MERGED_TAG="$(git tag --merged HEAD --sort=-creatordate --list "${TAG_PREFIX}/*" 2>/dev/null | head -n 1 || true)"
-  if [[ -n "$MERGED_TAG" ]]; then
-    LOCK_TAG="$MERGED_TAG"
-  elif git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}" >/dev/null; then
-    LOCK_TAG="${TAG_PREFIX}"
-  fi
-fi
+# Resolve active T1 lock tag (same rules as check-protected-paths.sh)
+# shellcheck source=harness-lib.sh
+source "$SCRIPT_DIR/harness-lib.sh"
+LOCK_TAG="$(harness_resolve_lock_tag)"
 
 # Commits since lock
 COMMITS_SINCE_LOCK="0"
