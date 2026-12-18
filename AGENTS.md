@@ -6,6 +6,7 @@
 Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`), which **never** writes application or test code—it inspects `docs/ACTIVE_STATE.md` + `goals/GOAL-XXX/progress.md`, selects or enforces the right execution mode, checks mechanical gates, and dispatches specialist roles:
 - **`[MODE: SINGLE_AGENT]` (~15%):** Localized 1–2 file fixes with zero schema/invariant/contract changes $\rightarrow$ direct edit + `./scripts/pre-merge-check.sh`.
 - **`[MODE: TEAMWORK]` (~75–80% — DEFAULT):** Standard multi-layer features $\rightarrow$ `/draft-goal` (`T0a`–`T0c`) $\rightarrow$ `/goal GOAL-XXX` (`T1` + `lock-t1.sh` $\rightarrow$ sequential `T2` $\rightarrow$ `T3` $\rightarrow$ `T3b` on `goal/GOAL-XXX` $\rightarrow$ `T4` $\rightarrow$ fresh `T5` `Verifier` + Browser Subagent QA $\rightarrow$ `T6` `Curator`).
+- **`[MODE: LITE]`:** `[STANDARD]`-risk, single-track goals (no schema/invariant change) $\rightarrow$ same `/draft-goal` spec, then `/goal GOAL-XXX` runs `T1` lock $\rightarrow$ one implementation track $\rightarrow$ `T5` Verifier (screenshots only) $\rightarrow$ short `T6` (see `orchestrator-control` "Lite Mode").
 - **`[MODE: ORCHESTRATED_PARALLEL]` (`/swarm`, ~5–10%):** Only when $\ge 3$ strictly disjoint `Write` tracks exist behind a locked `T1` contract (`../wt-GOAL-XXX-{t2,t3,t3b}`).
 
 ## 2. Core Principles

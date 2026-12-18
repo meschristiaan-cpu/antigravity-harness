@@ -70,6 +70,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | :--- | :---: | :--- | :--- |
 | **`[MODE: SINGLE_AGENT]`** | ~15% | Localized 1–2 file fix; zero schema, invariant, or contract changes | Direct edit → `./scripts/pre-merge-check.sh` → auto `retrospective-learn` |
 | **`[MODE: TEAMWORK]`** *(default)* | ~75–80% | Standard multi-layer features & refactors | `/draft-goal` (`T0a`–`T0c`) → `goal/GOAL-XXX` → `T1` lock → sequential `T2` → `T3` → `T3b` → `T4` → `/verify` (`T5`) → `T6` (`retrospective-learn` + `/close-goal`) |
+| **`[MODE: LITE]`** | — | `[STANDARD]` risk, one implementation track, no schema/invariant change | `/draft-goal` → `T1` lock → one `T2`–`T4` track → `T5` Verifier (screenshots, no video) → short `T6` |
 | **`[MODE: ORCHESTRATED_PARALLEL]`** (`/swarm`) | ~5–10% | $\ge 3$ strictly disjoint `Write` tracks behind a locked `T1` contract | `T1` lock → worktrees `../wt-GOAL-XXX-{t2,t3,t3b}` → fan-in merge → `T4` → `/verify` (`T5`) → `T6` (`retrospective-learn` + `/close-goal`) |
 
 ---
