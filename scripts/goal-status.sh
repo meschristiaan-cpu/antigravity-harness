@@ -96,6 +96,21 @@ if [[ -n "${HARNESS_BUILD_CMD:-}" && -n "${HARNESS_LINT_CMD:-}" && -n "${HARNESS
   ENV_CONFIGURED="configured"
 fi
 
+# Goal dependencies (exit 6 = waiting on an unmerged goal)
+DEPS_STATUS=""
+DEPS_RC=0
+if [[ -n "$ACTIVE_GOAL" && "$ACTIVE_GOAL" != multiple* && -f "goals/${ACTIVE_GOAL}/spec.md" ]]; then
+  set +e
+  DEPS_OUT="$("$SCRIPT_DIR/check-goal-deps.sh" "$ACTIVE_GOAL" 2>&1)"
+  DEPS_RC=$?
+  set -e
+  if (( DEPS_RC == 0 )); then
+    DEPS_STATUS="ready"
+  else
+    DEPS_STATUS="waiting on $(grep -oE '^  - GOAL-[0-9][0-9A-Za-z_]*' <<< "$DEPS_OUT" | sed 's/^  - //' | paste -sd ',' - | sed 's/,/, /g')"
+  fi
+fi
+
 # Determine suggested next step
 NEXT_STEP="Ready for /draft-goal"
 if (( PROTECTED_RC == 2 )); then
@@ -104,6 +119,8 @@ elif (( ATTEMPTS >= MAX_ATTEMPTS )); then
   NEXT_STEP="HALT: TDD circuit breaker tripped (${ATTEMPTS}/${MAX_ATTEMPTS}) — escalate to [ROLE: DEBUGGER]"
 elif [[ -n "$LOCK_TAG" ]]; then
   NEXT_STEP="Locked at ${LOCK_TAG}; continue active track (T2–T5) via ./scripts/tdd-loop.sh or run T5/T6"
+elif (( DEPS_RC == 6 )); then
+  NEXT_STEP="WAIT: ${ACTIVE_GOAL} is ${DEPS_STATUS} (merge those first, or pick a READY goal via ./scripts/check-goal-deps.sh)"
 elif [[ -n "$ACTIVE_GOAL" && "$ACTIVE_GOAL" != multiple* && -f "goals/${ACTIVE_GOAL}/spec.md" ]]; then
   NEXT_STEP="Goal drafted (${ACTIVE_GOAL}); obtain T0c sign-off then execute T1 + ./scripts/lock-t1.sh ${ACTIVE_GOAL}"
 fi
@@ -116,6 +133,9 @@ if [[ -n "$LOCK_TAG" ]]; then
   echo "Commits Since Lock:  ${COMMITS_SINCE_LOCK}"
 else
   echo "T1 Lock Tag:         unlocked"
+fi
+if [[ -n "$DEPS_STATUS" ]]; then
+  echo "Dependencies:        ${DEPS_STATUS}"
 fi
 if (( DIRTY_COUNT == 0 )); then
   echo "Working Tree:        clean"

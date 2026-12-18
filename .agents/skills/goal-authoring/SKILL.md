@@ -10,7 +10,7 @@ Execute all stages in order. Never write application or test code during `T0`.
 ## Stage `T0a`: `[ROLE: DECOMPOSER]`
 1. Read `docs/PRODUCT.md`, `docs/INVARIANTS.md`, and `docs/ACTIVE_STATE.md` (plus `docs/BACKLOG.md` if present, to pick up queued slices/debt and avoid Goal ID collisions).
 2. **Non-Goal Check:** Verify the request does not violate explicit Non-Goals in `docs/PRODUCT.md` or invariants in `docs/INVARIANTS.md`. Flag conflicts immediately.
-3. **Multi-Epic Slicing:** If the request spans multiple independent user outcomes, slice it into sequential `GOAL-XXX` units and propose tackling the smallest vertical slice first.
+3. **Multi-Epic Slicing (Independent First):** If the request spans multiple user outcomes, slice it into `GOAL-XXX` units that can each merge on their own, in any order or side by side, and propose the smallest vertical slice first. Add a `Depends on` link only when a slice truly cannot start before another merges (it builds on that slice's schema, contract, or code); first try to remove the link by re-slicing or moving shared groundwork into the earlier goal. Never chain goals just to suggest an order.
 4. **Candidate Acceptance Criteria (`AC-1..N`):** Convert fuzzy intent into concrete, observable, testable candidate acceptance criteria (`AC-1`, `AC-2`, ...), including failure/edge cases.
 5. **Risk Classification:** Mark `[STANDARD]` or `[HIGH_RISK_ZERO_TRUST]` (auth, payments, permissions, cryptography, PII, state transitions).
 6. **Identify Unresolved Decision Branches:** Note any open design choices across these 5 dimensions (to be resolved first by `T0b` codebase inspection, then by the Grill-Me Gate):
@@ -42,6 +42,6 @@ Before authoring `goals/GOAL-XXX/` and handing off the goal, run a `/grill-me`-s
    - `goals/GOAL-XXX/spec.md`
    - `goals/GOAL-XXX/progress.md`
    - `goals/GOAL-XXX/decisions.md`
-2. Populate finalized `AC-1..N`, resolved Grill-Me decisions (`decisions.md`), explicit `T1` contract test path(s) matching `*contract*`, disjoint track `Write` scopes, scoped test commands, full test pyramid plan (`HARNESS_INTEGRATION_CMD`, `HARNESS_E2E_CMD`), and concrete `[MANUAL]` Browser Subagent QA items in `progress.md`.
-3. Update `docs/ACTIVE_STATE.md` (keeping it `<= 40` lines); if `docs/BACKLOG.md` exists and `T0a` sliced deferred follow-up goals, append them to `docs/BACKLOG.md` (keeping it `<= 60` lines).
-4. **30-Second Sign-Off Pause:** Present a concise summary (Goal ID, mode, risk tier, `AC-1..N`, locked contract targets, `[MANUAL]` checks, resolved Grill-Me decisions, and an explicit **`Assumptions Made`** list covering any minor defaults inferred without asking) and **stop** until the user approves or runs `/goal GOAL-XXX`.
+2. Populate the `Depends on` field (`None` unless `T0a` found an unavoidable dependency), finalized `AC-1..N`, resolved Grill-Me decisions (`decisions.md`), explicit `T1` contract test path(s) matching `*contract*`, disjoint track `Write` scopes, scoped test commands, full test pyramid plan (`HARNESS_INTEGRATION_CMD`, `HARNESS_E2E_CMD`), and concrete `[MANUAL]` Browser Subagent QA items in `progress.md`.
+3. Update `docs/ACTIVE_STATE.md` (keeping it `<= 40` lines); if `docs/BACKLOG.md` exists and `T0a` sliced deferred follow-up goals, append them to `docs/BACKLOG.md` with their `Depends On` IDs (`None` when independent; keeping it `<= 60` lines).
+4. **30-Second Sign-Off Pause:** Present a concise summary (Goal ID, mode, risk tier, `Depends on` (or "independent"), `AC-1..N`, locked contract targets, `[MANUAL]` checks, resolved Grill-Me decisions, and an explicit **`Assumptions Made`** list covering any minor defaults inferred without asking) and **stop** until the user approves or runs `/goal GOAL-XXX`.

@@ -84,6 +84,9 @@ if [[ ! -f "goals/${GOAL_ID}/spec.md" ]]; then
   exit 1
 fi
 
+# A goal may only lock once every goal it depends on is merged (exit 6).
+"$SCRIPT_DIR/check-goal-deps.sh" "$GOAL_ID" >/dev/null || exit $?
+
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "ERROR: Working tree is not clean. Commit all T1 interfaces, *contract* tests, and spec.md before locking." >&2
   git status --short >&2

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (19 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (23 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (22 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (23 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -821,7 +821,48 @@ else
   fail "E1-22 lock-t1.sh contract scoping check failed"
 fi
 
-echo "E1 Summary: ${PASSED}/22 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-23: check-goal-deps.sh blocks lock-t1.sh (exit 6) until a dependency is merged
+# ------------------------------------------------------------------------------
+R23="$TMP_BASE/r23"
+init_sandbox_repo "$R23"
+set +e
+(
+  cd "$R23"
+  echo "# Active State" > docs/ACTIVE_STATE.md
+  git add -A && git commit -q -m "docs(state): add active state"
+  git checkout -q -b goal/GOAL-002
+  mkdir -p goals/GOAL-002
+  printf '%s\n' '# Spec GOAL-002' '- **Depends on:** `GOAL-001`' > goals/GOAL-002/spec.md
+  echo "contract_v2=true" > tests/export_contract.test
+  git add -A && git commit -q -m "test(GOAL-002): add export contract"
+  ./scripts/lock-t1.sh GOAL-002 >/dev/null 2>&1; rc_waiting=$?
+  STATUS_OUT="$(./scripts/goal-status.sh)"
+  LIST_OUT="$(./scripts/check-goal-deps.sh)"
+  # GOAL-001 closes on main (T6 removes its folder), then GOAL-002 picks up main.
+  git checkout -q main
+  git rm -q -r goals/GOAL-001 && git commit -q -m "docs(GOAL-001): curate docs and close goal"
+  git checkout -q goal/GOAL-002
+  git merge -q --no-edit main
+  ./scripts/lock-t1.sh GOAL-002 >/dev/null 2>&1; rc_ready=$?
+  if (( rc_waiting == 6 && rc_ready == 0 )) \
+    && grep -q "Dependencies:        waiting on GOAL-001" <<< "$STATUS_OUT" \
+    && grep -qE "GOAL-002 +WAITING +on GOAL-001" <<< "$LIST_OUT" \
+    && grep -qE "GOAL-001 +READY +\(independent\)" <<< "$LIST_OUT"; then
+    exit 0
+  fi
+  echo "DEBUG: waiting=$rc_waiting ready=$rc_ready" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-23 check-goal-deps.sh blocks lock-t1.sh (exit 6) until dependencies merge and lists READY/WAITING goals"
+else
+  fail "E1-23 goal dependency gate check failed"
+fi
+
+echo "E1 Summary: ${PASSED}/23 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi
