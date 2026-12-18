@@ -1,6 +1,6 @@
 ---
 name: run-goal
-description: Top-level [ROLE: ORCHESTRATOR] entrypoint for executing a drafted goal (GOAL-XXX) (add --lite for the shorter single-track pipeline) or routing a localized 1-2 file fix (named /run-goal to avoid shadowing Claude Code's native /goal command).
+description: Top-level [ROLE: ORCHESTRATOR] entrypoint for executing a drafted goal (GOAL-XXX) or routing a localized 1-2 file fix (named /run-goal to avoid shadowing Claude Code's native /goal command).
 disable-model-invocation: true
 ---
 
