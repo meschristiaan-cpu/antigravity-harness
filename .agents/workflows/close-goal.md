@@ -21,6 +21,6 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
 4. **Final Gates:**
    - Run `./scripts/check-atomic-commits.sh` (must exit `0`).
    - Run `./scripts/check-t5-media.sh` (must exit `0`; skips cleanly on headless repos).
-   - Run `./scripts/pre-merge-check.sh` (must exit `0`).
+   - Run `./scripts/pre-merge-check.sh` (must exit `0`) **only if** `git diff --name-only <Audited HEAD from T5> HEAD -- . ':!docs' ':!goals'` is non-empty; otherwise the `T5` run already covers this code.
    - Run `./evals/run-evals.sh --track hygiene` (must exit `0`).
 5. Present the concise closeout summary (including an explicit `Retrospective Learn:` line) and Walkthrough artifact ready for PR / merge to `main`.

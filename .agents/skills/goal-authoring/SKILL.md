@@ -3,7 +3,7 @@ name: goal-authoring
 description: Three-stage requirements decomposition with a mandatory /grill-me interview gate for /draft-goal: T0a [ROLE: DECOMPOSER] (non-goal check, multi-epic slicing, candidate AC-1..N), T0b [ROLE: EXPLORER] (read-only codebase discovery & mode selection), Grill-Me Gate (one-at-a-time decision-tree interview via ask_question with recommended answers before handoff), and T0c [ROLE: PLANNER] (authors goals/GOAL-XXX/{spec.md,progress.md,decisions.md} and pauses for 30s sign-off).
 ---
 
-# Goal Authoring (`T0a` $\rightarrow$ `T0b` $\rightarrow$ Grill-Me Gate $\rightarrow$ `T0c`)
+# Goal Authoring (`T0a` → `T0b` → Grill-Me Gate → `T0c`)
 
 Execute all stages in order. Never write application or test code during `T0`.
 
@@ -28,7 +28,7 @@ Execute all stages in order. Never write application or test code during `T0`.
    - `[MODE: SINGLE_AGENT]` only if 1–2 files with zero schema/invariant/contract changes.
    - `[MODE: TEAMWORK]` (**default**) for standard multi-layer features.
    - `[MODE: LITE]` for `[STANDARD]`-risk goals that fit one implementation track with no schema or invariant change (suggest it; the user can override at sign-off).
-   - `[MODE: ORCHESTRATED_PARALLEL]` (`/swarm`) **only** if $\ge 3$ strictly disjoint `Write` tracks exist behind a lockable `T1` contract.
+   - `[MODE: ORCHESTRATED_PARALLEL]` (`/swarm`) **only** if ≥ 3 strictly disjoint `Write` tracks exist behind a lockable `T1` contract.
 
 ## Grill-Me Gate: Iterative Design Interview (Mandatory Before `T0c` Handoff)
 Before authoring `goals/GOAL-XXX/` and handing off the goal, run a `/grill-me`-style decision-tree interview on every unresolved branch still open after `T0b`:
