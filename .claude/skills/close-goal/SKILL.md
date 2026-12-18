@@ -1,6 +1,6 @@
 ---
 name: close-goal
-description: Execute T6 [ROLE: CURATOR] goal closeout: automatic retrospective-learn, in-place Tier-1 doc sync, ADR promotion, ACTIVE_STATE.md pruning, and pre-merge + hygiene gates.
+description: Execute T6 goal closeout: automatic retrospective-learn, in-place Tier-1 doc sync, ADR promotion, ACTIVE_STATE.md pruning, and pre-merge + hygiene gates.
 disable-model-invocation: true
 ---
 

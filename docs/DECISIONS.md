@@ -1,6 +1,6 @@
 # Architecture Decision Records (`docs/DECISIONS.md`)
 
-> **Tier-1 Context Document** — `[ROLE: CURATOR]` promotes only durable ADRs (`<= 3` bullets each) from `goals/GOAL-XXX/decisions.md` at `T6`.
+> **Tier-1 Context Document** — `T6` closeout promotes only durable ADRs (`<= 3` bullets each) from `goals/GOAL-XXX/decisions.md` at `T6`.
 
 ## ADR-000: Adopt Antigravity Agentic Engineering Harness
 - **Context:** Need deterministic, stack-agnostic agent orchestration with mechanical guardrails and bounded context.

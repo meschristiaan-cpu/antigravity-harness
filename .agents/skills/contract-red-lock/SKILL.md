@@ -1,9 +1,9 @@
 ---
 name: contract-red-lock
-description: T1 [ROLE: ARCHITECT] skill. Defines public interfaces and failing (Red) *contract* tests on branch goal/GOAL-XXX, commits them cleanly, and runs ./scripts/lock-t1.sh GOAL-XXX to pin harness-t1.
+description: T1 skill. Defines public interfaces and failing (Red) *contract* tests on branch goal/GOAL-XXX, commits them cleanly, and runs ./scripts/lock-t1.sh GOAL-XXX to pin harness-t1.
 ---
 
-# `T1` Contract Red Lock (`[ROLE: ARCHITECT]`)
+# `T1` Contract Red Lock
 
 ## Objective
 Freeze the public boundary and acceptance contract **before** any implementation track (`T2`–`T4`) begins, ensuring workers cannot weaken tests or specs to make code appear green.

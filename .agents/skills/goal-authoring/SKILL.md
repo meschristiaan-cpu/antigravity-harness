@@ -1,13 +1,13 @@
 ---
 name: goal-authoring
-description: Three-stage requirements decomposition with a mandatory /grill-me interview gate for /draft-goal: T0a [ROLE: DECOMPOSER] (non-goal check, multi-epic slicing, candidate AC-1..N), T0b [ROLE: EXPLORER] (read-only codebase discovery & mode selection), Grill-Me Gate (one-at-a-time decision-tree interview via ask_question with recommended answers before handoff), and T0c [ROLE: PLANNER] (authors goals/GOAL-XXX/{spec.md,progress.md,decisions.md} and pauses for 30s sign-off).
+description: Three-stage requirements decomposition with a mandatory /grill-me interview gate for /draft-goal: T0a (non-goal check, multi-epic slicing, candidate AC-1..N), T0b (read-only codebase discovery & mode selection), Grill-Me Gate (one-at-a-time decision-tree interview via ask_question with recommended answers before handoff), and T0c (authors goals/GOAL-XXX/{spec.md,progress.md,decisions.md} and pauses for 30s sign-off).
 ---
 
 # Goal Authoring (`T0a` → `T0b` → Grill-Me Gate → `T0c`)
 
 Execute all stages in order. Never write application or test code during `T0`.
 
-## Stage `T0a`: `[ROLE: DECOMPOSER]`
+## Stage `T0a`: Decompose
 1. Read `docs/PRODUCT.md`, `docs/INVARIANTS.md`, and `docs/ACTIVE_STATE.md` (plus `docs/BACKLOG.md` if present, to pick up queued slices/debt and avoid Goal ID collisions).
 2. **Non-Goal Check:** Verify the request does not violate explicit Non-Goals in `docs/PRODUCT.md` or invariants in `docs/INVARIANTS.md`. Flag conflicts immediately.
 3. **Multi-Epic Slicing (Independent First):** If the request spans multiple user outcomes, slice it into `GOAL-XXX` units that can each merge on their own, in any order or side by side, and propose the smallest vertical slice first. Add a `Depends on` link only when a slice truly cannot start before another merges (it builds on that slice's schema, contract, or code); first try to remove the link by re-slicing or moving shared groundwork into the earlier goal. Never chain goals just to suggest an order.
@@ -20,7 +20,7 @@ Execute all stages in order. Never write application or test code during `T0`.
    - **Interface / UX Flow:** Exact API/CLI/UI entrypoints and user-visible outcomes?
    - **Error & Edge Cases:** Expected behavior on invalid input, unauthorized access, or conflicts?
 
-## Stage `T0b`: `[ROLE: EXPLORER]` (Strictly Read-Only)
+## Stage `T0b`: Explore (Strictly Read-Only)
 1. Inspect existing repository manifests, modules, test suites, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` (plus `docs/design/UI_UX.md` if present and the goal includes `T3b` UI work) without editing files.
 2. **Resolve Codebase-Answerable Questions First:** Any branch from `T0a` that is already settled by existing code, schemas, or docs must be answered from repository facts—never ask the user what the codebase already answers.
 3. Map affected files, contract boundaries, and candidate `Write` scopes per track (`T1`, `T2`, `T3`, `T3b`, `T4`).
@@ -36,7 +36,7 @@ Before authoring `goals/GOAL-XXX/` and handing off the goal, run the `/grill-me`
 3. **Do Not Silently Invent Requirements:** Never skip unresolved branches by guessing. You may skip grilling (`0` questions) **only** when all 5 dimensions from `T0a` are explicitly settled by the user's prompt or existing code.
 4. **Carry Answers Forward:** Every resolved decision must be reflected in `goals/GOAL-XXX/spec.md` (`AC-1..N`) and recorded in `goals/GOAL-XXX/decisions.md` at `T0c` so `T1`–`T6` never re-litigate or drift from user intent.
 
-## Stage `T0c`: `[ROLE: PLANNER]` (Goal Handoff)
+## Stage `T0c`: Plan (Goal Handoff)
 1. Allocate the next sequential ID `GOAL-XXX` (e.g., `GOAL-001`) and copy from `goals/GOAL-TEMPLATE/` to create:
    - `goals/GOAL-XXX/spec.md`
    - `goals/GOAL-XXX/progress.md`

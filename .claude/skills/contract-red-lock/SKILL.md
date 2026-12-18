@@ -1,6 +1,6 @@
 ---
 name: contract-red-lock
-description: T1 [ROLE: ARCHITECT] skill. Defines public interfaces and behavioral failing (Red) *contract* tests on branch goal/GOAL-XXX, commits them cleanly, and runs ./scripts/lock-t1.sh GOAL-XXX.
+description: T1 skill. Defines public interfaces and behavioral failing (Red) *contract* tests on branch goal/GOAL-XXX, commits them cleanly, and runs ./scripts/lock-t1.sh GOAL-XXX.
 disable-model-invocation: true
 ---
 

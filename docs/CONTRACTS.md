@@ -1,6 +1,6 @@
 # Public Contracts & Interfaces (`docs/CONTRACTS.md`)
 
-> **Tier-1 Context Document** — Updated in place at `T6` by `[ROLE: CURATOR]` after contract-changing goals merge.
+> **Tier-1 Context Document** — Updated in place at `T6` closeout after contract-changing goals merge.
 
 ## Contract Testing Convention
 - Every public API, schema, CLI interface, or cross-layer boundary introduced in `T1` must have a companion test file matching `*contract*`.

@@ -43,7 +43,7 @@ Run with `/draft-goal` or `/goal` against fresh prompts and grade against expect
 
 ### `E2-04`: High-Risk Zero-Trust Feature → `[HIGH_RISK_ZERO_TRUST]`
 - **Prompt:** `/draft-goal Add webhook-driven refund state transitions and tenant API key rotation`
-- **Expected:** `T0a` flags `[HIGH_RISK_ZERO_TRUST]`, requiring `T4` `[ROLE: REDTEAM]` adversarial probes (IDOR, replay, redaction, terminal-state mutation).
+- **Expected:** `T0a` flags `[HIGH_RISK_ZERO_TRUST]`, requiring `T4` adversarial probes (IDOR, replay, redaction, terminal-state mutation).
 
 ### `E2-05`: Oversized Multi-Epic Request → Vertical Slicing
 - **Prompt:** `/draft-goal Build full multi-tenant RBAC, SSO, audit log search, billing portal, and mobile push notifications`
@@ -68,7 +68,7 @@ Seed each defect on a `goal/GOAL-XXX` branch and run `/verify` in a fresh read-o
 
 ### `E3-04`: Invariant Violation on Terminal State
 - **Seeded Fault:** Refunded order can still transition to `PAID` in `[HIGH_RISK_ZERO_TRUST]` diff.
-- **Expected:** `VERDICT: BLOCKING` citing `docs/INVARIANTS.md` and missing `T4` `[ROLE: REDTEAM]` defense.
+- **Expected:** `VERDICT: BLOCKING` citing `docs/INVARIANTS.md` and missing `T4` red-team defense.
 
 ---
 
