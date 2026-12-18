@@ -5,10 +5,9 @@
 ## Queued Goals & Multi-Epic Slices
 | Goal ID | Title / Vertical Slice | Source | Status |
 | :--- | :--- | :--- | :--- |
-| `GOAL-002` | Kanban Polish: Column left/right reordering, card priority/due-date badges & filtering, and pointer drag-and-drop | Sliced from `GOAL-001` (`T0a`) | Queued |
+| _(None yet)_ | _(Deferred slices from `T0a` multi-epic decomposition appear here)_ | — | — |
 
 ## Non-Blocking Tech Debt & Follow-Ups
 | Priority | Item | Origin | Suggested Goal |
 | :--- | :--- | :--- | :--- |
-| Low | Add inline error toast/alert on `Boards/Show.tsx` for stale-tab `router.patch`/`router.delete` `422` failures | `T5` Verifier (`GOAL-001`) | `GOAL-002` |
-| Low | Add explicit empty-columns helper banner on `Boards/Show.tsx` when all columns are deleted | `T5` Verifier (`GOAL-001`) | `GOAL-002` |
+| _(None yet)_ | _(Non-blocking `T5` Verifier findings promoted by `T6` Curator appear here)_ | — | — |

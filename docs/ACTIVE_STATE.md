@@ -2,18 +2,18 @@
 
 > Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
 
-- **Harness Status:** Idle (ready for `/draft-goal` or `/goal GOAL-002`)
+- **Harness Status:** Initialized (ready for `/draft-goal`)
 - **Active Goal:** None
 - **Active Branch:** `main`
 - **Execution Mode:** `TEAMWORK` (default)
 - **T1 Lock (`harness-t1`):** Unlocked
-- **Build/Lint/Test Config:** `scripts/harness.env` (configured — Laravel Rust + SQLite + Inertia/React)
+- **Build/Lint/Test Config:** `scripts/harness.env` (unconfigured — fail-closed)
 
 ## Current Focus
-- `GOAL-001` merged to `main`; ready to start `GOAL-002` from `docs/BACKLOG.md` or run `/draft-goal`.
+- Awaiting initial project setup or `/draft-goal "<idea>"`.
 
 ## Active Risks / Blockers
-- _(None)_
+- Configure `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env` once project tooling is present.
 
 ## Recently Closed Goals
-- **`GOAL-001`** — Authenticated Kanban MVP (Boards, Columns, and Task Cards) (`T5` `PASS`; `31/31` tests + MP4 demo & Browser QA screenshots in `docs/media/goal-001/`).
+- _(None)_

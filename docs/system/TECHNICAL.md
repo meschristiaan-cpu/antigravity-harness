@@ -5,35 +5,31 @@
 ## 1. High-Level System Topology
 ```mermaid
 flowchart TD
-    Client["Inertia React 19 UI (T3b)"] --> API["Axum Routes & Handlers (T3)"]
-    API --> Domain["Models, Policies & Domain (T2)"]
-    API --> DB[("SQLite via SQLx (storage/app/database.sqlite)")]
+    Client["Client / UI (T3b)"] --> API["API & Auth Layer (T3)"]
+    API --> Domain["Core Domain & Invariants (T2)"]
+    API --> DB[("Persistence / Storage")]
     Domain --> Contracts["Frozen Public Contracts (T1)"]
 ```
 
 ## 2. Critical End-to-End Request Sequence
 ```mermaid
 sequenceDiagram
-    participant C as Inertia React UI
-    participant A as Authenticate + Handler
-    participant D as actions::kanban + Policy
-    participant S as SQLite (SQLx Tx)
-    C->>A: Authenticated Mutation
-    A->>D: find_owned_* (BoardPolicy::manage)
-    D-->>C: Stealth 404 (if missing / non-owner)
-    A->>A: request.validate() (422 if invalid)
-    A->>D: Domain Action
-    D->>S: Atomic db::transaction (write + 0..N-1 compact)
+    participant C as Client
+    participant A as API / Auth
+    participant D as Domain Service
+    participant S as Storage / Audit
+    C->>A: Authenticated Request
+    A->>D: Validate Input + Authorize
+    D->>S: Atomic Write + Audit Event
     S-->>D: Committed State
-    D-->>A: Redirect
-    A-->>C: Updated Inertia Props (encrypt_history)
+    D-->>A: Redacted Response DTO
+    A-->>C: HTTP 200 / Error
 ```
 
 ## 3. Data & Persistence Overview
-- **Primary Store:** SQLite (`database-sqlite` feature on `laravel-rust = "0.3"`), configured in `src/config/database.rs` (`storage/app/database.sqlite?mode=rwc`); forward-only Rust migrations in `database/migrations/*.rs` compiled via `build.rs` and `src/app.rs`.
-- **Testing Isolation:** `src/testing.rs` sets `DB_CONNECTION=sqlite` (`storage/app/testing.sqlite?mode=rwc`) with `refresh_database()`, verified by `tests/kanban_{contract,domain,redteam}.rs`, `tests/api.rs`, and `tests/welcome.rs`.
-- **Shipped Entities:** `User` (`users`), `Board` (`boards`, `user_id` FK), `Column` (`columns`, `board_id` FK, `position`), `Card` (`cards`, `column_id` FK, `position`), plus framework `sessions`, `cache`, and `jobs` tables.
+- **Primary Store:** _(Engine, schema migration strategy, transaction/concurrency guarantees.)_
+- **Key Entities & Constraints:** _(Concise table/collection list with critical unique/foreign-key/immutability constraints—link actual schema files rather than duplicating DDL.)_
 
 ## 4. External Integrations & Failure Boundaries
-- **Dependencies:** None (`local-first` SQLite single binary + Vite-bundled static assets in `public/build/`). Redis and SQS features are disabled.
-- **Security & Observability:** Cookie-based sessions & CSRF protection via Laravel middleware (`src/http/middleware/`), `encrypt_history(true)` + `clear_history()` on logout, `AuthUser` secret redaction, `Limit::per_minute(5)` login throttling, `tracing` logs to `stderr`, and `GET /up`.
+- **Dependencies:** _(External APIs, queues, auth providers, or `None (local-first)`.)_
+- **Security & Observability:** _(Session/token strategy, redaction boundary, audit/log sinks.)_

@@ -32,7 +32,8 @@ Adapt the stack-agnostic **Antigravity Agentic Engineering Harness** to a concre
    - **Java / Kotlin:** `pom.xml`, `build.gradle`, `build.gradle.kts`, `gradlew`
    - **Task Runners / Monorepos:** `Makefile`, `Justfile`, `turbo.json`, `nx.json`, `Taskfile.yml`
 3. Check installed CLI versions in the environment (`node`, `npm`/`pnpm`/`yarn`, `cargo`, `python3`/`pytest`/`ruff`, `go`, `java`, etc.) and read existing scripts inside `package.json`, `Makefile`, or CI workflows so commands match what the project already uses.
-4. If critical choices are ambiguous (e.g., multiple packages in a monorepo, missing linter, or external DB needed for `HARNESS_INTEGRATION_CMD`), ask **at most 3** concise clarifying questions before writing.
+4. **Stack Overlays:** If `stacks/<name>/` matches the detected stack, offer to apply it (`cp -r stacks/<name>/. .`). Either way, remove `stacks/` from the adopting repo before committing.
+5. If critical choices are ambiguous (e.g., multiple packages in a monorepo, missing linter, or external DB needed for `HARNESS_INTEGRATION_CMD`), ask **at most 3** concise clarifying questions before writing.
 
 ### 2. Configure `scripts/harness.env`
 Select accurate, deterministic, non-interactive commands for the detected stack:
