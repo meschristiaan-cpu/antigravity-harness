@@ -5,6 +5,7 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
 # `/close-goal` — `T6` Curated Anti-Bloat Closeout
 
 1. **Verify `T5` Sign-Off, Lock Integrity & Capture Evidence:**
+   - Run `./scripts/goal-sync.sh --check` (must exit `0`: `T5` was committed and pushed).
    - Confirm `goals/GOAL-XXX/progress.md` records `VERDICT: PASS` from `[ROLE: VERIFIER]` and all `[MANUAL]` items are verified.
    - Run `./scripts/check-protected-paths.sh` (must exit `0`) **before** releasing the lock, proving `T1`–`T5` completed with zero protected-path tampering.
    - Read `goals/GOAL-XXX/progress.md` (`Escalation & Debugger Log` + `T4`/`T5` findings) and `goals/GOAL-XXX/decisions.md` before deleting `goals/GOAL-XXX/`.
@@ -23,4 +24,5 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
    - Run `./scripts/check-t5-media.sh` (must exit `0`; skips cleanly on headless repos).
    - Run `./scripts/pre-merge-check.sh` (must exit `0`) **only if** `git diff --name-only <Audited HEAD from T5> HEAD -- . ':!docs' ':!goals'` is non-empty; otherwise the `T5` run already covers this code.
    - Run `./evals/run-evals.sh --track hygiene` (must exit `0`).
+   - Run `./scripts/goal-sync.sh --push T6` (must exit `0`; pushes the closeout commit and deletes the released `harness-t1/GOAL-XXX` tag on the remote).
 5. Present the concise closeout summary (including an explicit `Retrospective Learn:` line) and Walkthrough artifact ready for PR / merge to `main`.

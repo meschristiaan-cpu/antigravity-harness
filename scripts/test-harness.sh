@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (23 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (25 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (23 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (25 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -862,7 +862,147 @@ else
   fail "E1-23 goal dependency gate check failed"
 fi
 
-echo "E1 Summary: ${PASSED}/23 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-24: goal-sync.sh: each step's push publishes branch + T1 lock; the next step's --check refuses dirty/unpushed state (exit 7)
+# ------------------------------------------------------------------------------
+R24="$TMP_BASE/r24"
+R24_REMOTE="$TMP_BASE/r24_remote.git"
+init_sandbox_repo "$R24"
+set +e
+(
+  git init -q --bare "$R24_REMOTE"
+  cd "$R24"
+  git remote add origin "$R24_REMOTE"
+  git push -q origin main 2>/dev/null
+  git checkout -q -b goal/GOAL-001
+
+  # 1) Fresh goal branch with nothing beyond main -> step may start
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_fresh=$?
+
+  # 2) T0 committed but never pushed -> next step refused (exit 7)
+  echo "- AC-2: More behavior" >> goals/GOAL-001/spec.md
+  git add -A && git commit -q -m "docs(GOAL-001): sign off spec"
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_unpushed=$?
+
+  # 3) Dirty tree -> push refused (exit 7) and nothing reaches the remote
+  echo "stray" > src/stray.txt
+  ./scripts/goal-sync.sh --push T0 >/dev/null 2>&1; rc_dirty=$?
+  git --git-dir="$R24_REMOTE" rev-parse --verify --quiet refs/heads/goal/GOAL-001 >/dev/null; rc_dirty_remote=$?
+  rm -f src/stray.txt
+
+  # 4) Push T0 -> remote branch == HEAD, next step may start
+  ./scripts/goal-sync.sh --push T0 >/dev/null 2>&1; rc_push_t0=$?
+  [[ "$(git --git-dir="$R24_REMOTE" rev-parse refs/heads/goal/GOAL-001)" == "$(git rev-parse HEAD)" ]]; rc_same=$?
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_after_t0=$?
+
+  # 4b) Single-branch clone (fetch refspec tracks main only) still sees the pushed goal branch
+  git config remote.origin.fetch "+refs/heads/main:refs/remotes/origin/main"
+  git update-ref -d refs/remotes/origin/goal/GOAL-001
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_single_branch=$?
+
+  # 5) T1 lock not pushed -> refused; push T1 publishes the lock tag
+  echo "contract_v2=true" > tests/app_contract.test
+  git add -A && git commit -q -m "test(GOAL-001): lock T1 app contract"
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  git push -q origin goal/GOAL-001 2>/dev/null
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_tag_unpushed=$?
+  ./scripts/goal-sync.sh --push T1 >/dev/null 2>&1; rc_push_t1=$?
+  git --git-dir="$R24_REMOTE" rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_remote_tag=$?
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_after_t1=$?
+
+  # 6) T6 releases the lock and removes the goal -> push T6 releases the remote lock too
+  git tag -d harness-t1/GOAL-001 >/dev/null
+  git rm -q -r goals/GOAL-001 && git commit -q -m "docs(GOAL-001): curate docs and close goal"
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_t6_pending=$?
+  ./scripts/goal-sync.sh --push T6 >/dev/null 2>&1; rc_push_t6=$?
+  git --git-dir="$R24_REMOTE" rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_tag_gone=$?
+  git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_local_gone=$?
+
+  if (( rc_fresh == 0 && rc_unpushed == 7 && rc_dirty == 7 && rc_dirty_remote != 0 && rc_push_t0 == 0 && rc_same == 0 \
+     && rc_after_t0 == 0 && rc_single_branch == 0 && rc_tag_unpushed == 7 && rc_push_t1 == 0 && rc_remote_tag == 0 && rc_after_t1 == 0 \
+     && rc_t6_pending == 7 && rc_push_t6 == 0 && rc_tag_gone != 0 && rc_local_gone != 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: fresh=$rc_fresh unpushed=$rc_unpushed dirty=$rc_dirty dirty_remote=$rc_dirty_remote t0=$rc_push_t0 same=$rc_same after_t0=$rc_after_t0 single_branch=$rc_single_branch tag_unpushed=$rc_tag_unpushed t1=$rc_push_t1 remote_tag=$rc_remote_tag after_t1=$rc_after_t1 t6_pending=$rc_t6_pending t6=$rc_push_t6 tag_gone=$rc_tag_gone local_gone=$rc_local_gone" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-24 goal-sync.sh pushes each step's branch + T1 lock and refuses to start a step on dirty/unpushed state (exit 7)"
+else
+  fail "E1-24 goal-sync.sh push/check step gate failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-25: goal-sync.sh refuses a branch behind or diverged from the remote, never force-pushes, and fails closed without a remote
+# ------------------------------------------------------------------------------
+R25="$TMP_BASE/r25"
+R25_REMOTE="$TMP_BASE/r25_remote.git"
+R25_OTHER="$TMP_BASE/r25_other"
+init_sandbox_repo "$R25"
+set +e
+(
+  # 1) No remote -> fail closed (exit 7); HARNESS_REQUIRE_PUSH=false opts out (exit 0)
+  cd "$R25"
+  git checkout -q -b goal/GOAL-001
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_no_remote=$?
+  HARNESS_REQUIRE_PUSH=false ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_opt_out=$?
+
+  git init -q --bare "$R25_REMOTE"
+  git remote add origin "$R25_REMOTE"
+  git push -q origin main 2>/dev/null
+  ./scripts/goal-sync.sh --push T0 >/dev/null 2>&1; rc_push=$?
+
+  # 2) Another machine resumes and pushes the next step -> this checkout is behind (exit 7)
+  git clone -q "$R25_REMOTE" "$R25_OTHER" 2>/dev/null
+  (
+    cd "$R25_OTHER"
+    git config user.email "harness-test@example.com"
+    git config user.name "Harness Test"
+    git checkout -q goal/GOAL-001
+    echo "remote work" >> src/app.txt
+    git commit -q -am "feat(app): remote step"
+    git push -q origin goal/GOAL-001 2>/dev/null
+  )
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_behind=$?
+  git pull -q --ff-only origin goal/GOAL-001 2>/dev/null
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_ff=$?
+
+  # 3) Both sides commit -> diverged: check exits 7 and push is rejected without forcing
+  (
+    cd "$R25_OTHER"
+    git pull -q --ff-only origin goal/GOAL-001 2>/dev/null
+    echo "remote again" >> src/app.txt
+    git commit -q -am "feat(app): second remote step"
+    git push -q origin goal/GOAL-001 2>/dev/null
+  )
+  REMOTE_SHA="$(git --git-dir="$R25_REMOTE" rev-parse refs/heads/goal/GOAL-001)"
+  echo "local work" > src/local.txt
+  git add -A && git commit -q -m "feat(app): local step"
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_diverged=$?
+  ./scripts/goal-sync.sh --push T2 >/dev/null 2>&1; rc_push_rejected=$?
+  [[ "$(git --git-dir="$R25_REMOTE" rev-parse refs/heads/goal/GOAL-001)" == "$REMOTE_SHA" ]]; rc_not_forced=$?
+
+  STATUS_OUT="$(./scripts/goal-status.sh)"
+
+  if (( rc_no_remote == 7 && rc_opt_out == 0 && rc_push == 0 && rc_behind == 7 && rc_ff == 0 \
+     && rc_diverged == 7 && rc_push_rejected == 7 && rc_not_forced == 0 )) \
+    && grep -q "Remote Sync:         1 unpushed, 1 behind origin/goal/GOAL-001" <<< "$STATUS_OUT"; then
+    exit 0
+  fi
+  echo "DEBUG: no_remote=$rc_no_remote opt_out=$rc_opt_out push=$rc_push behind=$rc_behind ff=$rc_ff diverged=$rc_diverged rejected=$rc_push_rejected not_forced=$rc_not_forced" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-25 goal-sync.sh refuses behind/diverged branches, never force-pushes, and fails closed without a remote (exit 7)"
+else
+  fail "E1-25 goal-sync.sh behind/diverged/no-remote gate failed"
+fi
+
+echo "E1 Summary: ${PASSED}/25 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi
