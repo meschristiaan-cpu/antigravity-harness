@@ -11,3 +11,8 @@ Every `/draft-goal` or `/goal` run enters as `[ROLE: ORCHESTRATOR]`, which never
 
 ## Mechanical Gates (exit codes)
 `check-protected-paths.sh` `2` · `tdd-loop.sh` circuit breaker `3` → `debugger-escalation` · `check-atomic-commits.sh` `4` · `check-t5-media.sh` `5` · `pre-merge-check.sh` fails closed until `scripts/harness.env` is configured.
+
+## Principles
+1. **Contract first:** behavior is frozen as Red `*contract*` tests before any implementation, so workers cannot weaken the target to go green.
+2. **Mechanical over prose:** every rule that matters is a script with an exit code; prose explains, gates enforce.
+3. **Lean memory:** `docs/` is updated in place within fixed budgets (`ACTIVE_STATE.md` ≤ 40 lines, Tier-1 ≤ 6,000 tokens); finished goals are deleted, not archived.
