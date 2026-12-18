@@ -9,6 +9,8 @@ Read only for goals with a UI. Part of `verifier-audit`; the read-only rules the
 - **Walkthrough & Repo Media Handoff:** Attach verified screenshots and video to the Walkthrough artifact and list their exact staged paths under `Verified T5 Media:` so `[ROLE: ORCHESTRATOR]` persists them to `${HARNESS_T5_DEMO_MEDIA_DIR:-docs/media}/goal-xxx/` upon `VERDICT: PASS` (when `HARNESS_COMMIT_DEMO_MEDIA=true`), preserving `[ROLE: VERIFIER]`'s strict read-only boundary.
 - If `spec.md` declares `[MODE: LITE]`, capture one screenshot per `[MANUAL]` item and skip the demo video and media handoff (all other checks unchanged).
 
+A full-app tour with many cases is out of scope here: that is `/demo-media`, which only the human starts.
+
 ## Claude Code Notes
 - Inspect PNGs with `Read`. `Read` cannot open video: extract 3–5 frames (`ffmpeg -i demo.mp4 -vf fps=1/3 frame_%02d.png`) and `Read` those.
 - Drive the browser with Playwright CLI/MCP or Chrome MCP.

@@ -58,6 +58,9 @@ Once the goal files are written out and you're happy with the `T0c` summary, lau
 ```
 The orchestrator executes **`T1` → `T6` completely hands-off** in one uninterrupted run (`T1` behavioral contract lock → `T2`–`T3b` implementation under `tdd-loop.sh` → `T4` full pyramid + conditional `REDTEAM` → fresh `T5` read-only Verifier + Browser Subagent QA with visually inspected screenshots & demo video → `T6` automatic `retrospective-learn` + Curator closeout), halting only on a `T1` contract amendment, unresolved Debugger escalation, or exhausted `T5` remediation cap.
 
+### 4. Optional: Full App Demo (`/demo-media`)
+Run `/demo-media` only when you want a thorough tour of the whole app: every screen, many cases (happy paths, errors, empty/loading states, desktop and mobile), numbered screenshots, a full walkthrough video and per-flow clips. It is never part of a goal. It first shows the case plan with a screenshot/video/token estimate and starts only after your explicit yes; by default the media stays out of git.
+
 *(To verify the harness offline at any time, run `./evals/run-evals.sh --track hygiene`.)*
 
 ---
@@ -148,7 +151,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 ├── .antigravity/rules.md            # Always-on workspace rules (<= 10 rules)
 ├── .agents/
 │   ├── skills/                      # Canonical specialist role skills (orchestrator core + stages/ cards, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
-│   └── workflows/                   # Canonical slash workflows (/goal, /goal-lite, /draft-goal, /verify, /close-goal)
+│   └── workflows/                   # Canonical slash workflows (/goal, /goal-lite, /draft-goal, /verify, /close-goal, /demo-media)
 ├── .claude/
 │   ├── settings.json                # PreToolUse hook blocking locked T1 protected paths (exit 2)
 │   ├── agents/verifier.md           # Native read-only T5 Verifier subagent

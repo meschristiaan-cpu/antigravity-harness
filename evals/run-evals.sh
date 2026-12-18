@@ -130,6 +130,7 @@ run_e4() {
     ".agents/workflows/draft-goal.md"
     ".agents/workflows/verify.md"
     ".agents/workflows/close-goal.md"
+    ".agents/workflows/demo-media.md"
     "goals/GOAL-TEMPLATE/spec.md"
     "goals/GOAL-TEMPLATE/progress.md"
     "goals/GOAL-TEMPLATE/decisions.md"
