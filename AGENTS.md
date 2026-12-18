@@ -10,7 +10,7 @@ Every `/draft-goal` or `/goal` run enters as `[ROLE: ORCHESTRATOR]`, which never
 - **`[MODE: ORCHESTRATED_PARALLEL]` (`/swarm`):** ≥ 3 strictly disjoint `Write` tracks behind a locked `T1` contract.
 
 ## Mechanical Gates (exit codes)
-`check-protected-paths.sh` `2` · `tdd-loop.sh` circuit breaker `3` → `debugger-escalation` · `check-atomic-commits.sh` `4` · `check-t5-media.sh` `5` · `pre-merge-check.sh` fails closed until `scripts/harness.env` is configured.
+`check-protected-paths.sh` `2` · `tdd-loop.sh` circuit breaker `3` → `debugger-escalation` · `check-atomic-commits.sh` `4` · `check-t5-media.sh` `5` · `check-goal-deps.sh` `6` (a goal's `Depends on` goals must be merged first) · `pre-merge-check.sh` fails closed until `scripts/harness.env` is configured.
 
 ## Principles
 1. **Contract first:** behavior is frozen as Red `*contract*` tests before any implementation, so workers cannot weaken the target to go green.

@@ -14,7 +14,7 @@ description: Execute T6 [ROLE: CURATOR] goal closeout: update Tier-1 docs in pla
 3. **In-Place Tier-1 & Tier-2 Doc Sync, Goal Removal & Atomic Closeout Commit (`[ROLE: CURATOR]`):**
    - Update `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and `docs/CONTRACTS.md` **in place** to reflect the shipped state (never append changelog narratives); if `docs/design/UI_UX.md` exists and the goal introduced reusable UI tokens/patterns, update it in place (`<= 100` lines); if `docs/system/*.md` exists and the goal changed core flows, state machines, or technical topology (or `T5` flagged drift), refresh only the affected `docs/system/<file>.md` in place (`<= 150` lines each).
    - Promote only durable architectural decisions (`<= 3` bullets per ADR) from `goals/GOAL-XXX/decisions.md` into `docs/DECISIONS.md`.
-   - Prune and update `docs/ACTIVE_STATE.md` to clear the active goal and keep it strictly `<= 40` lines; if `docs/BACKLOG.md` exists, remove the closed `GOAL-XXX` row and append any non-blocking `T5` follow-ups while keeping `docs/BACKLOG.md <= 60` lines.
+   - Prune and update `docs/ACTIVE_STATE.md` to clear the active goal and keep it strictly `<= 40` lines; if `docs/BACKLOG.md` exists, remove the closed `GOAL-XXX` row (goals that `Depends On` it become `READY` once this merges) and append any non-blocking `T5` follow-ups while keeping `docs/BACKLOG.md <= 60` lines.
    - Keep total Tier-1 `docs/` (the 6 core files) strictly `<= 6,000` tokens.
    - Remove the finished goal directory: `git rm -r goals/GOAL-XXX/`.
    - Commit the `T6` curation changes as a single atomic commit (e.g., `docs(GOAL-XXX): curate Tier-1 docs and close goal`).
