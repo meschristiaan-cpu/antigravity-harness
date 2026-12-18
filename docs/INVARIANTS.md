@@ -11,7 +11,4 @@
 6. **Atomic Commit Discipline:** Every commit is a single cohesive, reviewable, buildable unit (except `T1` Red lock) with a Conventional Commit subject (`<= 100` chars), zero `WIP`/`fixup!` history, and strict separation of harness control-plane vs. application code (`./scripts/check-atomic-commits.sh`, `exit 4` on violation).
 
 ## Domain Invariants
-1. **Board–Column–Card Referential Integrity:** Every card must belong to an existing column within the same board; cross-board column assignment or orphaned cards are forbidden.
-2. **Deterministic Column & Card Ordering:** Columns within a board and cards within a column maintain deterministic, non-negative ordering without rank collisions or lost items across creates, moves, and deletes.
-3. **Typed Validation & Mass-Assignment Protection:** All mutating routes validate input via typed structs (`Valid<T>`, `#[laravel::input(fills = ...)]`) and enforce authorization before persisting; raw SQL string interpolation of untrusted input is prohibited.
-4. **Forward-Only Migrations & Atomic Multi-Row Mutations:** All `database/migrations/*.rs` are forward-only, and multi-row mutations (card move + rank updates, cascading column cleanup) execute inside a database transaction.
+- _(Add non-negotiable security, data-integrity, idempotency, and state-transition invariants for this repository here.)_

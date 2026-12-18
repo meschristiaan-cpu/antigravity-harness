@@ -1,49 +1,31 @@
 name: Harness Gate
 
 on:
-    pull_request:
-    push:
-        branches:
-            - 'goal/**'
-
-env:
-    CARGO_TERM_COLOR: always
-    CARGO_INCREMENTAL: 0
+  pull_request:
+  push:
+    branches:
+      - 'goal/**'
 
 jobs:
-    harness-gate:
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
-              with:
-                  fetch-depth: 0
+  harness-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-            - name: Run Offline Hygiene Evals (E1 Mechanical + E4 Context Budgets)
-              run: ./evals/run-evals.sh --track hygiene
+      - name: Run Offline Hygiene Evals (E1 Mechanical + E4 Context Budgets)
+        run: ./evals/run-evals.sh --track hygiene
 
-            - name: Enforce Atomic Commit Hygiene on PRs
-              if: github.event_name == 'pull_request'
-              run: ./scripts/check-atomic-commits.sh origin/${{ github.base_ref }}
+      - name: Enforce Atomic Commit Hygiene on Template Repo PRs
+        if: github.repository == 'meschristiaan-cpu/antigravity-harness' && github.event_name == 'pull_request'
+        run: ./scripts/check-atomic-commits.sh origin/${{ github.base_ref }}
 
-            - name: Setup Rust toolchain
-              uses: dtolnay/rust-toolchain@stable
-              with:
-                  components: rustfmt, clippy
+      - name: Notice (Template Repo Keeps harness.env Fail-Closed)
+        if: github.repository == 'meschristiaan-cpu/antigravity-harness'
+        run: echo "Template repo: skipping pre-merge-check.sh so scripts/harness.env stays fail-closed for clones."
 
-            - name: Cache Cargo artifacts
-              uses: Swatinem/rust-cache@v2
-              with:
-                  cache-on-failure: true
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-                  cache: 'npm'
-
-            - name: Install frontend dependencies
-              run: npm ci
-
-            - name: Run Pre-Merge Check (Fail-Closed Build/Lint/Test + Protected Paths + Atomic Commits)
-              run: ./scripts/pre-merge-check.sh
+      - name: Run Pre-Merge Check (Fail-Closed Build/Lint/Test + Protected Paths + Atomic Commits)
+        if: github.repository != 'meschristiaan-cpu/antigravity-harness'
+        run: ./scripts/pre-merge-check.sh
