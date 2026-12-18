@@ -84,3 +84,4 @@ Executed deterministically by `./evals/run-evals.sh --track hygiene`:
 - **E4-08:** Optional Tier-2 `docs/system/*.md` files stay `<= 150` lines per file when present (outside Tier-1 `docs/*.md` token budget; split modularly by subsystem).
 - **E4-09:** Optional Tier-2 `docs/BACKLOG.md` stays `<= 60` lines when present.
 - **E4-10:** Every `.github/workflows/*.yml` parses as valid YAML (catches unquoted `run:` scalars containing `: ` that make GitHub reject the whole workflow with zero jobs).
+- **E4-11:** Diagram rules: every ```` ```mermaid ```` block in `docs/**` and `goals/*/spec.md` is closed and opens with a known Mermaid diagram type; Tier-1 `docs/*.md` hold no Mermaid and no embedded images (prose only); `docs/system/*.md` embed no images.

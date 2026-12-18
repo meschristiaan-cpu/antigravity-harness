@@ -1,6 +1,6 @@
 # Functional System Overview (`docs/system/FUNCTIONAL.md`)
 
-> **Optional Tier-2 Context Document** (`<= 150` lines per file, enforced by `E4-08`). Delete `docs/system/` for simple repos. Read at `T1` (`ARCHITECT`) for deep context before locking contracts; never loaded into `T2`–`T4` workers; drift flagged read-only at `T5` (`VERIFIER`); refreshed in place at `T6` (`CURATOR`) only when core flows or state machines change.
+> **Optional Tier-2 Context Document** (`<= 150` lines per file, enforced by `E4-08`). Home of all diagrams (Mermaid only; Tier-1 docs stay prose only, `E4-11`). Simple repos may delete `docs/system/`; `T6` recreates it when a goal first adds a diagram. Read at `T1` (`ARCHITECT`) for deep context before locking contracts; never loaded into `T2`–`T4` workers; drift flagged read-only at `T5` (`VERIFIER`); refreshed in place at `T6` (`CURATOR`) only when core flows or state machines change.
 
 ## 1. Core Domain Actors & Permissions
 | Actor / Role | Primary Capabilities | Hard Access Boundaries |

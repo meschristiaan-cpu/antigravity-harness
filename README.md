@@ -156,7 +156,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 ├── docs/                            # Curated Tier-1 docs (6 core files <= 6,000 tokens; ACTIVE_STATE.md <= 40 lines)
 │   ├── BACKLOG.md                   # Optional Tier-2 backlog for deferred epic slices & non-blocking T5 debt (<= 60 lines; E4-09)
 │   ├── design/UI_UX.md              # Optional Tier-2 UI/UX design contract (<= 100 lines; delete if headless)
-│   └── system/                      # Optional Tier-2 Mermaid-first FUNCTIONAL.md & TECHNICAL.md (<= 150 lines/file; read T1, drift-checked T5, refreshed T6)
+│   └── system/                      # Tier-2 home of all diagrams (Mermaid only): FUNCTIONAL.md & TECHNICAL.md (<= 150 lines/file; created at T6 when a goal first adds a diagram; E4-11)
 ├── goals/GOAL-TEMPLATE/             # Template for goals/GOAL-XXX/{spec.md,progress.md,decisions.md}
 ├── scripts/                         # Fail-closed harness.env and mechanical gate scripts
 ├── evals/                           # Offline hygiene/fault-injection runner and E1–E4 scenario cases
