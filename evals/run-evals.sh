@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Antigravity Harness Evaluation Runner
 # Usage:
-#   ./evals/run-evals.sh --track hygiene   # E1 (9 offline mechanical checks) + E4 (Tier-1 context hygiene)
+#   ./evals/run-evals.sh --track hygiene   # E1 (23 offline mechanical checks) + E4 (Tier-1 context hygiene)
 #   ./evals/run-evals.sh --track e1        # E1 mechanical fault-injection checks only
 #   ./evals/run-evals.sh --track e4        # E4 Tier-1 context hygiene budgets only
 #   ./evals/run-evals.sh --track all       # E1 + E4 + summary of agent-in-the-loop E2/E3 scenarios
@@ -133,6 +133,7 @@ run_e4() {
     "scripts/claude-protected-hook.sh"
     "scripts/check-atomic-commits.sh"
     "scripts/check-t5-media.sh"
+    "scripts/check-goal-deps.sh"
     "scripts/install-hooks.sh"
     "scripts/goal-status.sh"
     "scripts/sync-harness.sh"
