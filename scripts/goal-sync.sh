@@ -128,10 +128,23 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit "$SYNC_EXIT"
 fi
 
+fetch_failed() {
+  echo "ERROR: git fetch ${REMOTE} failed; cannot prove the goal branch is in sync." >&2
+  exit "$SYNC_EXIT"
+}
+
+# Fetches the remote, then the goal branch by explicit refspec: single-branch and
+# shallow clones (common in cloud agent sessions) do not track it otherwise.
 fetch_remote() {
-  if ! git fetch --quiet --no-tags "$REMOTE" 2>/dev/null; then
-    echo "ERROR: git fetch ${REMOTE} failed; cannot prove the goal branch is in sync." >&2
-    exit "$SYNC_EXIT"
+  local rc=0
+  git fetch --quiet --no-tags "$REMOTE" 2>/dev/null || fetch_failed
+  git ls-remote --exit-code --heads "$REMOTE" "refs/heads/${BRANCH}" >/dev/null 2>&1 || rc=$?
+  if (( rc == 0 )); then
+    git fetch --quiet --no-tags "$REMOTE" "+refs/heads/${BRANCH}:refs/remotes/${REMOTE}/${BRANCH}" 2>/dev/null || fetch_failed
+  elif (( rc == 2 )); then
+    git update-ref -d "refs/remotes/${REMOTE}/${BRANCH}" 2>/dev/null || true
+  else
+    fetch_failed
   fi
 }
 

@@ -895,6 +895,11 @@ set +e
   [[ "$(git --git-dir="$R24_REMOTE" rev-parse refs/heads/goal/GOAL-001)" == "$(git rev-parse HEAD)" ]]; rc_same=$?
   ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_after_t0=$?
 
+  # 4b) Single-branch clone (fetch refspec tracks main only) still sees the pushed goal branch
+  git config remote.origin.fetch "+refs/heads/main:refs/remotes/origin/main"
+  git update-ref -d refs/remotes/origin/goal/GOAL-001
+  ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_single_branch=$?
+
   # 5) T1 lock not pushed -> refused; push T1 publishes the lock tag
   echo "contract_v2=true" > tests/app_contract.test
   git add -A && git commit -q -m "test(GOAL-001): lock T1 app contract"
@@ -914,11 +919,11 @@ set +e
   git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_local_gone=$?
 
   if (( rc_fresh == 0 && rc_unpushed == 7 && rc_dirty == 7 && rc_dirty_remote != 0 && rc_push_t0 == 0 && rc_same == 0 \
-     && rc_after_t0 == 0 && rc_tag_unpushed == 7 && rc_push_t1 == 0 && rc_remote_tag == 0 && rc_after_t1 == 0 \
+     && rc_after_t0 == 0 && rc_single_branch == 0 && rc_tag_unpushed == 7 && rc_push_t1 == 0 && rc_remote_tag == 0 && rc_after_t1 == 0 \
      && rc_t6_pending == 7 && rc_push_t6 == 0 && rc_tag_gone != 0 && rc_local_gone != 0 )); then
     exit 0
   fi
-  echo "DEBUG: fresh=$rc_fresh unpushed=$rc_unpushed dirty=$rc_dirty dirty_remote=$rc_dirty_remote t0=$rc_push_t0 same=$rc_same after_t0=$rc_after_t0 tag_unpushed=$rc_tag_unpushed t1=$rc_push_t1 remote_tag=$rc_remote_tag after_t1=$rc_after_t1 t6_pending=$rc_t6_pending t6=$rc_push_t6 tag_gone=$rc_tag_gone local_gone=$rc_local_gone" >&2
+  echo "DEBUG: fresh=$rc_fresh unpushed=$rc_unpushed dirty=$rc_dirty dirty_remote=$rc_dirty_remote t0=$rc_push_t0 same=$rc_same after_t0=$rc_after_t0 single_branch=$rc_single_branch tag_unpushed=$rc_tag_unpushed t1=$rc_push_t1 remote_tag=$rc_remote_tag after_t1=$rc_after_t1 t6_pending=$rc_t6_pending t6=$rc_push_t6 tag_gone=$rc_tag_gone local_gone=$rc_local_gone" >&2
   exit 1
 )
 RC=$?
