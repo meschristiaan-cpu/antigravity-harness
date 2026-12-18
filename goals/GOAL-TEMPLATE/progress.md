@@ -4,6 +4,7 @@
 - **Execution Mode:** `[MODE: TEAMWORK]`
 - **Branch:** `goal/GOAL-XXX`
 - **T1 Lock Commit (`harness-t1`):** _(Pending `lock-t1.sh`)_
+- **Next:** T1 _(stage card in `.agents/skills/orchestrator-control/stages/`; update at every `goal-sync.sh --push`)_
 
 ## Stage Checklist
 - [ ] `T0a` `[ROLE: DECOMPOSER]` — Non-goals checked, sliced, candidate `AC-1..N` & open branches defined

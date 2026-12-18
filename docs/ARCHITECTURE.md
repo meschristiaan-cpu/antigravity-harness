@@ -16,4 +16,3 @@
 
 ## Dependency & Data-Flow Rules
 - Outer layers depend inward on frozen `T1` contracts; core domain never imports UI or transport adapters.
-- Cross-track work in `[MODE: ORCHESTRATED_PARALLEL]` (`/swarm`) requires strictly disjoint `Write` paths behind a pinned `harness-t1` tag.

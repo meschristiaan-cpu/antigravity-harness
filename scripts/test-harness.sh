@@ -338,7 +338,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# E1-11: Concurrent goal-scoped locks (harness-t1/GOAL-001 & GOAL-002) + swarm branch resolution
+# E1-11: Concurrent goal-scoped locks (harness-t1/GOAL-001 & GOAL-002) + track branch resolution
 # ------------------------------------------------------------------------------
 R11="$TMP_BASE/r11"
 init_sandbox_repo "$R11"
@@ -362,21 +362,21 @@ set +e
   ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_g2_clean=$?
   git checkout -- src/app.txt
 
-  # Swarm branch goal/GOAL-001-t2 resolves harness-t1/GOAL-001 and blocks tamper
+  # Track branch goal/GOAL-001-t2 resolves harness-t1/GOAL-001 and blocks tamper
   git checkout -q -b goal/GOAL-001-t2 goal/GOAL-001
   echo "tamper" >> tests/app_contract.test
-  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_swarm_tamper=$?
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_track_tamper=$?
 
-  if (( rc_lock1 == 0 && rc_lock2 == 0 && rc_g2_clean == 0 && rc_swarm_tamper == 2 )); then
+  if (( rc_lock1 == 0 && rc_lock2 == 0 && rc_g2_clean == 0 && rc_track_tamper == 2 )); then
     exit 0
   fi
-  echo "DEBUG: rc_lock1=$rc_lock1 rc_lock2=$rc_lock2 rc_g2_clean=$rc_g2_clean rc_swarm_tamper=$rc_swarm_tamper" >&2
+  echo "DEBUG: rc_lock1=$rc_lock1 rc_lock2=$rc_lock2 rc_g2_clean=$rc_g2_clean rc_track_tamper=$rc_track_tamper" >&2
   exit 1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-11 Concurrent goal-scoped locks (GOAL-001/GOAL-002) and swarm branch resolution work without collision"
+  pass "E1-11 Concurrent goal-scoped locks (GOAL-001/GOAL-002) and track branch resolution work without collision"
 else
   fail "E1-11 Concurrent goal-scoped lock test failed"
 fi
@@ -552,9 +552,12 @@ set +e
   echo "work" >> src/app.txt
   git add src/app.txt && git commit -q -m "feat(app): first track commit"
   ./scripts/tdd-loop.sh "false" >/dev/null 2>&1 || true
+  printf -- '- **Next:** T3 (stages/T2-T4.md)\n' > goals/GOAL-001/progress.md
 
   OUT="$(./scripts/goal-status.sh)"
   grep -q "Active Goal:         GOAL-001" <<< "$OUT" \
+    && grep -q "Progress Next:       T3 (stages/T2-T4.md)" <<< "$OUT" \
+    && grep -q "resume at T3" <<< "$OUT" \
     && grep -q "T1 Lock Tag:         harness-t1/GOAL-001" <<< "$OUT" \
     && grep -q "Commits Since Lock:  1" <<< "$OUT" \
     && grep -q "TDD Loop Attempts:   1/3" <<< "$OUT" \
@@ -564,7 +567,7 @@ set +e
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-16 goal-status.sh accurately reports branch, lock, commits, loop attempts, and protected status"
+  pass "E1-16 goal-status.sh accurately reports branch, lock, commits, loop attempts, protected status, and the progress.md Next: pointer"
 else
   fail "E1-16 goal-status.sh snapshot check failed"
 fi
@@ -604,6 +607,10 @@ EOF
   echo "# My Real App Product" > docs/PRODUCT.md
   echo "# Project-specific SQLite lock lesson" > .agents/skills/project-lessons/SKILL.md
   echo '{"local_override": true}' > .claude/settings.local.json
+  mkdir -p .agents/workflows .claude/skills/swarm
+  echo "# /swarm [MODE: ORCHESTRATED_PARALLEL] v1" > .agents/workflows/swarm.md
+  echo 'Read and follow `.agents/workflows/swarm.md` verbatim.' > .claude/skills/swarm/SKILL.md
+  echo "# Project-owned workflow" > .agents/workflows/custom.md
   git add -A && git commit -q -m "chore(project): configure real project"
 
   # 1) --dry-run must NOT modify AGENTS.md
@@ -620,16 +627,20 @@ EOF
   grep -q "My Real App Product" docs/PRODUCT.md; rc_docs_preserved=$?
   grep -q "Project-specific SQLite lock lesson" .agents/skills/project-lessons/SKILL.md; rc_lessons_preserved=$?
   grep -q '"local_override": true' .claude/settings.local.json; rc_local_preserved=$?
+  # Harness files deleted upstream (/swarm) are removed; a project's own workflow stays
+  rc_removed=0
+  [[ -e .agents/workflows/swarm.md || -e .claude/skills/swarm/SKILL.md ]] && rc_removed=1
+  test -f .agents/workflows/custom.md || rc_removed=1
 
   # 3) Locked branch MUST block sync-harness.sh with exit 2
   git add -A && git commit -q -m "chore(harness): sync core v2"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_locked_blocked=$?
 
-  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_claude_updated == 0 && rc_skill_synced == 0 && rc_claude_agent_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_local_preserved == 0 && rc_locked_blocked == 2 )); then
+  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_claude_updated == 0 && rc_skill_synced == 0 && rc_claude_agent_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_local_preserved == 0 && rc_removed == 0 && rc_locked_blocked == 2 )); then
     exit 0
   fi
-  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated cl=$rc_claude_updated sk=$rc_skill_synced ca=$rc_claude_agent_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved local=$rc_local_preserved locked=$rc_locked_blocked" >&2
+  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated cl=$rc_claude_updated sk=$rc_skill_synced ca=$rc_claude_agent_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved local=$rc_local_preserved removed=$rc_removed locked=$rc_locked_blocked" >&2
   exit 1
 )
 RC=$?
