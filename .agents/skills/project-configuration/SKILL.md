@@ -59,7 +59,7 @@ Replace template placeholders in `docs/` with concise, factual project details (
 - **`docs/CONTRACTS.md`:** Document the repo's `*contract*` test naming/location convention (e.g., `tests/*contract*`) and register existing public interfaces/APIs.
 - **`docs/ACTIVE_STATE.md`:** Set `Build/Lint/Test Config` to `scripts/harness.env (configured)` and remove the unconfigured blocker; verify `<= 40` lines.
 - **`docs/design/UI_UX.md` (Optional Tier-2, UI repos only):** If the repo has a UI, hydrate it in place (`<= 100` lines, linking real theme token files rather than duplicating CSS); if the repo is headless/CLI, remove it (`git rm -r docs/design/`).
-- **`docs/system/{FUNCTIONAL,TECHNICAL}.md` (Tier-2, home of all diagrams):** Hydrate Mermaid flowcharts/state machines/sequence diagrams (`<= 150` lines per file) for multi-layer systems so `T1` has deep context before contract lock. Tiny single-purpose repos may remove `docs/system/`; `T6` recreates the file the first time a goal adds a diagram.
+- **`docs/system/{FUNCTIONAL,TECHNICAL}.md` (Tier-2, home of all diagrams):** Hydrate Mermaid flowcharts/state machines/sequence diagrams (`<= 150` lines per file) so `T1` has deep context before contract lock. Never remove `docs/system/` (`E4-08` requires it); for a tiny repo, replace the placeholders with a short overview and draw only what exists.
 - **Diagram rules (all docs, `E4-11`):** Diagrams are Mermaid only (fenced ```` ```mermaid ```` blocks; no exported PNG/SVG). Tier-1 `docs/*.md` stay prose only and link to `docs/system/` instead of drawing.
 
 ### 4. Check CI Gate Alignment & Opt-In Local Git Hooks

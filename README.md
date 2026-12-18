@@ -15,7 +15,7 @@ Start by running the [`project-configuration`](.agents/skills/project-configurat
 ```text
 /project-configuration
 ```
-This branches off `main` onto `chore/configure-harness` (keeping `main` clean for PR review), detects your stack, configures fail-closed gates in `scripts/harness.env`, hydrates Tier-1 `docs/` (and optional Tier-2 `UI_UX.md` / `docs/system/*.md`), aligns `.github/workflows/harness-gate.yml`, and verifies `./evals/run-evals.sh --track hygiene` + `./scripts/pre-merge-check.sh`. Merge the setup branch into `main` when ready.
+This branches off `main` onto `chore/configure-harness` (keeping `main` clean for PR review), detects your stack, configures fail-closed gates in `scripts/harness.env`, hydrates Tier-1 `docs/` and Tier-2 `docs/system/*.md` (plus optional `UI_UX.md`), aligns `.github/workflows/harness-gate.yml`, and verifies `./evals/run-evals.sh --track hygiene` + `./scripts/pre-merge-check.sh`. Merge the setup branch into `main` when ready.
 
 <details>
 <summary>Key settings configured in <code>scripts/harness.env</code></summary>
@@ -156,7 +156,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 ├── docs/                            # Curated Tier-1 docs (6 core files <= 6,000 tokens; ACTIVE_STATE.md <= 40 lines)
 │   ├── BACKLOG.md                   # Optional Tier-2 backlog for deferred epic slices & non-blocking T5 debt (<= 60 lines; E4-09)
 │   ├── design/UI_UX.md              # Optional Tier-2 UI/UX design contract (<= 100 lines; delete if headless)
-│   └── system/                      # Tier-2 home of all diagrams (Mermaid only): FUNCTIONAL.md & TECHNICAL.md (<= 150 lines/file; created at T6 when a goal first adds a diagram; E4-11)
+│   └── system/                      # Required Tier-2 home of all diagrams (Mermaid only): FUNCTIONAL.md & TECHNICAL.md (<= 150 lines/file; E4-08, E4-11)
 ├── goals/GOAL-TEMPLATE/             # Template for goals/GOAL-XXX/{spec.md,progress.md,decisions.md}
 ├── scripts/                         # Fail-closed harness.env and mechanical gate scripts
 ├── evals/                           # Offline hygiene/fault-injection runner and E1–E4 scenario cases

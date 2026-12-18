@@ -245,7 +245,7 @@ run_e4() {
     echo "  [PASS] E4-07 ${uiux_file} not present (headless / 0/100 lines)"
   fi
 
-  # E4-08: Optional Tier-2 system docs (docs/system/*.md) <= 150 lines per file
+  # E4-08: Tier-2 system docs (home of all diagrams) exist, each <= 150 lines
   local sys_found=0
   local sys_over=()
   local sys_doc
@@ -258,8 +258,13 @@ run_e4() {
       sys_over+=("${sys_doc}(${sys_lines}/150)")
     fi
   done
-  if (( sys_found == 0 )); then
-    echo "  [PASS] E4-08 docs/system/*.md not present (optional / 0 files)"
+  local sys_missing=()
+  for sys_doc in docs/system/FUNCTIONAL.md docs/system/TECHNICAL.md; do
+    [[ -f "$sys_doc" ]] || sys_missing+=("$sys_doc")
+  done
+  if (( ${#sys_missing[@]} > 0 )); then
+    echo "  [FAIL] E4-08 Missing ${sys_missing[*]}; restore from the harness template (docs/system/ is required: it holds all diagrams)" >&2
+    failures=$((failures + 1))
   elif (( ${#sys_over[@]} == 0 )); then
     echo "  [PASS] E4-08 docs/system/*.md per-file line budget (${sys_found} file(s), all <= 150 lines)"
   else
