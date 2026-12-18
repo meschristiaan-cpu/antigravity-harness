@@ -31,7 +31,7 @@ Execute all stages in order. Never write application or test code during `T0`.
    - `[MODE: ORCHESTRATED_PARALLEL]` (`/swarm`) **only** if ≥ 3 strictly disjoint `Write` tracks exist behind a lockable `T1` contract.
 
 ## Grill-Me Gate: Iterative Design Interview (Mandatory Before `T0c` Handoff)
-Before authoring `goals/GOAL-XXX/` and handing off the goal, run a `/grill-me`-style decision-tree interview on every unresolved branch still open after `T0b`:
+Before authoring `goals/GOAL-XXX/` and handing off the goal, run the `/grill-me` decision-tree interview on every unresolved branch still open after `T0b` (Antigravity: the native `/grill-me` skill; Claude Code: `.claude/skills/grill-me/SKILL.md`, which batches independent questions):
 1. **Walk the Design Tree One Question at a Time:** Resolve dependencies between design decisions sequentially—**ask one question at a time** using `ask_question` (when available; otherwise concise numbered options) until you and the user reach shared understanding.
 2. **Always Provide a Recommended Answer:** List your recommended option first and prefix it with `(Recommended)`, grounded in `T0b` codebase facts and `docs/INVARIANTS.md`.
 3. **Do Not Silently Invent Requirements:** Never skip unresolved branches by guessing. You may skip grilling (`0` questions) **only** when all 5 dimensions from `T0a` are explicitly settled by the user's prompt or existing code.
