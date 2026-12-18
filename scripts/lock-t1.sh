@@ -16,6 +16,9 @@ fi
 
 cd "$REPO_ROOT"
 
+# The lock tag prefix comes from harness.env only, never from the caller's environment
+# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
+unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
@@ -105,6 +108,24 @@ is_contract_test_file() {
   return 1
 }
 
+# When this branch has diverged from the default branch, the goal's own commits must
+# add or change a *contract* test: contract tests left over from earlier goals do not count.
+contract_scope_base() {
+  local ref base head_sha
+  head_sha="$(git rev-parse HEAD)"
+  for ref in "$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)" \
+             origin/main main origin/master master; do
+    [[ -z "$ref" ]] && continue
+    git rev-parse --verify --quiet "$ref" >/dev/null || continue
+    base="$(git merge-base HEAD "$ref" 2>/dev/null || true)"
+    if [[ -n "$base" && "$base" != "$head_sha" ]]; then
+      echo "$base"
+      return
+    fi
+  done
+}
+
+SCOPE_BASE="$(contract_scope_base)"
 CONTRACT_FOUND=0
 while IFS= read -r tracked; do
   [[ -z "$tracked" ]] && continue
@@ -112,10 +133,14 @@ while IFS= read -r tracked; do
     CONTRACT_FOUND=1
     break
   fi
-done < <(git ls-files)
+done < <(if [[ -n "$SCOPE_BASE" ]]; then git diff --name-only --diff-filter=AMR "$SCOPE_BASE" HEAD; else git ls-files; fi)
 
 if (( CONTRACT_FOUND == 0 )); then
-  echo "ERROR: No tracked *contract* test files found. T1 must commit Red *contract* tests before locking." >&2
+  if [[ -n "$SCOPE_BASE" ]]; then
+    echo "ERROR: No *contract* test added or changed since $(git rev-parse --short "$SCOPE_BASE"). T1 must commit this goal's Red *contract* tests before locking." >&2
+  else
+    echo "ERROR: No tracked *contract* test files found. T1 must commit Red *contract* tests before locking." >&2
+  fi
   exit 1
 fi
 

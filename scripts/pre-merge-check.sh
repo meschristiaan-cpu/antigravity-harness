@@ -6,6 +6,8 @@ set -euo pipefail
 #   1. scripts/harness.env exists and defines HARNESS_BUILD_CMD, HARNESS_LINT_CMD, HARNESS_TEST_CMD.
 #   2. scripts/check-protected-paths.sh passes (exit 0; exits 2 on tamper).
 #   3. Build, lint, test, and optional integration/E2E commands succeed.
+# Step output goes to $(git rev-parse --git-dir)/harness-pre-merge/<step>.log; failures print the
+# last HARNESS_LOG_TAIL lines (default 120). HARNESS_VERBOSE=1 streams full output instead.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
@@ -21,7 +23,8 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
-# Clear inherited values so fail-closed checks strictly reflect harness.env (unless explicitly exported for tests).
+# Clear inherited values so fail-closed checks strictly reflect harness.env, not the caller's environment.
+unset HARNESS_BUILD_CMD HARNESS_LINT_CMD HARNESS_TEST_CMD HARNESS_INTEGRATION_CMD HARNESS_E2E_CMD HARNESS_T1_TAG
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 
@@ -42,23 +45,35 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 fi
 "$SCRIPT_DIR/check-t5-media.sh"
 
-echo "==> [pre-merge] Build: ${HARNESS_BUILD_CMD}"
-bash -c "$HARNESS_BUILD_CMD"
+# Each step's output goes to a log; success prints one line, failure prints the tail
+# (HARNESS_VERBOSE=1 streams full output). Keeps agent context small on green runs.
+LOG_DIR="$(git rev-parse --git-dir 2>/dev/null || echo /tmp)/harness-pre-merge"
+LOG_TAIL="${HARNESS_LOG_TAIL:-120}"
+mkdir -p "$LOG_DIR"
 
-echo "==> [pre-merge] Lint: ${HARNESS_LINT_CMD}"
-bash -c "$HARNESS_LINT_CMD"
+run_step() {
+  local name="$1" cmd="$2" log
+  log="${LOG_DIR}/$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]').log"
+  echo "==> [pre-merge] ${name}: ${cmd}"
+  if [[ "${HARNESS_VERBOSE:-0}" == "1" ]]; then
+    bash -c "$cmd"
+    return
+  fi
+  if ! bash -c "$cmd" >"$log" 2>&1; then
+    tail -n "$LOG_TAIL" "$log" >&2
+    echo "FAIL: ${name} failed (last ${LOG_TAIL} lines shown; full output: ${log})" >&2
+    exit 1
+  fi
+}
 
-echo "==> [pre-merge] Test: ${HARNESS_TEST_CMD}"
-bash -c "$HARNESS_TEST_CMD"
-
+run_step Build "$HARNESS_BUILD_CMD"
+run_step Lint "$HARNESS_LINT_CMD"
+run_step Test "$HARNESS_TEST_CMD"
 if [[ -n "${HARNESS_INTEGRATION_CMD:-}" ]]; then
-  echo "==> [pre-merge] Integration: ${HARNESS_INTEGRATION_CMD}"
-  bash -c "$HARNESS_INTEGRATION_CMD"
+  run_step Integration "$HARNESS_INTEGRATION_CMD"
 fi
-
 if [[ -n "${HARNESS_E2E_CMD:-}" ]]; then
-  echo "==> [pre-merge] E2E: ${HARNESS_E2E_CMD}"
-  bash -c "$HARNESS_E2E_CMD"
+  run_step E2E "$HARNESS_E2E_CMD"
 fi
 
 echo "PASS: All pre-merge checks succeeded."

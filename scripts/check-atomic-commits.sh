@@ -21,6 +21,9 @@ fi
 
 cd "$REPO_ROOT"
 
+# The lock tag prefix comes from harness.env only, never from the caller's environment
+# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
+unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
@@ -134,7 +137,8 @@ while IFS= read -r sha; do
   fi
 
   # 2. Enforce Conventional Commit subject & <= MAX_SUBJECT_LEN chars
-  if [[ ! "$subject" =~ $CONVENTIONAL_RE ]]; then
+  #    (git-generated 'Revert "..."' subjects are accepted, matching the commit-msg hook)
+  if [[ ! "$subject" =~ $CONVENTIONAL_RE && ! "$subject" =~ ^Revert\ \" ]]; then
     VIOLATIONS+=("${short_sha}: Non-conventional subject ('${subject}'). Expected '<type>(<scope>): <imperative summary>'")
   fi
   if (( ${#subject} > MAX_SUBJECT_LEN )); then
