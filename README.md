@@ -64,7 +64,7 @@ The orchestrator executes **`T1` → `T6` completely hands-off** in one uninterr
 
 ## Control Plane & Execution Modes
 
-Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`), which **never** writes application or test code directly. It inspects `docs/ACTIVE_STATE.md` and `goals/GOAL-XXX/progress.md`, enforces mechanical gates, and routes work into one of three modes:
+Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`), which **never** writes application or test code directly. It inspects `docs/ACTIVE_STATE.md` and `goals/GOAL-XXX/progress.md`, enforces mechanical gates, and routes work into one of four modes. The orchestrator file is a small core; each stage has its own card in `orchestrator-control/stages/`, read only when that stage starts, and the `Next:` line in `progress.md` tells a resumed run which card to load.
 
 | Mode | Typical Share | When Used | Pipeline |
 | :--- | :---: | :--- | :--- |
@@ -130,7 +130,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 | **`E1`** | 25 offline mechanical fault-injection checks (including `--verify-red`, `check-goal-deps`, `goal-sync`, `goal-status`, `sync-harness`, `check-t5-media`, `claude-protected-hook`, concurrent locks, atomic commits, and hooks) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
-| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, 6 Tier-1 `docs/` files `<= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines, `docs/system/*.md <= 150` lines/file, `docs/BACKLOG.md <= 60` lines), valid `.github/workflows/*.yml` YAML (`E4-10`) & harness/Claude adapter parity | `./evals/run-evals.sh --track e4` |
+| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, 6 Tier-1 `docs/` files `<= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines, `docs/system/*.md <= 150` lines/file, `docs/BACKLOG.md <= 60` lines, harness instruction byte caps `E4-12`), valid `.github/workflows/*.yml` YAML (`E4-10`) & harness/Claude adapter parity | `./evals/run-evals.sh --track e4` |
 | **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
 
 [`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` on all PRs and `goal/**` branches, and runs fail-closed `./scripts/pre-merge-check.sh` on every cloned/adopting repository.
@@ -147,7 +147,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 ├── CLAUDE.md                        # Thin Claude Code adapter + tool/model mapping
 ├── .antigravity/rules.md            # Always-on workspace rules (<= 10 rules)
 ├── .agents/
-│   ├── skills/                      # Canonical specialist role skills (orchestrator, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
+│   ├── skills/                      # Canonical specialist role skills (orchestrator core + stages/ cards, project-configuration, atomic-commits, goal-authoring, contract-red-lock, debugger, redteam, verifier, retrospective-learn)
 │   └── workflows/                   # Canonical slash workflows (/goal, /goal-lite, /draft-goal, /swarm, /verify, /close-goal)
 ├── .claude/
 │   ├── settings.json                # PreToolUse hook blocking locked T1 protected paths (exit 2)

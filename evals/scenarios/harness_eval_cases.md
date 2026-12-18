@@ -21,7 +21,7 @@ Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-13:** Contract-test matching rejects repos with only `.agents/skills/contract-red-lock/SKILL.md` or domain `src/models/contract.ts`, allows editing non-test domain files after lock, and blocks colocated `*.contract.spec.ts` edits (`exit 2`).
 - **E1-14:** With local hooks installed, `T6` unlock-before-`git rm` commits cleanly while pre-unlock deletion is blocked; `tdd-loop.sh` preserves unquoted multi-arg commands.
 - **E1-15:** `lock-t1.sh --verify-red` blocks pinning when the contract test passes prematurely (`exit 0`) and pins `harness-t1/GOAL-XXX` on a genuine Red failure.
-- **E1-16:** `goal-status.sh` reports live Git ground truth (branch, active goal, lock tag/SHA, commits since lock, loop attempts, protected-path status).
+- **E1-16:** `goal-status.sh` reports live Git ground truth (branch, active goal, lock tag/SHA, commits since lock, loop attempts, protected-path status) and the `Next:` resume pointer from `progress.md`.
 - **E1-17:** `sync-harness.sh` updates core harness files cleanly (`--dry-run` safe), preserves `scripts/harness.env` and `docs/`, and refuses to run when a `harness-t1` lock is active (`exit 2`).
 
 ---
@@ -85,3 +85,4 @@ Executed deterministically by `./evals/run-evals.sh --track hygiene`:
 - **E4-09:** Optional Tier-2 `docs/BACKLOG.md` stays `<= 60` lines when present.
 - **E4-10:** Every `.github/workflows/*.yml` parses as valid YAML (catches unquoted `run:` scalars containing `: ` that make GitHub reject the whole workflow with zero jobs).
 - **E4-11:** Diagram rules: every ```` ```mermaid ```` block in `docs/**` and `goals/*/spec.md` is closed and opens with a known Mermaid diagram type; Tier-1 `docs/*.md` hold no Mermaid and no embedded images (prose only); `docs/system/*.md` embed no images.
+- **E4-12:** Context budgets: `CLAUDE.md` + `AGENTS.md` + `.antigravity/rules.md` stay `<= 6,000` bytes together, `orchestrator-control/SKILL.md` `<= 5,000` bytes, each `orchestrator-control/stages/*.md` card `<= 2,500` bytes, and `goal.md` / `goal-lite.md` `<= 1,500` bytes each.

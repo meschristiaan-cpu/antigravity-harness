@@ -111,6 +111,11 @@ run_e4() {
     ".claude/settings.json"
     ".claude/agents/verifier.md"
     ".agents/skills/orchestrator-control/SKILL.md"
+    ".agents/skills/orchestrator-control/stages/T1.md"
+    ".agents/skills/orchestrator-control/stages/T2-T4.md"
+    ".agents/skills/orchestrator-control/stages/T5.md"
+    ".agents/skills/orchestrator-control/stages/lite.md"
+    ".agents/skills/orchestrator-control/stages/amendment.md"
     ".agents/skills/project-configuration/SKILL.md"
     ".agents/skills/atomic-commits/SKILL.md"
     ".agents/skills/goal-authoring/SKILL.md"
@@ -118,8 +123,10 @@ run_e4() {
     ".agents/skills/debugger-escalation/SKILL.md"
     ".agents/skills/redteam-adversary/SKILL.md"
     ".agents/skills/verifier-audit/SKILL.md"
+    ".agents/skills/verifier-audit/ui-media.md"
     ".agents/skills/retrospective-learn/SKILL.md"
     ".agents/workflows/goal.md"
+    ".agents/workflows/goal-lite.md"
     ".agents/workflows/draft-goal.md"
     ".agents/workflows/swarm.md"
     ".agents/workflows/verify.md"
@@ -386,11 +393,39 @@ run_e4() {
     failures=$((failures + 1))
   fi
 
+  # E4-12: Context budgets for harness instructions (bytes). The always-loaded files load
+  # into every session and subagent; the orchestrator core loads on every /goal entry and
+  # resume; stage cards and entry workflows load once per stage. Keep them from regrowing.
+  local ctx_over=()
+  local always_bytes=0 ctx_file ctx_bytes
+  for ctx_file in CLAUDE.md AGENTS.md .antigravity/rules.md; do
+    [[ -f "$ctx_file" ]] || continue
+    always_bytes=$((always_bytes + $(wc -c < "$ctx_file")))
+  done
+  (( always_bytes <= 6000 )) || ctx_over+=("always-loaded CLAUDE.md+AGENTS.md+rules.md (${always_bytes}/6000)")
+  ctx_check() {
+    [[ -f "$1" ]] || return 0
+    ctx_bytes=$(wc -c < "$1")
+    (( ctx_bytes <= $2 )) || ctx_over+=("$1 (${ctx_bytes}/$2)")
+  }
+  ctx_check ".agents/skills/orchestrator-control/SKILL.md" 5000
+  for ctx_file in .agents/skills/orchestrator-control/stages/*.md; do
+    ctx_check "$ctx_file" 2500
+  done
+  ctx_check ".agents/workflows/goal.md" 1500
+  ctx_check ".agents/workflows/goal-lite.md" 1500
+  if (( ${#ctx_over[@]} == 0 )); then
+    echo "  [PASS] E4-12 Context budgets (always-loaded ${always_bytes}/6000 bytes; orchestrator core, stage cards and entry workflows within caps)"
+  else
+    echo "  [FAIL] E4-12 Context budget exceeded: ${ctx_over[*]}; move detail into a stage card or delete it" >&2
+    failures=$((failures + 1))
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 11 hygiene checks passed."
+  echo "E4 Summary: All 12 hygiene checks passed."
   return 0
 }
 
