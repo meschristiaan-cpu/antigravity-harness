@@ -245,7 +245,7 @@ run_e4() {
     echo "  [PASS] E4-07 ${uiux_file} not present (headless / 0/100 lines)"
   fi
 
-  # E4-08: Optional Tier-2 system docs (docs/system/*.md) <= 150 lines per file
+  # E4-08: Tier-2 system docs (home of all diagrams) exist, each <= 150 lines
   local sys_found=0
   local sys_over=()
   local sys_doc
@@ -258,8 +258,13 @@ run_e4() {
       sys_over+=("${sys_doc}(${sys_lines}/150)")
     fi
   done
-  if (( sys_found == 0 )); then
-    echo "  [PASS] E4-08 docs/system/*.md not present (optional / 0 files)"
+  local sys_missing=()
+  for sys_doc in docs/system/FUNCTIONAL.md docs/system/TECHNICAL.md; do
+    [[ -f "$sys_doc" ]] || sys_missing+=("$sys_doc")
+  done
+  if (( ${#sys_missing[@]} > 0 )); then
+    echo "  [FAIL] E4-08 Missing ${sys_missing[*]}; restore from the harness template (docs/system/ is required: it holds all diagrams)" >&2
+    failures=$((failures + 1))
   elif (( ${#sys_over[@]} == 0 )); then
     echo "  [PASS] E4-08 docs/system/*.md per-file line budget (${sys_found} file(s), all <= 150 lines)"
   else
@@ -314,11 +319,78 @@ run_e4() {
     failures=$((failures + 1))
   fi
 
+  # E4-11: Diagram rules. Diagrams are Mermaid only and live in Tier-2 docs/system/
+  # (or a goal spec until T6 moves them there). Every ```mermaid fence must be closed
+  # and open with a known diagram type; Tier-1 docs/*.md stay prose only (no Mermaid,
+  # no embedded images); docs/system/*.md embed no images.
+  local diag_errors=()
+  local diag_count=0
+  local diag_file diag_out
+  for diag_file in docs/*.md docs/*/*.md goals/*/spec.md; do
+    [[ -f "$diag_file" ]] || continue
+    diag_out="$(awk -v f="$diag_file" '
+      BEGIN { known = "^(flowchart|graph|sequenceDiagram|stateDiagram|stateDiagram-v2|classDiagram|erDiagram|journey|gantt|pie|mindmap|timeline|gitGraph|quadrantChart|requirementDiagram|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment|sankey-beta|xychart-beta|block-beta|packet-beta|architecture-beta|kanban)([ \t].*)?$" }
+      {
+        line = $0; sub(/\r$/, "", line)
+        if (!inblk) {
+          if (line ~ /^[ \t]*```+[ \t]*mermaid[ \t]*$/) { inblk = 1; start = NR; seen = 0; fm = 0; count++; next }
+          if (line ~ /^[ \t]*```/) { inother = !inother; next }
+          if (!inother && line ~ /(!\[[^]]*\]\([^)]*\.(png|jpe?g|gif|svg|webp)[)? #]|<img[ \t>])/) imgs = imgs " " NR
+          next
+        }
+        if (line ~ /^[ \t]*```+[ \t]*$/) {
+          if (!seen) print f ":" start ": empty mermaid block"
+          inblk = 0; next
+        }
+        if (seen) next
+        t = line; sub(/^[ \t]+/, "", t); sub(/[ \t]+$/, "", t)
+        if (t == "" || t ~ /^%%/) next
+        if (t == "---") { fm = !fm; next }
+        if (fm) next
+        seen = 1
+        if (t !~ known) print f ":" NR ": unknown mermaid diagram type \"" t "\""
+      }
+      END {
+        if (inblk) print f ":" start ": unclosed mermaid block"
+        if (imgs != "") print "IMG" imgs
+        print "COUNT " count + 0
+      }' "$diag_file")"
+    local diag_line
+    while IFS= read -r diag_line; do
+      [[ -n "$diag_line" ]] || continue
+      case "$diag_line" in
+        "COUNT "*)
+          local n="${diag_line#COUNT }"
+          diag_count=$((diag_count + n))
+          if (( n > 0 )) && [[ "$diag_file" == docs/*.md && "$diag_file" != docs/*/* ]]; then
+            diag_errors+=("${diag_file}: Tier-1 docs stay prose only; move the diagram to docs/system/")
+          fi
+          ;;
+        "IMG "*)
+          if [[ ( "$diag_file" == docs/*.md && "$diag_file" != docs/*/* ) || "$diag_file" == docs/system/*.md ]]; then
+            diag_errors+=("${diag_file}:${diag_line#IMG }: embedded image; diagrams are Mermaid only")
+          fi
+          ;;
+        *) diag_errors+=("$diag_line") ;;
+      esac
+    done <<< "$diag_out"
+  done
+  if (( ${#diag_errors[@]} == 0 )); then
+    echo "  [PASS] E4-11 Diagram rules (${diag_count} Mermaid block(s) well formed; Tier-1 prose only)"
+  else
+    echo "  [FAIL] E4-11 Diagram rule violations:" >&2
+    local diag_err
+    for diag_err in "${diag_errors[@]}"; do
+      echo "         - ${diag_err}" >&2
+    done
+    failures=$((failures + 1))
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 10 hygiene checks passed."
+  echo "E4 Summary: All 11 hygiene checks passed."
   return 0
 }
 

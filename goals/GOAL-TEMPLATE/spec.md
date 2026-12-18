@@ -25,6 +25,7 @@
 - **Interfaces / Schemas:** _(Functions, endpoints, CLI flags, or payloads locked in `T1`.)_
 - **Contract Test File(s):** `tests/*contract*`
 - **Invariants Preserved:** _(Reference items from `docs/INVARIANTS.md`.)_
+- **Target Diagram (optional):** _(When the goal adds or changes a state machine, request flow, or topology, add the target Mermaid diagram here. It is locked with this spec at `T1`, and `T6` moves it into `docs/system/`. Delete this line otherwise.)_
 
 ## 5. Track Ownership & Write Scope
 | Track | Role | Allowed `Write` Paths | Scoped Test Command |
