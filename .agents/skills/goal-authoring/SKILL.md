@@ -44,3 +44,11 @@ Before authoring `goals/GOAL-XXX/` and handing off the goal, run a `/grill-me`-s
 2. Populate finalized `AC-1..N`, resolved Grill-Me decisions (`decisions.md`), explicit `T1` contract test path(s) matching `*contract*`, disjoint track `Write` scopes, scoped test commands, full test pyramid plan (`HARNESS_INTEGRATION_CMD`, `HARNESS_E2E_CMD`), and concrete `[MANUAL]` Browser Subagent QA items in `progress.md`.
 3. Update `docs/ACTIVE_STATE.md` (keeping it `<= 40` lines); if `docs/BACKLOG.md` exists and `T0a` sliced deferred follow-up goals, append them to `docs/BACKLOG.md` (keeping it `<= 60` lines).
 4. **30-Second Sign-Off Pause:** Present a concise summary (Goal ID, mode, risk tier, `AC-1..N`, locked contract targets, `[MANUAL]` checks, resolved Grill-Me decisions, and an explicit **`Assumptions Made`** list covering any minor defaults inferred without asking) and **stop** until the user approves or runs `/goal GOAL-XXX`.
+
+## Lite Mode (`/draft-goal --lite`)
+Same output as the full flow (`goals/GOAL-XXX/{spec.md, progress.md, decisions.md}` from `goals/GOAL-TEMPLATE/`), so `/goal GOAL-XXX` runs unchanged. Only the refinement is lighter:
+1. **One Combined Pass (`T0a` + `T0b`):** Read `docs/PRODUCT.md`, `docs/INVARIANTS.md`, `docs/ACTIVE_STATE.md`, and only the source files the request touches. Draft `AC-1..N` (at least one error/edge case), risk tier, `Write` scope, contract test path, and mode. Answer anything the codebase settles from facts.
+2. **Batched Interview (Max 3 Questions):** Ask the open decisions that would change `AC-1..N` in **one** `ask_question` batch, each with a `(Recommended)` option first. Every other open point becomes an entry under **`Assumptions Made`**.
+3. **Compact Files:** Fill only what `T1`–`T6` read: metadata, problem + non-goals + assumptions, `AC-1..N`, contract test path, the track table rows that apply, and `[MANUAL]` items in `progress.md`. Put the answered questions in `decisions.md` as one line each.
+4. **Escalate to Full Mode** (say so and switch to the full `T0a`→`T0c` sequence) if the request is `[HIGH_RISK_ZERO_TRUST]`, spans multiple epics, or still has more than 3 open decisions that change `AC-1..N`.
+5. Finish with the same `T0c` steps 3–4 (update `ACTIVE_STATE.md`, 30-second sign-off summary with `Assumptions Made`, then stop).

@@ -43,6 +43,8 @@ HARNESS_DEFAULT_MODEL="inherit"
 </details>
 
 ### 2. Draft the Goal (`/goal-authoring` or `/draft-goal`)
+
+> For small, standard-risk changes, `/draft-goal --lite "<idea>"` does one combined decompose/explore pass and asks at most 3 questions in a single batch. It writes the same goal files, so `/goal GOAL-XXX` runs unchanged.
 Next, invoke the [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) skill. Your prompt can range from a few words to pointing at a specific file, folder, or full specification:
 - **A few words:** `/goal-authoring Add same-day travel time validation between sites`
 - **A specific file:** `/goal-authoring Implement the spec in docs/specs/invoicing.md`

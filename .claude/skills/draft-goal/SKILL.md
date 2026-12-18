@@ -1,6 +1,6 @@
 ---
 name: draft-goal
-description: Decompose a raw idea into a signed-off goal specification (T0a Decomposer -> T0b Explorer -> Grill-Me Interview Gate -> T0c Planner).
+description: Decompose a raw idea into a signed-off goal specification (T0a Decomposer -> T0b Explorer -> Grill-Me Interview Gate -> T0c Planner). Pass --lite for one combined pass and at most 3 batched questions.
 disable-model-invocation: true
 ---
 
