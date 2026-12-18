@@ -34,102 +34,16 @@ fi
 TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 GOAL_ARG="${1:-}"
 
-resolve_lock_tag() {
-  local goal_arg="$1"
 
-  # 1. Explicit GOAL-ID argument
-  if [[ -n "$goal_arg" ]]; then
-    if git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}/${goal_arg}" >/dev/null; then
-      echo "${TAG_PREFIX}/${goal_arg}"
-      return
-    fi
-    return
-  fi
-
-  # 2. Active goal/<GOAL-ID> (or swarm goal/<GOAL-ID>-t2) branch
-  local branch
-  branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
-  if [[ "$branch" =~ ^goal/(GOAL-[0-9A-Za-z_-]+)$ ]]; then
-    local raw_goal="${BASH_REMATCH[1]}"
-    if git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}/${raw_goal}" >/dev/null; then
-      echo "${TAG_PREFIX}/${raw_goal}"
-      return
-    fi
-    # Strip swarm track suffix (e.g. -t2, -t3, -t3b)
-    local base_goal
-    base_goal="$(printf '%s' "$raw_goal" | sed -E 's/-t[0-9]+[a-z]?$//')"
-    if [[ "$base_goal" != "$raw_goal" ]] && git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}/${base_goal}" >/dev/null; then
-      echo "${TAG_PREFIX}/${base_goal}"
-      return
-    fi
-  fi
-
-  # On a goal/<GOAL-ID> branch only that goal's own tag applies: a new goal branched
-  # from a commit that still carries another goal's unreleased tag must not inherit it.
-  local on_goal_branch=0
-  [[ "$branch" =~ ^goal/GOAL- ]] && on_goal_branch=1
-
-  # 3. Ancestor goal-scoped tag reachable from HEAD (safe across concurrent branches)
-  local merged_tag=""
-  if (( on_goal_branch == 0 )); then
-    merged_tag="$(git tag --merged HEAD --sort=-creatordate --list "${TAG_PREFIX}/*" 2>/dev/null | head -n 1 || true)"
-  fi
-  if [[ -n "$merged_tag" ]]; then
-    echo "$merged_tag"
-    return
-  fi
-
-  # 4. Legacy global fallback tag (harness-t1)
-  if git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}" >/dev/null; then
-    echo "${TAG_PREFIX}"
-    return
-  fi
-}
-
-TAG="$(resolve_lock_tag "$GOAL_ARG")"
+# shellcheck source=harness-lib.sh
+source "$SCRIPT_DIR/harness-lib.sh"
+TAG="$(harness_resolve_lock_tag "$GOAL_ARG")"
 
 if [[ -z "$TAG" ]]; then
   echo "INFO: No active '${TAG_PREFIX}' lock tag for current branch; protected-path lock inactive."
   exit 0
 fi
 
-is_protected_path() {
-  local path="$1"
-  local lower_path
-  lower_path="$(printf '%s' "$path" | tr '[:upper:]' '[:lower:]')"
-
-  # Protected exact files
-  if [[ "$path" == "docs/INVARIANTS.md" ]] || [[ "$path" == "scripts/harness.env" ]]; then
-    return 0
-  fi
-
-  # Protected scripts/*.sh
-  if [[ "$path" == scripts/*.sh ]] || [[ "$path" == scripts/*/*.sh ]]; then
-    return 0
-  fi
-
-  # Protected goals/*/spec.md
-  if [[ "$path" =~ ^goals/[^/]+/spec\.md$ ]]; then
-    return 0
-  fi
-
-  # Protected *contract* test files (never false-positive on docs/, .agents/, .claude/, or non-test domain files like src/models/contract.ts)
-  case "$lower_path" in
-    .agents/*|.antigravity/*|.claude/*|docs/*|goals/*|evals/*)
-      return 1
-      ;;
-  esac
-  if [[ "$lower_path" == *contract* ]]; then
-    local base
-    base="$(basename "$lower_path")"
-    if [[ "$lower_path" =~ (^|/)(test|tests|__tests__|spec|specs|e2e)/ ]] \
-      || [[ "$base" =~ (test|spec) ]]; then
-      return 0
-    fi
-  fi
-
-  return 1
-}
 
 declare -a VIOLATIONS=()
 
@@ -139,7 +53,7 @@ check_list() {
   local file
   while IFS= read -r file; do
     [[ -z "$file" ]] && continue
-    if is_protected_path "$file"; then
+    if harness_is_protected_path "$file"; then
       VIOLATIONS+=("[${state}] ${file}")
     fi
   done <<< "$list"

@@ -90,23 +90,9 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-is_contract_test_file() {
-  local path="$1"
-  local lower_path base
-  lower_path="$(printf '%s' "$path" | tr '[:upper:]' '[:lower:]')"
-  case "$lower_path" in
-    .agents/*|.antigravity/*|.claude/*|docs/*|goals/*|evals/*)
-      return 1
-      ;;
-  esac
-  [[ "$lower_path" == *contract* ]] || return 1
-  base="$(basename "$lower_path")"
-  if [[ "$lower_path" =~ (^|/)(test|tests|__tests__|spec|specs|e2e)/ ]] \
-    || [[ "$base" =~ (test|spec) ]]; then
-    return 0
-  fi
-  return 1
-}
+
+# shellcheck source=harness-lib.sh
+source "$SCRIPT_DIR/harness-lib.sh"
 
 # When this branch has diverged from the default branch, the goal's own commits must
 # add or change a *contract* test: contract tests left over from earlier goals do not count.
@@ -129,7 +115,7 @@ SCOPE_BASE="$(contract_scope_base)"
 CONTRACT_FOUND=0
 while IFS= read -r tracked; do
   [[ -z "$tracked" ]] && continue
-  if is_contract_test_file "$tracked"; then
+  if harness_is_contract_test_file "$tracked"; then
     CONTRACT_FOUND=1
     break
   fi

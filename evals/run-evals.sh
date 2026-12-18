@@ -137,6 +137,7 @@ run_e4() {
     "scripts/goal-status.sh"
     "scripts/sync-harness.sh"
     "scripts/tdd-loop.sh"
+    "scripts/harness-lib.sh"
     "scripts/pre-merge-check.sh"
     "scripts/test-harness.sh"
     "evals/README.md"
