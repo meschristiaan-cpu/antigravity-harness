@@ -4,6 +4,6 @@ description: Run a drafted goal (GOAL-XXX) through the shorter LITE pipeline - T
 disable-model-invocation: true
 ---
 
-Read and follow `.agents/workflows/goal-lite.md` and the Lite Mode section of `.agents/skills/orchestrator-control/SKILL.md` verbatim, applying the Claude Code tool mapping in `CLAUDE.md`.
+Read and follow `.agents/workflows/goal-lite.md` and `.agents/skills/orchestrator-control/stages/lite.md` verbatim, applying the Claude Code tool mapping in `CLAUDE.md`.
 
 Arguments: `$ARGUMENTS`

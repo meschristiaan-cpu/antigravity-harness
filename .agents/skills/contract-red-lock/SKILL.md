@@ -12,7 +12,7 @@ Freeze the public boundary and acceptance contract **before** any implementation
 1. **Verify Preconditions & Load Context:**
    - Confirm active branch is `goal/GOAL-XXX` (create from `main` if not yet created).
    - Read `goals/GOAL-XXX/spec.md`, `docs/CONTRACTS.md`, and `docs/INVARIANTS.md` (plus the relevant `docs/system/*.md` flowcharts/state machines, for deep architectural context before freezing contracts).
-   - Confirm `harness-t1/GOAL-XXX` is not already pinned (re-locking requires the Audited Contract Amendment Protocol with human sign-off and `--force`).
+   - Confirm `harness-t1/GOAL-XXX` is not already pinned (re-locking requires human sign-off per `orchestrator-control/stages/amendment.md`).
 2. **Define Public Interfaces & Stubs:**
    - Author only the public types, function signatures, API schemas, CLI flags, or module stubs required for contract tests to compile/run and fail meaningfully.
    - Do **not** implement business logic (`T2`–`T3b` own implementation).
@@ -30,4 +30,4 @@ Freeze the public boundary and acceptance contract **before** any implementation
    - Hand control back to `[ROLE: ORCHESTRATOR]` to dispatch `T2`–`T3b`.
 
 ## Amending a Locked Contract
-Only amend `spec.md` or `*contract*` tests after `lock-t1.sh` when human sign-off is explicitly granted: log the rationale in `goals/GOAL-XXX/decisions.md`, commit cleanly as `refactor(GOAL-XXX): amend T1 <feature> contract`, and re-pin via `./scripts/lock-t1.sh GOAL-XXX --force`.
+Only with human sign-off: follow `.agents/skills/orchestrator-control/stages/amendment.md`.
