@@ -22,7 +22,7 @@ Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-14:** With local hooks installed, `T6` unlock-before-`git rm` commits cleanly while pre-unlock deletion is blocked; `tdd-loop.sh` preserves unquoted multi-arg commands.
 - **E1-15:** `lock-t1.sh --verify-red` blocks pinning when the contract test passes prematurely (`exit 0`) and pins `harness-t1/GOAL-XXX` on a genuine Red failure.
 - **E1-16:** `goal-status.sh` reports live Git ground truth (branch, active goal, lock tag/SHA, commits since lock, loop attempts, protected-path status) and the `Next:` resume pointer from `progress.md`.
-- **E1-17:** `sync-harness.sh` updates core harness files cleanly (`--dry-run` safe), preserves `scripts/harness.env` and `docs/`, and refuses to run when a `harness-t1` lock is active (`exit 2`).
+- **E1-17:** `sync-harness.sh` updates core harness files cleanly (`--dry-run` safe), preserves `scripts/harness.env` and `docs/`, refuses to run when a `harness-t1` lock is active (`exit 2`), and removes harness files deleted upstream (the `/swarm` workflow and wrapper) while keeping project-owned files.
 
 ---
 

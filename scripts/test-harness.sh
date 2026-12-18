@@ -607,6 +607,10 @@ EOF
   echo "# My Real App Product" > docs/PRODUCT.md
   echo "# Project-specific SQLite lock lesson" > .agents/skills/project-lessons/SKILL.md
   echo '{"local_override": true}' > .claude/settings.local.json
+  mkdir -p .agents/workflows .claude/skills/swarm
+  echo "# /swarm [MODE: ORCHESTRATED_PARALLEL] v1" > .agents/workflows/swarm.md
+  echo 'Read and follow `.agents/workflows/swarm.md` verbatim.' > .claude/skills/swarm/SKILL.md
+  echo "# Project-owned workflow" > .agents/workflows/custom.md
   git add -A && git commit -q -m "chore(project): configure real project"
 
   # 1) --dry-run must NOT modify AGENTS.md
@@ -623,16 +627,20 @@ EOF
   grep -q "My Real App Product" docs/PRODUCT.md; rc_docs_preserved=$?
   grep -q "Project-specific SQLite lock lesson" .agents/skills/project-lessons/SKILL.md; rc_lessons_preserved=$?
   grep -q '"local_override": true' .claude/settings.local.json; rc_local_preserved=$?
+  # Harness files deleted upstream (/swarm) are removed; a project's own workflow stays
+  rc_removed=0
+  [[ -e .agents/workflows/swarm.md || -e .claude/skills/swarm/SKILL.md ]] && rc_removed=1
+  test -f .agents/workflows/custom.md || rc_removed=1
 
   # 3) Locked branch MUST block sync-harness.sh with exit 2
   git add -A && git commit -q -m "chore(harness): sync core v2"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_locked_blocked=$?
 
-  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_claude_updated == 0 && rc_skill_synced == 0 && rc_claude_agent_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_local_preserved == 0 && rc_locked_blocked == 2 )); then
+  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_claude_updated == 0 && rc_skill_synced == 0 && rc_claude_agent_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_local_preserved == 0 && rc_removed == 0 && rc_locked_blocked == 2 )); then
     exit 0
   fi
-  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated cl=$rc_claude_updated sk=$rc_skill_synced ca=$rc_claude_agent_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved local=$rc_local_preserved locked=$rc_locked_blocked" >&2
+  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated cl=$rc_claude_updated sk=$rc_skill_synced ca=$rc_claude_agent_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved local=$rc_local_preserved removed=$rc_removed locked=$rc_locked_blocked" >&2
   exit 1
 )
 RC=$?

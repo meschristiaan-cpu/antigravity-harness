@@ -143,6 +143,23 @@ for deprecated_wrapper in ".claude/skills/goal/SKILL.md" ".claude/skills/verify/
   fi
 done
 
+# Remove canonical harness files that upstream deleted (sync never deletes otherwise).
+# Each entry is "path|marker": the file is removed only if upstream no longer ships it
+# and it still contains the harness marker, so a project's own file of that name stays.
+for deprecated_entry in ".agents/workflows/swarm.md|ORCHESTRATED_PARALLEL"; do
+  deprecated_file="${deprecated_entry%%|*}"
+  deprecated_marker="${deprecated_entry#*|}"
+  [[ -f "${UPSTREAM_DIR}/${deprecated_file}" ]] && continue
+  if [[ -f "${REPO_ROOT}/${deprecated_file}" ]] && grep -q "$deprecated_marker" "${REPO_ROOT}/${deprecated_file}" 2>/dev/null; then
+    if (( DRY_RUN == 1 )); then
+      echo "  [dry-run remove] ${deprecated_file}"
+    else
+      rm -f "${REPO_ROOT}/${deprecated_file}"
+      echo "  [removed] ${deprecated_file}"
+    fi
+  fi
+done
+
 if (( DRY_RUN == 1 )); then
   echo "OK: Dry run complete (no files modified; scripts/harness.env and docs/ untouched)."
   exit 0
