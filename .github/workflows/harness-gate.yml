@@ -24,7 +24,7 @@ jobs:
 
       - name: Notice (Template Repo Keeps harness.env Fail-Closed)
         if: github.repository == 'meschristiaan-cpu/antigravity-harness'
-        run: echo "Template repo: skipping pre-merge-check.sh so scripts/harness.env stays fail-closed for clones."
+        run: 'echo "Template repo: skipping pre-merge-check.sh so scripts/harness.env stays fail-closed for clones."'
 
       - name: Run Pre-Merge Check (Fail-Closed Build/Lint/Test + Protected Paths + Atomic Commits)
         if: github.repository != 'meschristiaan-cpu/antigravity-harness'
