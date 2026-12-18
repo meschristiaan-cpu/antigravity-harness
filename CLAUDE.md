@@ -12,7 +12,9 @@ When any file in `AGENTS.md`, `.antigravity/rules.md`, or `.agents/` references 
 | Canonical Harness Reference | Claude Code Equivalent |
 | :--- | :--- |
 | `ask_question` | `AskUserQuestion` (one question at a time, `(Recommended)` option first) |
+| `/goal`, `/verify` (workflow commands) | `/run-goal`, `/verify-goal` (bare `/goal` is Claude Code's own loop) |
 | `view_file` (including PNG screenshots) | `Read` (supports visual inspection of PNG/image files directly) |
+| `view_file` on a demo video | `Read` cannot open video: extract 3–5 frames (`ffmpeg -i demo.mp4 -vf fps=1/3 frame_%02d.png`) and `Read` those |
 | `invoke_subagent` (`T5` Verifier) | `Agent` tool with `.claude/agents/verifier.md` (`disallowedTools: [Edit, Write, NotebookEdit]`) |
 | `Browser Subagent` (`T5` `[MANUAL]` UI QA) | Playwright CLI/MCP or Chrome MCP to execute live checks, capture numbered screenshots + demo video, and inspect every PNG with `Read` |
 | `HARNESS_MODEL_*` (`inherit` / `flash_lite` / `flash` / `pro`) | Claude Code model tiers (`inherit` / `haiku` / `sonnet` / `opus`) |
