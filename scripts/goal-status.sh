@@ -111,12 +111,35 @@ if [[ -n "$ACTIVE_GOAL" && "$ACTIVE_GOAL" != multiple* && -f "goals/${ACTIVE_GOA
   fi
 fi
 
+# Remote sync of the goal branch from the last fetch (read-only; goal-sync.sh --check fetches)
+REMOTE="${HARNESS_REMOTE:-origin}"
+SYNC_STATUS=""
+SYNC_AHEAD=0
+if [[ "${HARNESS_REQUIRE_PUSH:-true}" == "false" ]]; then
+  SYNC_STATUS="not required (HARNESS_REQUIRE_PUSH=false)"
+elif ! git remote get-url "$REMOTE" >/dev/null 2>&1; then
+  SYNC_STATUS="no remote '${REMOTE}' (goal-sync.sh exits 7)"
+elif git rev-parse --verify --quiet "refs/remotes/${REMOTE}/${BRANCH}" >/dev/null; then
+  SYNC_COUNTS="$(git rev-list --left-right --count "HEAD...${REMOTE}/${BRANCH}")"
+  SYNC_AHEAD="${SYNC_COUNTS%%[[:space:]]*}"
+  SYNC_BEHIND="${SYNC_COUNTS##*[[:space:]]}"
+  if (( SYNC_AHEAD == 0 && SYNC_BEHIND == 0 )); then
+    SYNC_STATUS="in sync with ${REMOTE}/${BRANCH} (as of last fetch)"
+  else
+    SYNC_STATUS="${SYNC_AHEAD} unpushed, ${SYNC_BEHIND} behind ${REMOTE}/${BRANCH} (as of last fetch)"
+  fi
+else
+  SYNC_STATUS="${BRANCH} not on ${REMOTE} yet"
+fi
+
 # Determine suggested next step
 NEXT_STEP="Ready for /draft-goal"
 if (( PROTECTED_RC == 2 )); then
   NEXT_STEP="HALT: Protected path violation (exit 2) — revert or run Audited Contract Amendment Protocol"
 elif (( ATTEMPTS >= MAX_ATTEMPTS )); then
   NEXT_STEP="HALT: TDD circuit breaker tripped (${ATTEMPTS}/${MAX_ATTEMPTS}) — escalate to [ROLE: DEBUGGER]"
+elif (( SYNC_AHEAD > 0 )); then
+  NEXT_STEP="PUSH: the last step's commits are not on ${REMOTE}; run ./scripts/goal-sync.sh --push <STEP> before the next step"
 elif [[ -n "$LOCK_TAG" ]]; then
   NEXT_STEP="Locked at ${LOCK_TAG}; continue active track (T2–T5) via ./scripts/tdd-loop.sh or run T5/T6"
 elif (( DEPS_RC == 6 )); then
@@ -142,6 +165,7 @@ if (( DIRTY_COUNT == 0 )); then
 else
   echo "Working Tree:        ${DIRTY_COUNT} uncommitted change(s)"
 fi
+echo "Remote Sync:         ${SYNC_STATUS}"
 echo "TDD Loop Attempts:   ${ATTEMPTS}/${MAX_ATTEMPTS}"
 if (( PROTECTED_RC == 0 )); then
   echo "Protected Paths:     OK"
