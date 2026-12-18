@@ -5,7 +5,7 @@ description: Decompose a raw idea into a signed-off goal specification (T0a Deco
 # `/draft-goal` — Requirements Decomposition (`T0a`–`T0c`)
 
 1. Enter via **`[ROLE: ORCHESTRATOR]`** (`.agents/skills/orchestrator-control/SKILL.md`) and read `docs/ACTIVE_STATE.md`, `docs/PRODUCT.md`, and `docs/INVARIANTS.md` (plus `docs/BACKLOG.md` if present).
-2. If invoked with `--lite`, follow the **Lite Mode** section of `.agents/skills/goal-authoring/SKILL.md` instead of the full sequence below, then continue at step 3. Otherwise execute `.agents/skills/goal-authoring/SKILL.md` sequentially:
+2. Execute `.agents/skills/goal-authoring/SKILL.md` sequentially:
    - **`T0a` `[ROLE: DECOMPOSER]`:** Non-Goal check, multi-epic slicing, candidate `AC-1..N`, risk classification (`[STANDARD]` vs `[HIGH_RISK_ZERO_TRUST]`), and identification of open design branches across the 5 dimensions (scope, auth/risk, data/state, interface/UX, error/edge cases).
    - **`T0b` `[ROLE: EXPLORER]`:** Strictly read-only codebase inspection (answering any codebase-settled questions from facts), track `Write` scope mapping, and execution mode selection (`TEAMWORK` default, `SINGLE_AGENT`, or `ORCHESTRATED_PARALLEL`).
    - **Grill-Me Gate (Before `T0c` Handoff):** Walk down each remaining unresolved design branch **one question at a time** via `ask_question` with a `(Recommended)` answer until shared understanding is reached (0 questions only if all 5 dimensions are explicitly settled by the prompt or codebase).
