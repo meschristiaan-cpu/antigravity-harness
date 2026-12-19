@@ -1,6 +1,6 @@
 # Goal Specification: `GOAL-XXX` — `<Short Title>`
 
-> **Protected after `T1` lock** — Do not edit after `./scripts/lock-t1.sh GOAL-XXX --verify-red "<contract_test_cmd>"` pins `harness-t1/GOAL-XXX` (`exit 2`).
+> **Protected after `T1` lock** — Do not edit after `./scripts/lock-t1.sh GOAL-XXX --verify-red "<contract_test_cmd>"` commits `goals/GOAL-XXX/t1.lock` (`exit 2`).
 
 ## 1. Metadata
 - **Goal ID:** `GOAL-XXX`

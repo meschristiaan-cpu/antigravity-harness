@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Mechanically block edits to protected paths once a T1 lock tag is pinned.
-# Resolves goal-scoped tags (harness-t1/GOAL-XXX) from optional arg, active
-# goal/GOAL-XXX (or a track branch goal/GOAL-XXX-t2) branch, merged ancestor tag, or
-# legacy global harness-t1 fallback.
+# Mechanically block edits to protected paths once a T1 lock is committed.
+# The lock is goals/<GOAL-ID>/t1.lock at HEAD (see harness-lib.sh): from an optional
+# GOAL-ID arg, the goal/GOAL-XXX (or track goal/GOAL-XXX-t2) branch's own lock, or any
+# lock the current branch carries.
 #
 # Usage: ./scripts/check-protected-paths.sh [GOAL-ID]
 #
@@ -23,27 +23,39 @@ fi
 
 cd "$REPO_ROOT"
 
-# The lock tag prefix comes from harness.env only, never from the caller's environment
-# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
-unset HARNESS_T1_TAG
-if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
-  # shellcheck disable=SC1091
-  source "$SCRIPT_DIR/harness.env"
-fi
-
-TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 GOAL_ARG="${1:-}"
-
 
 # shellcheck source=harness-lib.sh
 source "$SCRIPT_DIR/harness-lib.sh"
-TAG="$(harness_resolve_lock_tag "$GOAL_ARG")"
+LOCK_GOAL="$(harness_resolve_lock "$GOAL_ARG")"
 
-if [[ -z "$TAG" ]]; then
-  echo "INFO: No active '${TAG_PREFIX}' lock tag for current branch; protected-path lock inactive."
+if [[ -z "$LOCK_GOAL" ]]; then
+  echo "INFO: No committed T1 lock (goals/*/t1.lock) for current branch; protected-path lock inactive."
   exit 0
 fi
 
+LOCK_FILE="goals/${LOCK_GOAL}/t1.lock"
+LOCK_BASE="$(harness_lock_sha "$LOCK_GOAL")"
+if ! git cat-file -e "${LOCK_BASE}^{commit}" 2>/dev/null; then
+  echo "ERROR: Locked commit '${LOCK_BASE}' from ${LOCK_FILE} is not in this clone." >&2
+  echo "Fetch full history (git fetch --unshallow, or ./scripts/preflight.sh) and retry." >&2
+  exit 1
+fi
+# The lock file must be exactly what lock-t1.sh wrote: the commit that last changed it
+# sits directly on the locked commit. A hand-edited SHA would hide earlier tampering.
+LOCK_COMMIT="$(git log -n 1 --format=%H HEAD -- "$LOCK_FILE")"
+if [[ "$(git rev-parse "${LOCK_COMMIT}^" 2>/dev/null)" != "$(git rev-parse "$LOCK_BASE")" ]]; then
+  echo "BLOCKED (exit 2): ${LOCK_FILE} was not written by lock-t1.sh (its commit does not sit on ${LOCK_BASE:0:7})." >&2
+  echo "Restore it, or re-lock through the Contract Amendment Protocol (lock-t1.sh --force)." >&2
+  exit 2
+fi
+TAG="${LOCK_GOAL} T1 lock @ ${LOCK_BASE:0:7}"
+# A re-lock (lock-t1.sh --force) is a human-approved amendment; surface every one so
+# T5 can match each to its ADR in goals/<GOAL-ID>/decisions.md.
+RELOCKS="$(git log --format=%s HEAD -- "$LOCK_FILE" | grep -c 're-lock' || true)"
+if (( RELOCKS > 0 )); then
+  echo "NOTICE: ${LOCK_GOAL} contract was re-locked ${RELOCKS} time(s); each needs an amendment ADR in goals/${LOCK_GOAL}/decisions.md."
+fi
 
 declare -a VIOLATIONS=()
 
@@ -59,7 +71,7 @@ check_list() {
   done <<< "$list"
 }
 
-COMMITTED="$(git diff --name-only --no-renames "${TAG}..HEAD" || true)"
+COMMITTED="$(git diff --name-only --no-renames "${LOCK_BASE}..HEAD" | grep -vxF "$LOCK_FILE" || true)"
 STAGED="$(git diff --cached --name-only --no-renames || true)"
 UNSTAGED="$(git diff --name-only --no-renames || true)"
 UNTRACKED="$(git ls-files --others --exclude-standard || true)"

@@ -10,7 +10,7 @@ Adapt the stack-agnostic **Antigravity Agentic Engineering Harness** to a concre
 
 ## Hard Constraints
 1. **Keep `main` Clean (Dedicated Configuration Branch):** Never modify files or commit directly on `main` (or the repository's default branch). Always branch off the default branch onto `chore/configure-harness` (or another user-specified `chore/*`/`setup/*` branch) before making edits, leaving `main` clean for PR review and merge.
-2. **Never Configure While Locked:** Before editing any protected file (`scripts/harness.env`, `docs/INVARIANTS.md`), run `./scripts/goal-status.sh` and confirm no active `harness-t1` lock tag (`harness-t1/*` or `harness-t1`) is pinned on the current branch. If locked, **halt** and escalate to `[ROLE: ORCHESTRATOR]`.
+2. **Never Configure While Locked:** Before editing any protected file (`scripts/harness.env`, `docs/INVARIANTS.md`), run `./scripts/goal-status.sh` and confirm no `goals/*/t1.lock` lock is committed on the current branch. If locked, **halt** and escalate to `[ROLE: ORCHESTRATOR]`.
 3. **No Fake or Weakened Gates:** Never configure no-op placeholders (`true`, `echo ok`, `exit 0`) for `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, or `HARNESS_TEST_CMD`. If a toolchain component is genuinely missing (e.g., no linter installed yet), ask the user whether to install/add one or leave that command commented out (fail-closed).
 4. **Preserve Harness Invariants & Budgets:** Keep all 6 harness invariants in `docs/INVARIANTS.md` intact, keep `docs/ACTIVE_STATE.md <= 40` lines, and keep total Tier-1 `docs/ <= 6,000` tokens.
 5. **Verify by Execution:** Configuration is not complete until `./scripts/check-atomic-commits.sh`, `./scripts/pre-merge-check.sh` (when configured), and `./evals/run-evals.sh --track hygiene` all exit `0`.
@@ -19,7 +19,7 @@ Adapt the stack-agnostic **Antigravity Agentic Engineering Harness** to a concre
 
 ### 1. Pre-Flight Branching & Stack Discovery (Read-Only)
 1. Check live harness & lock status:
-   - Run `./scripts/goal-status.sh` and confirm `T1 Lock Tag: unlocked` (no active `harness-t1/*` or `harness-t1` lock).
+   - Run `./scripts/goal-status.sh` and confirm `T1 Lock: unlocked` (no committed `goals/*/t1.lock`).
    - Confirm working tree is clean (`git status --short`). If currently on `main` (or default branch `master`/`trunk`), create and switch to a dedicated branch before editing anything:
      ```bash
      git checkout -b chore/configure-harness
@@ -47,7 +47,7 @@ Select accurate, deterministic, non-interactive commands for the detected stack:
 | **Maven** | `mvn -B test-compile` | `mvn -B checkstyle:check` | `mvn -B test` |
 
 - Set `HARNESS_INTEGRATION_CMD` and `HARNESS_E2E_CMD` only if real integration or E2E suites exist (e.g., `npx playwright test`, `pytest tests/integration`); otherwise leave them commented out.
-- Preserve `HARNESS_MAX_LOOP_ATTEMPTS` (default `3`), `HARNESS_T1_TAG` (`harness-t1`), `HARNESS_T5_DEMO_MEDIA_DIR` (`docs/media`), `HARNESS_COMMIT_DEMO_MEDIA` (`true`; set `false` for artifact-only repos), `HARNESS_T5_MAX_VIDEO_MB` (`15`), `HARNESS_DEFAULT_MODEL` (`inherit`), and per-agent `HARNESS_MODEL_*` defaults (`inherit` for all coding/control roles, `flash` for `HARNESS_MODEL_BROWSER`).
+- Preserve `HARNESS_MAX_LOOP_ATTEMPTS` (default `3`), `HARNESS_T5_DEMO_MEDIA_DIR` (`docs/media`), `HARNESS_COMMIT_DEMO_MEDIA` (`true`; set `false` for artifact-only repos), `HARNESS_COMMIT_DEMO_VIDEO` (`false`: videos go in the PR; `true` also commits them), `HARNESS_T5_MAX_VIDEO_MB` (`15`), `HARNESS_DEFAULT_MODEL` (`inherit`), and per-agent `HARNESS_MODEL_*` defaults (`inherit` for all coding/control roles, `flash` for `HARNESS_MODEL_BROWSER`).
 - **Recommended Tiered Tuning (Optional):** Keep `inherit` by default, and recommend overriding `HARNESS_MODEL_ARCHITECT="pro"` (`T1` contract depth) and `HARNESS_MODEL_VERIFIER="pro"` (`T5` bypass + visual audits) when the user primarily runs medium/fast models on `T2`–`T4`/`T6`.
 
 ### 3. Hydrate Tier-1 `docs/` In Place

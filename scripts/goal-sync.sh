@@ -8,18 +8,18 @@ set -euo pipefail
 #
 # Usage:
 #   ./scripts/goal-sync.sh --check [GOAL-ID]          # start of a step: exit 7 unless clean and in sync
-#   ./scripts/goal-sync.sh --push <STEP> [GOAL-ID]    # end of a step: push branch + T1 lock tag, then verify
+#   ./scripts/goal-sync.sh --push <STEP> [GOAL-ID]    # end of a step: push the branch (it carries the T1 lock), then verify
 #
-# The goal comes from GOAL-ID, else the goal/<GOAL-ID>[-tN] branch name, else the
-# only goals/GOAL-*/ folder. It decides which harness-t1/<GOAL-ID> lock tag travels
-# with the branch. The branch pushed is the current branch, whatever its name.
+# GOAL-ID is accepted for symmetry with the other gates and is not needed:
+# the branch pushed is the current branch, whatever its name (goal/, claude/, ...).
 #
 # Settings (scripts/harness.env or the environment):
 #   HARNESS_REMOTE        remote to sync with (default: origin)
 #   HARNESS_REQUIRE_PUSH  true (default) | false to skip the gate for offline/local-only repos
 #
-# Never force-pushes a branch. Only the T1 lock tag is overwritten on the remote, and
-# only lock-t1.sh --force (the human-approved Contract Amendment Protocol) moves it.
+# Never force-pushes and pushes no tags: the T1 lock is goals/<GOAL-ID>/t1.lock, a
+# committed file that travels with the branch, so cloud threads that may only push
+# their own branch can run every step.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
@@ -31,14 +31,11 @@ fi
 
 cd "$REPO_ROOT"
 
-# The lock tag prefix comes from harness.env only, never from the caller's environment.
-unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
 fi
 
-TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 REMOTE="${HARNESS_REMOTE:-origin}"
 REQUIRE_PUSH="${HARNESS_REQUIRE_PUSH:-true}"
 SYNC_EXIT=7
@@ -97,22 +94,6 @@ if [[ -z "$BRANCH" ]]; then
   exit "$SYNC_EXIT"
 fi
 
-if [[ -z "$GOAL_ID" ]]; then
-  if [[ "$BRANCH" =~ ^goal/(GOAL-[0-9A-Za-z_-]+)$ ]]; then
-    GOAL_ID="$(printf '%s' "${BASH_REMATCH[1]}" | sed -E 's/-t[0-9]+[a-z]?$//')"
-  else
-    declare -a GOAL_DIRS=()
-    for d in goals/GOAL-*; do
-      [[ -d "$d" && "$d" != "goals/GOAL-TEMPLATE" ]] && GOAL_DIRS+=("$(basename "$d")")
-    done
-    if (( ${#GOAL_DIRS[@]} == 1 )); then
-      GOAL_ID="${GOAL_DIRS[0]}"
-    fi
-  fi
-fi
-TAG=""
-[[ -n "$GOAL_ID" ]] && TAG="${TAG_PREFIX}/${GOAL_ID}"
-
 if ! git remote get-url "$REMOTE" >/dev/null 2>&1; then
   echo "ERROR: No git remote '${REMOTE}'. Add one (or set HARNESS_REMOTE), or set HARNESS_REQUIRE_PUSH=false for a local-only repo." >&2
   exit "$SYNC_EXIT"
@@ -162,13 +143,9 @@ remote_base_ref() {
   done
 }
 
-remote_tag_sha() {
-  git ls-remote "$REMOTE" "refs/tags/${TAG}" 2>/dev/null | awk 'NR == 1 { print $1 }'
-}
-
 # Prints one problem per line; prints nothing when local and remote agree.
 sync_problems() {
-  local remote_ref="${REMOTE}/${BRANCH}" counts ahead behind base unpushed local_tag remote_tag
+  local remote_ref="${REMOTE}/${BRANCH}" counts ahead behind base unpushed
   if git rev-parse --verify --quiet "refs/remotes/${remote_ref}" >/dev/null; then
     counts="$(git rev-list --left-right --count "HEAD...${remote_ref}")"
     ahead="${counts%%[[:space:]]*}"
@@ -192,18 +169,6 @@ sync_problems() {
     fi
   fi
 
-  [[ -n "$TAG" ]] || return 0
-  local_tag="$(git rev-parse --verify --quiet "refs/tags/${TAG}" 2>/dev/null || true)"
-  remote_tag="$(remote_tag_sha)"
-  if [[ -n "$local_tag" && "$local_tag" != "$remote_tag" ]]; then
-    echo "AHEAD: T1 lock ${TAG} is not pushed (or was amended). Run ./scripts/goal-sync.sh --push <STEP>."
-  elif [[ -z "$local_tag" && -n "$remote_tag" ]]; then
-    if [[ -d "goals/${GOAL_ID}" ]]; then
-      echo "BEHIND: ${REMOTE} has T1 lock ${TAG} that this checkout lacks. Run git fetch ${REMOTE} tag ${TAG}."
-    else
-      echo "AHEAD: T1 lock ${TAG} was released locally (goal closed) but is still on ${REMOTE}. Run ./scripts/goal-sync.sh --push T6."
-    fi
-  fi
   return 0
 }
 
@@ -222,32 +187,16 @@ report_and_exit() {
 if [[ "$MODE" == "check" ]]; then
   fetch_remote
   report_and_exit "Step refused"
-  echo "OK: ${BRANCH} @ $(git rev-parse --short HEAD) is clean and in sync with ${REMOTE}${TAG:+ (lock ${TAG} checked)}."
+  echo "OK: ${BRANCH} @ $(git rev-parse --short HEAD) is clean and in sync with ${REMOTE}."
   exit 0
 fi
 
-# --push: publish the branch (never forced), then the T1 lock tag, then verify.
+# --push: publish the branch (never forced), then verify.
 if ! git push --quiet -u "$REMOTE" "refs/heads/${BRANCH}:refs/heads/${BRANCH}"; then
   echo "ERROR: Push of ${BRANCH} after ${STEP} was rejected. Fetch and integrate ${REMOTE}/${BRANCH} (git pull --ff-only, or merge by hand if diverged), then retry. Never force-push." >&2
   exit "$SYNC_EXIT"
 fi
 
-if [[ -n "$TAG" ]]; then
-  if git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
-    # The lock only moves through lock-t1.sh --force (human-approved amendment).
-    if ! git push --quiet "$REMOTE" "+refs/tags/${TAG}:refs/tags/${TAG}"; then
-      echo "ERROR: Push of T1 lock ${TAG} after ${STEP} failed." >&2
-      exit "$SYNC_EXIT"
-    fi
-  elif [[ ! -d "goals/${GOAL_ID}" && -n "$(remote_tag_sha)" ]]; then
-    # T6 released the lock and removed the goal folder: release it on the remote too.
-    if ! git push --quiet "$REMOTE" ":refs/tags/${TAG}"; then
-      echo "ERROR: Could not delete released T1 lock ${TAG} on ${REMOTE} after ${STEP}." >&2
-      exit "$SYNC_EXIT"
-    fi
-  fi
-fi
-
 fetch_remote
 report_and_exit "Push after ${STEP} did not converge"
-echo "OK: ${STEP} pushed: ${BRANCH} @ $(git rev-parse --short HEAD) is in sync with ${REMOTE}${TAG:+ (lock ${TAG} synced)}."
+echo "OK: ${STEP} pushed: ${BRANCH} @ $(git rev-parse --short HEAD) is in sync with ${REMOTE}."

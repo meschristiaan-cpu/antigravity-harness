@@ -18,15 +18,11 @@ fi
 
 cd "$REPO_ROOT"
 
-# The lock tag prefix comes from harness.env only, never from the caller's environment
-# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
-unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
 fi
 
-TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 UPSTREAM_REPO="${HARNESS_UPSTREAM_REPO:-https://github.com/meschristiaan-cpu/antigravity-harness.git}"
 UPSTREAM_REF="main"
 DRY_RUN=0
@@ -65,9 +61,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Refuse to mutate harness scripts while a T1 lock is active on this branch
-MERGED_LOCK="$(git tag --merged HEAD --list "${TAG_PREFIX}/*" 2>/dev/null | head -n 1 || true)"
-if [[ -n "$MERGED_LOCK" ]] || git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}" >/dev/null; then
-  echo "BLOCKED (exit 2): Cannot sync harness core while a T1 lock tag is active (${MERGED_LOCK:-$TAG_PREFIX})." >&2
+ACTIVE_LOCK="$(git ls-tree -r --name-only HEAD goals/ 2>/dev/null | grep -E '^goals/[^/]+/t1\.lock$' | head -n 1 || true)"
+if [[ -n "$ACTIVE_LOCK" ]]; then
+  echo "BLOCKED (exit 2): Cannot sync harness core while a T1 lock is active (${ACTIVE_LOCK})." >&2
   echo "Finish or close the active goal first." >&2
   exit 2
 fi
@@ -112,21 +108,47 @@ sync_file() {
 # Strictly allow-listed harness-owned core paths ONLY.
 # NEVER touches scripts/harness.env, docs/, goals/GOAL-XXX/, .agents/skills/project-lessons/,
 # .claude/settings.local.json, .github/workflows/, README.md, or app source.
-sync_file "AGENTS.md"
-sync_file "CLAUDE.md"
-sync_file ".antigravity/rules.md"
-
+declare -a SHIPPED=("AGENTS.md" "CLAUDE.md" ".antigravity/rules.md")
 while IFS= read -r rel; do
   [[ -z "$rel" ]] && continue
   case "$rel" in
     .agents/skills/project-lessons/*|.claude/settings.local.json) continue ;;
   esac
-  sync_file "$rel"
+  SHIPPED+=("$rel")
 done < <(
   cd "$UPSTREAM_DIR"
-  find .agents .claude goals/GOAL-TEMPLATE evals -type f 2>/dev/null | sed 's|^\./||' | sort
-  find scripts -maxdepth 1 -type f -name '*.sh' 2>/dev/null | sort
+  find .agents .claude goals/GOAL-TEMPLATE evals -type f 2>/dev/null | sed 's|^\./||' | sort || true
+  find scripts -maxdepth 1 -type f -name '*.sh' 2>/dev/null | sort || true
 )
+for rel in "${SHIPPED[@]}"; do
+  sync_file "$rel"
+done
+
+# Manifest: .harness-manifest lists every file the last sync shipped. A file listed there
+# that upstream no longer ships was harness-owned, so it is removed (never a project file).
+MANIFEST="${REPO_ROOT}/.harness-manifest"
+declare -A IS_SHIPPED=()
+for rel in "${SHIPPED[@]}"; do IS_SHIPPED["$rel"]=1; done
+# Guard: an upstream listing without scripts means a bad fetch; never delete on it.
+if [[ -f "$MANIFEST" && -z "${IS_SHIPPED[scripts/sync-harness.sh]:-}" ]]; then
+  echo "WARN: upstream listing looks incomplete (no scripts/sync-harness.sh); skipping manifest removals." >&2
+elif [[ -f "$MANIFEST" ]]; then
+  while IFS= read -r old; do
+    [[ -z "$old" || "$old" == \#* ]] && continue
+    [[ -n "${IS_SHIPPED[$old]:-}" ]] && continue
+    [[ -f "${REPO_ROOT}/${old}" ]] || continue
+    if (( DRY_RUN == 1 )); then
+      echo "  [dry-run remove] ${old}"
+    else
+      rm -f "${REPO_ROOT}/${old}"
+      rmdir -p "$(dirname "${REPO_ROOT}/${old}")" 2>/dev/null || true
+      echo "  [removed] ${old}"
+    fi
+  done < "$MANIFEST"
+fi
+if (( DRY_RUN == 0 )); then
+  { echo "# Harness files shipped by sync-harness.sh (${UPSTREAM_REF}); commit this file."; printf '%s\n' "${SHIPPED[@]}"; } > "$MANIFEST"
+fi
 
 # Remove deprecated harness wrappers: v1.4.0 /goal & /verify (shadowed Claude Code built-ins) and
 # the /swarm command removed after v1.5.0 (only removes files pointing to .agents/workflows/,
@@ -143,7 +165,7 @@ for deprecated_wrapper in ".claude/skills/goal/SKILL.md" ".claude/skills/verify/
   fi
 done
 
-# Remove canonical harness files that upstream deleted (sync never deletes otherwise).
+# Repos synced before .harness-manifest existed: remove known canonical files upstream deleted.
 # Each entry is "path|marker": the file is removed only if upstream no longer ships it
 # and it still contains the harness marker, so a project's own file of that name stays.
 for deprecated_entry in ".agents/workflows/swarm.md|ORCHESTRATED_PARALLEL"; do

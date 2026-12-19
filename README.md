@@ -6,6 +6,21 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
 
 ---
 
+## Quick Start
+
+Why it exists and what it optimises for: [`VISION.md`](VISION.md).
+
+Four steps from idea to a PR waiting for your review. You never need the stage names below.
+
+1. **Set up once:** `/project-configuration` (fills `scripts/harness.env`, merges a setup branch).
+2. **Describe the goal:** `/draft-goal "what you want, in a sentence or two"`. It reads the code, asks you only what the code can't answer, and writes the spec.
+3. **Say yes:** approve the spec when it asks. From here it runs on its own: it locks the tests, builds, verifies (with screenshots for UI work) and curates the docs. It picks the right mode itself; say "using goal-lite" (or `/goal-lite GOAL-XXX`) to force the short path.
+4. **Review the PR** it opens. Merging is your call.
+
+Stopped halfway (closed laptop, new thread, spent credits)? Say "continue GOAL-XXX" anywhere: every step is pushed, and the lock and resume point travel with the branch. In a Claude Code thread, plain words work the same as the slash commands.
+
+---
+
 ## Usage Guide
 
 Working with the harness follows a simple **3-step flow** (and when no goal is active, you can still do normal ad-hoc work without goal ceremony):
@@ -27,9 +42,10 @@ HARNESS_TEST_CMD="..."
 # Optional T4 full-pyramid commands:
 # HARNESS_INTEGRATION_CMD="..."
 # HARNESS_E2E_CMD="..."
-# T5 visual QA media (screenshots + demo video for UI goals; skipped on headless goals):
+# T5 visual QA media (screenshots committed, demo video in the PR; skipped on headless goals):
 HARNESS_T5_DEMO_MEDIA_DIR="docs/media"
 HARNESS_COMMIT_DEMO_MEDIA="true"   # set false to keep media in Walkthrough artifacts only
+HARNESS_COMMIT_DEMO_VIDEO="false"  # screenshots are committed; videos go in the PR (true commits them too)
 HARNESS_T5_MAX_VIDEO_MB="15"
 # Per-agent model routing (defaults to inherit; browser defaults to flash):
 HARNESS_DEFAULT_MODEL="inherit"
@@ -84,7 +100,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 | *Setup* | [`project-configuration`](.agents/skills/project-configuration/SKILL.md) (`CONFIGURATOR`) | Branches onto `chore/configure-harness` (keeps `main` clean), detects stack, configures `scripts/harness.env`, hydrates Tier-1 `docs/`, aligns CI, and verifies all gates |
 | *Commit Hygiene* | [`atomic-commits`](.agents/skills/atomic-commits/SKILL.md) (`T1`–`T6`) | Enforces one cohesive, buildable Conventional Commit per stage (`<= 100` chars, zero `WIP`/`fixup!`, no mixed harness/app commits) |
 | `T0a`–`T0c` | [`goal-authoring`](.agents/skills/goal-authoring/SKILL.md) (`DECOMPOSER` → `EXPLORER` → `Grill-Me` → `PLANNER`) | Non-Goal check, vertical slicing, read-only codebase mapping, one-at-a-time `/grill-me` design interview via `ask_question` with `(Recommended)` answers, goal scaffolding, and 30s sign-off pause |
-| `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + behavioral failing (Red) `*contract*` tests (no hollow type/constructor-only shells) and runs `./scripts/lock-t1.sh GOAL-XXX` to pin `harness-t1/GOAL-XXX` |
+| `T1` | [`contract-red-lock`](.agents/skills/contract-red-lock/SKILL.md) (`ARCHITECT`) | Defines public interfaces + behavioral failing (Red) `*contract*` tests (no hollow type/constructor-only shells) and runs `./scripts/lock-t1.sh GOAL-XXX` to commit `goals/GOAL-XXX/t1.lock` |
 | `T2`–`T3b` | Domain / API / UI Workers | Implement strictly within `Write` scopes via `./scripts/tdd-loop.sh "<scoped_test_cmd>"`, landing an atomic commit per track |
 | *Escalation* | [`debugger-escalation`](.agents/skills/debugger-escalation/SKILL.md) (`DEBUGGER`) | Triggered on `tdd-loop.sh` circuit breaker (`exit 3`); **attacks the shared premise** before editing, applies minimal in-scope fix, proves on the real surface, runs `--reset`, logs root cause |
 | `T4` | Full Pyramid + [`redteam-adversary`](.agents/skills/redteam-adversary/SKILL.md) (`REDTEAM`) | Runs `HARNESS_INTEGRATION_CMD` + `HARNESS_E2E_CMD`; runs adversarial probes (IDOR, replay, redaction, terminal-state mutation) on `[HIGH_RISK_ZERO_TRUST]` goals |
@@ -96,20 +112,20 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 
 ## Mechanical Guardrails (`scripts/`)
 
-- **`./scripts/goal-status.sh`** — Read-only live Git ground-truth snapshot (branch, active goal, lock tag/SHA, commits since lock, remote sync, loop attempts, protected paths) run first by `[ROLE: ORCHESTRATOR]` for crash-safe resumption.
-- **`./scripts/lock-t1.sh <GOAL-ID> [--verify-red "<cmd>"] [--force]`** — Verifies clean working tree, `goals/<GOAL-ID>/spec.md`, tracked `*contract*` tests, merged `Depends on` goals (`exit 6`), and (with `--verify-red`) genuine Red failure, then pins a goal-scoped `harness-t1/<GOAL-ID>` git tag (`--force` reserved for the audited Contract Amendment Protocol).
-- **`./scripts/check-protected-paths.sh [GOAL-ID]`** — Auto-resolves `harness-t1/<GOAL-ID>` (including track branches like `goal/GOAL-001-t2`, with legacy `harness-t1` fallback) and exits **`2`** if committed, staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
-- **`./scripts/claude-protected-hook.sh`** — Claude Code `PreToolUse` (`Edit|Write`) hook wired in [`.claude/settings.json`](.claude/settings.json); enforces the exact same `harness-t1` protected-path rules (`exit 2`) *before* a file write hits disk.
+- **`./scripts/goal-status.sh`** — Read-only live Git ground-truth snapshot (branch, active goal, lock file/SHA, commits since lock, remote sync, loop attempts, protected paths) run first by `[ROLE: ORCHESTRATOR]` for crash-safe resumption.
+- **`./scripts/lock-t1.sh <GOAL-ID> [--verify-red "<cmd>"] [--force] | --release`** — Verifies clean working tree, `goals/<GOAL-ID>/spec.md`, tracked `*contract*` tests, merged `Depends on` goals (`exit 6`), and (with `--verify-red`) genuine Red failure, then commits `goals/<GOAL-ID>/t1.lock` with the locked SHA. No tags: the lock travels with the branch, so cloud threads and resumed clones enforce it. `--release` unlocks in its own commit at `T6`; `--force` re-locks after the audited Contract Amendment Protocol.
+- **`./scripts/check-protected-paths.sh [GOAL-ID]`** — Resolves the committed `goals/<GOAL-ID>/t1.lock` (the goal branch's own, track branches like `goal/GOAL-001-t2`, or the lock any other branch carries), rejects a hand-edited lock SHA, and exits **`2`** if committed, staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
+- **`./scripts/claude-protected-hook.sh`** — Claude Code `PreToolUse` (`Edit|Write`) hook wired in [`.claude/settings.json`](.claude/settings.json); enforces the exact same protected-path rules (`exit 2`) *before* a file write hits disk.
 - **`./scripts/check-atomic-commits.sh [base_ref]`** — Exits **`4`** if any unmerged commit uses `WIP`/`fixup!`/`squash!`, violates Conventional Commits (`<= 100` chars), exceeds `HARNESS_ATOMIC_MAX_FILES` (default `20`), or mixes harness control files with application source.
-- **`./scripts/check-t5-media.sh [dir]`** — Exits **`5`** if any committed `docs/media/goal-xxx/` folder contains 0-byte media, missing screenshots, byte-identical duplicate PNG hashes, or videos exceeding `HARNESS_T5_MAX_VIDEO_MB` (default `15` MB); skips cleanly (`exit 0`) on headless repos.
+- **`./scripts/check-t5-media.sh [dir]`** — Exits **`5`** if any committed `docs/media/goal-xxx/` folder contains 0-byte media, missing screenshots, byte-identical duplicate PNG hashes, or videos exceeding `HARNESS_T5_MAX_VIDEO_MB` (default `15` MB); skips cleanly (`exit 0`) on headless repos. Unless `HARNESS_COMMIT_DEMO_VIDEO=true`, it also blocks goal videos added on the branch (they belong in the PR; `/demo-media` is exempt).
 - **`./scripts/check-goal-deps.sh [GOAL-ID]`** — Goals are independent by default; a goal lists the goals it needs merged first in its spec's `Depends on` field (or the `Depends On` column of `docs/BACKLOG.md`). With a `GOAL-ID` it exits **`6`** while any dependency is still unmerged on the default branch (`/goal`, `/goal-lite`, and `lock-t1.sh` refuse to start); with no argument it lists every drafted or queued goal as `READY` or `WAITING`.
 - **`./scripts/check-system-docs.sh [base_ref]`** — Keeps Tier-2 `docs/system/` in step with the code. Exits **`8`** if the branch changed code (anything outside harness, `docs/`, test and Markdown paths; add more with `HARNESS_SYSTEM_DOCS_IGNORE`) but not `docs/system/*.md`, unless a commit carries a `System-Docs: unchanged (<reason>)` trailer. Runs in `pre-merge-check.sh` and at `T6`.
 - **`./scripts/goal-sync.sh --check [GOAL-ID] | --push <STEP> [GOAL-ID]`** — Makes every goal step a remote checkpoint so a stopped run (crash, lost session, spent credits) resumes from the remote on any machine. `--push` ends each step (`T0`–`T6`): it refuses a dirty tree, pushes the current branch (never forced) plus the `harness-t1/<GOAL-ID>` lock tag, deletes the remote lock once `T6` released it, and verifies. `--check` starts the next step: it fetches and exits **`7`** if the branch is dirty, unpushed, behind, or diverged, or the lock tag differs. No remote also exits `7` unless `HARNESS_REQUIRE_PUSH=false` (`HARNESS_REMOTE` defaults to `origin`).
 - **`./scripts/install-hooks.sh [--install | --uninstall | --status]`** — Opt-in local git hooks enforcing `check-protected-paths.sh` in `pre-commit` and Conventional Commits in `commit-msg` (refuses to overwrite Husky/Lefthook or custom hooks without `--force`).
-- **`./scripts/sync-harness.sh [--ref <ref>] [--dry-run]`** — Pulls core harness updates (`AGENTS.md`, `CLAUDE.md`, `.antigravity/rules.md`, `.agents/`, `.claude/`, `goals/GOAL-TEMPLATE/`, `scripts/*.sh`, `evals/`) into adopting repos while strictly preserving `scripts/harness.env`, `docs/`, `goals/GOAL-XXX/`, `.agents/skills/project-lessons/`, `.claude/settings.local.json`, `.github/workflows/`, `README.md`, and app code (refuses to run while locked).
+- **`./scripts/sync-harness.sh [--ref <ref>] [--dry-run]`** — Pulls core harness updates (`AGENTS.md`, `CLAUDE.md`, `.antigravity/rules.md`, `.agents/`, `.claude/`, `goals/GOAL-TEMPLATE/`, `scripts/*.sh`, `evals/`) into adopting repos while strictly preserving `scripts/harness.env`, `docs/`, `goals/GOAL-XXX/`, `.agents/skills/project-lessons/`, `.claude/settings.local.json`, `.github/workflows/`, `README.md`, and app code (refuses to run while locked; records shipped files in `.harness-manifest` and removes any that upstream stops shipping).
 - **`./scripts/tdd-loop.sh "<cmd>" | --reset | --status`** — Persists retry counts in `$(git rev-parse --git-dir)/harness-loop-attempts` (worktree-safe), enforces protected paths before every run, resets on green, and trips a circuit breaker (**`exit 3`**) at `HARNESS_MAX_LOOP_ATTEMPTS`.
 - **`./scripts/pre-merge-check.sh`** — Fail-closed gate that requires `HARNESS_BUILD_CMD`, `HARNESS_LINT_CMD`, and `HARNESS_TEST_CMD` in `scripts/harness.env`, enforces `check-protected-paths.sh`, `check-atomic-commits.sh`, and `check-t5-media.sh`, and runs build, lint, test, and optional integration/E2E suites.
-- **`./scripts/test-harness.sh`** — Runs 26 isolated offline fault-injection self-tests (`E1-01`–`E1-26`) in temporary git sandboxes without mutating the repository.
+- **`./scripts/test-harness.sh`** — Runs 27 isolated offline fault-injection self-tests (`E1-01`–`E1-27`) in temporary git sandboxes without mutating the repository.
 
 ---
 

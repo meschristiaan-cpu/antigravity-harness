@@ -19,21 +19,16 @@ fi
 cd "$REPO_ROOT"
 REPO_ROOT_PHYS="$(pwd -P)"
 
-# The lock tag prefix comes from harness.env only, never from the caller's environment
-# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
-unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
 fi
 
-# shellcheck disable=SC2034 # read by harness-lib.sh
-TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 
 
 # shellcheck source=harness-lib.sh
 source "$SCRIPT_DIR/harness-lib.sh"
-TAG="$(harness_resolve_lock_tag)"
+TAG="$(harness_resolve_lock)"
 if [[ -z "$TAG" ]]; then
   exit 0
 fi

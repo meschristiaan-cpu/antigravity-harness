@@ -12,6 +12,8 @@ set -euo pipefail
 #   3. No byte-identical duplicate screenshots within the same goal folder
 #      (catches silent no-op before/after captures).
 #   4. Any video (.mp4/.webm/.mov) is non-empty and <= HARNESS_T5_MAX_VIDEO_MB (default 15 MB).
+#   5. Unless HARNESS_COMMIT_DEMO_VIDEO=true, no goal video is added on this branch: T5 videos
+#      belong in the PR, not git (the /demo-media set under <media>/demo/ is exempt).
 #
 # Skips cleanly (exit 0) when no media directory exists (e.g., headless repos or template repo).
 #
@@ -122,6 +124,27 @@ for dir in "${TARGET_DIRS[@]}"; do
     VIOLATIONS+=("${dir}: Contains no screenshots (.png/.jpg/.jpeg/.webp)")
   fi
 done
+
+if [[ "${HARNESS_COMMIT_DEMO_VIDEO:-false}" != "true" ]]; then
+  BASE=""
+  for ref in origin/main main origin/master master; do
+    if git rev-parse --verify --quiet "$ref" >/dev/null 2>&1; then
+      BASE="$(git merge-base HEAD "$ref" 2>/dev/null || true)"
+      break
+    fi
+  done
+  while IFS= read -r f; do
+    [[ -z "$f" || "$f" == "${MEDIA_ROOT%/}/demo/"* ]] && continue
+    case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in
+      *.mp4|*.webm|*.mov)
+        VIOLATIONS+=("${f}: Video added on this branch; attach it to the PR instead, or set HARNESS_COMMIT_DEMO_VIDEO=true") ;;
+    esac
+  done < <({
+    [[ -n "$BASE" ]] && git diff --name-only --diff-filter=A "$BASE" -- "$MEDIA_ROOT" 2>/dev/null
+    git diff --cached --name-only --diff-filter=A -- "$MEDIA_ROOT" 2>/dev/null
+    git ls-files --others --exclude-standard -- "$MEDIA_ROOT" 2>/dev/null
+  } | sort -u)
+fi
 
 if (( ${#VIOLATIONS[@]} > 0 )); then
   echo "BLOCKED (exit 5): T5 media sanity violations in '${MEDIA_ROOT}':" >&2

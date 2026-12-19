@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Lock T1 contract state by pinning a goal-scoped git tag: harness-t1/<GOAL-ID>.
+# Lock T1 contract state by committing goals/<GOAL-ID>/t1.lock, which records the
+# locked commit's SHA. The lock travels with the goal branch (no tags), so cloud
+# threads and fresh clones that resume the goal enforce it too.
 #
 # Usage:
 #   ./scripts/lock-t1.sh <GOAL-ID> [--verify-red "<contract_test_cmd>"] [--force]
+#   ./scripts/lock-t1.sh <GOAL-ID> --release   # T6 (after T5 PASS) or an approved amendment
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
@@ -16,23 +19,19 @@ fi
 
 cd "$REPO_ROOT"
 
-# The lock tag prefix comes from harness.env only, never from the caller's environment
-# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
-unset HARNESS_T1_TAG
-if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
-  # shellcheck disable=SC1091
-  source "$SCRIPT_DIR/harness.env"
-fi
-
-TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 GOAL_ID=""
 FORCE=0
+RELEASE=0
 VERIFY_RED_CMD=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --force)
       FORCE=1
+      shift
+      ;;
+    --release)
+      RELEASE=1
       shift
       ;;
     --verify-red)
@@ -48,7 +47,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      echo "Usage: $0 <GOAL-ID> [--verify-red \"<contract_test_cmd>\"] [--force]"
+      echo "Usage: $0 <GOAL-ID> [--verify-red \"<contract_test_cmd>\"] [--force] | <GOAL-ID> --release"
       exit 0
       ;;
     -*)
@@ -77,7 +76,25 @@ if [[ ! "$GOAL_ID" =~ ^GOAL-[0-9A-Za-z_-]+$ ]]; then
   exit 1
 fi
 
-TAG="${TAG_PREFIX}/${GOAL_ID}"
+LOCK_FILE="goals/${GOAL_ID}/t1.lock"
+
+# shellcheck source=harness-lib.sh
+source "$SCRIPT_DIR/harness-lib.sh"
+
+if (( RELEASE == 1 )); then
+  if ! harness_lock_in_head "$GOAL_ID"; then
+    echo "ERROR: ${GOAL_ID} has no committed T1 lock (${LOCK_FILE}) to release." >&2
+    exit 1
+  fi
+  if [[ -n "$(git status --porcelain)" ]]; then
+    echo "ERROR: Working tree is not clean. The lock release must be its own commit." >&2
+    exit 1
+  fi
+  git rm -q "$LOCK_FILE"
+  git commit -q -m "chore(${GOAL_ID}): release T1 contract lock"
+  echo "OK: Released the T1 lock for ${GOAL_ID} at $(git rev-parse --short HEAD). Protected paths are editable again."
+  exit 0
+fi
 
 if [[ ! -f "goals/${GOAL_ID}/spec.md" ]]; then
   echo "ERROR: Missing goals/${GOAL_ID}/spec.md. Run /draft-goal before locking T1." >&2
@@ -92,10 +109,6 @@ if [[ -n "$(git status --porcelain)" ]]; then
   git status --short >&2
   exit 1
 fi
-
-
-# shellcheck source=harness-lib.sh
-source "$SCRIPT_DIR/harness-lib.sh"
 
 # When this branch has diverged from the default branch, the goal's own commits must
 # add or change a *contract* test: contract tests left over from earlier goals do not count.
@@ -146,21 +159,26 @@ if [[ -n "$VERIFY_RED_CMD" ]]; then
   echo "OK: Contract test failed as expected (Red, exit ${RED_RC})."
 fi
 
-if git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
-  if (( FORCE != 1 )); then
-    echo "ERROR: Tag '${TAG}' is already pinned at $(git rev-parse --short "refs/tags/${TAG}")." >&2
-    echo "Follow the Contract Amendment Protocol and pass --force only with explicit human approval." >&2
-    exit 1
-  fi
-  git tag -f -a "$TAG" -m "T1 contract lock for ${GOAL_ID} (amended)"
-else
-  git tag -a "$TAG" -m "T1 contract lock for ${GOAL_ID}"
+if harness_lock_in_head "$GOAL_ID"; then
+  echo "ERROR: ${GOAL_ID} is already locked at $(harness_lock_sha "$GOAL_ID" | cut -c1-7)." >&2
+  echo "Follow the Contract Amendment Protocol: --release, commit the approved change, then re-lock with --force." >&2
+  exit 1
 fi
+if [[ -n "$(git log --format=%H -n 1 HEAD -- "$LOCK_FILE" 2>/dev/null)" ]] && (( FORCE != 1 )); then
+  echo "ERROR: ${GOAL_ID} was locked before. Re-locking is a contract amendment: pass --force only with explicit human approval." >&2
+  exit 1
+fi
+
+LOCK_SHA="$(git rev-parse HEAD)"
+SUBJECT="chore(${GOAL_ID}): lock T1 contract at ${LOCK_SHA:0:7}"
+(( FORCE == 1 )) && SUBJECT="chore(${GOAL_ID}): re-lock amended T1 contract at ${LOCK_SHA:0:7}"
+printf '%s\n' "$LOCK_SHA" > "$LOCK_FILE"
+git add "$LOCK_FILE"
+git commit -q -m "$SUBJECT"
 
 # Clear any stale loop attempt counter on fresh/amended T1 lock.
 GIT_DIR="$(git rev-parse --git-dir)"
 rm -f "${GIT_DIR}/harness-loop-attempts"
 
-LOCK_SHA="$(git rev-parse --short HEAD)"
-echo "OK: Pinned '${TAG}' at ${LOCK_SHA} for ${GOAL_ID}."
+echo "OK: Locked ${GOAL_ID} at ${LOCK_SHA:0:7} (${LOCK_FILE} committed; push it with goal-sync.sh --push T1)."
 echo "Protected paths are now mechanically frozen (exit 2 on edit)."

@@ -422,11 +422,35 @@ run_e4() {
     failures=$((failures + 1))
   fi
 
+  # E4-13: VISION.md is the single source of the "why" and is read on demand only. Its text
+  # must never be imported or copied into files that load on every run.
+  local vision_leaks=() vision_line run_file
+  if [[ -f VISION.md ]]; then
+    for run_file in CLAUDE.md AGENTS.md .antigravity/rules.md .agents/skills/orchestrator-control/SKILL.md .agents/skills/orchestrator-control/stages/*.md; do
+      [[ -f "$run_file" ]] || continue
+      grep -qE '^@VISION\.md|@VISION\.md' "$run_file" && vision_leaks+=("${run_file} imports VISION.md")
+      while IFS= read -r vision_line; do
+        vision_line="$(printf '%s' "$vision_line" | sed -E 's/^[[:space:]]*([-*]|[0-9]+\.)?[[:space:]]*//')"
+        (( ${#vision_line} >= 40 )) || continue
+        if grep -qF -- "$vision_line" "$run_file"; then
+          vision_leaks+=("${run_file} copies VISION.md text")
+          break
+        fi
+      done < VISION.md
+    done
+  fi
+  if (( ${#vision_leaks[@]} == 0 )); then
+    echo "  [PASS] E4-13 VISION.md stays out of every run's context (not imported or copied into always-loaded or orchestrator files)"
+  else
+    echo "  [FAIL] E4-13 ${vision_leaks[*]}; link to VISION.md instead of loading or copying it" >&2
+    failures=$((failures + 1))
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 12 hygiene checks passed."
+  echo "E4 Summary: All 13 hygiene checks passed."
   return 0
 }
 

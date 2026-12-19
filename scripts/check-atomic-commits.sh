@@ -21,15 +21,11 @@ fi
 
 cd "$REPO_ROOT"
 
-# The lock tag prefix comes from harness.env only, never from the caller's environment
-# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
-unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
 fi
 
-TAG="${HARNESS_T1_TAG:-harness-t1}"
 MAX_FILES="${HARNESS_ATOMIC_MAX_FILES:-20}"
 MAX_SUBJECT_LEN="${HARNESS_ATOMIC_MAX_SUBJECT_LEN:-100}"
 
@@ -71,18 +67,12 @@ resolve_range() {
     fi
   done
 
-  local scoped_tag
-  scoped_tag="$(git tag --merged HEAD --sort=-creatordate --list "${TAG}/*" 2>/dev/null | head -n 1 || true)"
-  if [[ -n "$scoped_tag" ]]; then
-    if [[ "$(git rev-parse "refs/tags/${scoped_tag}^{commit}")" != "$head_sha" ]]; then
-      echo "${scoped_tag}..HEAD"
-      return
-    fi
-  fi
-
-  if git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
-    if [[ "$(git rev-parse "refs/tags/${TAG}^{commit}")" != "$head_sha" ]]; then
-      echo "${TAG}..HEAD"
+  local lock_file lock_sha
+  lock_file="$(git ls-tree -r --name-only HEAD goals/ 2>/dev/null | grep -E '^goals/[^/]+/t1\.lock$' | head -n 1 || true)"
+  if [[ -n "$lock_file" ]]; then
+    lock_sha="$(git show "HEAD:${lock_file}" 2>/dev/null | head -n 1 | tr -d '[:space:]')"
+    if [[ -n "$lock_sha" ]] && git cat-file -e "${lock_sha}^{commit}" 2>/dev/null && [[ "$(git rev-parse "$lock_sha")" != "$head_sha" ]]; then
+      echo "${lock_sha}..HEAD"
       return
     fi
   fi

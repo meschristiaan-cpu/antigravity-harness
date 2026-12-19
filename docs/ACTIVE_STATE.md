@@ -6,7 +6,7 @@
 - **Active Goal:** None
 - **Active Branch:** `main`
 - **Execution Mode:** `TEAMWORK` (default)
-- **T1 Lock (`harness-t1`):** Unlocked
+- **T1 Lock (`t1.lock`):** Unlocked
 - **Build/Lint/Test Config:** `scripts/harness.env` (unconfigured — fail-closed)
 
 ## Current Focus
