@@ -20,7 +20,7 @@ If **none** of those 3 signals occurred, stop immediately with **zero file edits
 
 ## Hard Guardrails & Ownership Boundary
 1. **Never Mutate Upstream Core Files:** Never edit upstream core skills (`.agents/skills/orchestrator-control`, etc.) or `evals/` in adopting repos—`./scripts/sync-harness.sh` owns those paths and will overwrite local edits.
-2. **Lock-Safe:** Never modify protected files while any `harness-t1` lock tag (`harness-t1/*` or `harness-t1`) is active (check via `./scripts/goal-status.sh`). During `T6`, run right **after** `check-protected-paths.sh` passes and `git tag -d harness-t1/GOAL-XXX` releases the lock.
+2. **Lock-Safe:** Never modify protected files while a `goals/<GOAL-ID>/t1.lock` is committed (check via `./scripts/goal-status.sh`). During `T6`, run right **after** `check-protected-paths.sh` passes and `./scripts/lock-t1.sh <GOAL-ID> --release` releases the lock.
 3. **Durability Filter & Enforcement Ladder (Max 3 Lessons Per Run):** Even when a friction signal occurred, discard one-off typos, transient flakes, or facts obvious from code. Keep only lessons that are **non-obvious, recurring, and actionable**, and route each fix to the **highest structural layer** that prevents recurrence (docs/prose strictly **last**):
    1. **Architecture / Types** — make the illegal state unrepresentable in code or schema.
    2. **Lint / Script / CI Gate** — catch it mechanically before merge.

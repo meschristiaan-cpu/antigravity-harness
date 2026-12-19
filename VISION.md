@@ -14,7 +14,7 @@ What the North Star means in practice. Each one should stay true at every releas
 2. **Running is hands-off.** After sign-off, `T1`–`T6` run without prompts and end with an open PR. The run halts only on a few named conditions: the contract contradicts reality, debugging is exhausted, the verifier still blocks, or sync fails.
 3. **Every run is standardised.** Every goal follows the same path: a locked Red contract, implementation, an independent read-only verifier, curated docs, and a PR. The mode (`LITE` or `TEAMWORK`) is picked from the spec, not by the user.
 4. **Runs survive interruption.** Every step is pushed. The `T1` lock and the `Next:` resume pointer travel with the goal branch, so a run can resume on any machine or in any thread.
-5. **It runs anywhere.** It works the same in Antigravity, Claude Code and Claude Projects threads, with the same gates and the same results, and is stack-agnostic.
+5. **It runs anywhere.** One canonical core (`AGENTS.md`, `.agents/`, `scripts/`) with thin adapters for Antigravity, Claude Code and Claude Projects threads, and no stack assumptions. The Git and CLI gates behave the same everywhere. Host features such as pre-edit hooks and live browser QA are used where the host has them, and their absence is stated, never silently skipped.
 6. **Context is engineered, not accumulated.** An agent at any stage sees exactly what that stage needs and nothing more, so it stays sharp and cheap to run. Token cost is a design constraint on every change, not an afterthought.
 
 ## Principles
