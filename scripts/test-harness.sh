@@ -679,7 +679,15 @@ set +e
   printf 'png-frame-1' > docs/media/goal-001/01_login.png
   printf 'png-frame-2' > docs/media/goal-001/02_dashboard.png
   printf 'fake-mp4-stream' > docs/media/goal-001/goal-001_demo.mp4
-  ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_valid=$?
+  HARNESS_COMMIT_DEMO_VIDEO=true ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_valid=$?
+
+  # 2b) By default a video added on the branch is blocked (it belongs in the PR); the /demo-media set is exempt
+  ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_vid_default=$?
+  mv docs/media/goal-001/goal-001_demo.mp4 /tmp/r18_demo_$$.mp4
+  ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_shots_only=$?
+  mkdir -p docs/media/demo && printf 'png-tour' > docs/media/demo/01_tour.png && printf 'tour-mp4' > docs/media/demo/tour.mp4
+  ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_demo_ok=$?
+  rm -rf docs/media/demo && mv /tmp/r18_demo_$$.mp4 docs/media/goal-001/goal-001_demo.mp4
 
   # 3) Byte-identical duplicate PNG -> blocked (exit 5)
   cp docs/media/goal-001/02_dashboard.png docs/media/goal-001/03_duplicate.png
@@ -693,18 +701,18 @@ set +e
 
   # 5) Oversized video (> HARNESS_T5_MAX_VIDEO_MB=1) -> blocked (exit 5)
   dd if=/dev/zero of=docs/media/goal-001/goal-001_demo.mp4 bs=1048576 count=2 2>/dev/null
-  HARNESS_T5_MAX_VIDEO_MB=1 ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_bigvid=$?
+  HARNESS_COMMIT_DEMO_VIDEO=true HARNESS_T5_MAX_VIDEO_MB=1 ./scripts/check-t5-media.sh >/dev/null 2>&1; rc_bigvid=$?
 
-  if (( rc_missing == 0 && rc_valid == 0 && rc_dup == 5 && rc_empty == 5 && rc_bigvid == 5 )); then
+  if (( rc_missing == 0 && rc_valid == 0 && rc_vid_default == 5 && rc_shots_only == 0 && rc_demo_ok == 0 && rc_dup == 5 && rc_empty == 5 && rc_bigvid == 5 )); then
     exit 0
   fi
-  echo "DEBUG: missing=$rc_missing valid=$rc_valid dup=$rc_dup empty=$rc_empty bigvid=$rc_bigvid" >&2
+  echo "DEBUG: missing=$rc_missing valid=$rc_valid vid_default=$rc_vid_default shots_only=$rc_shots_only demo_ok=$rc_demo_ok dup=$rc_dup empty=$rc_empty bigvid=$rc_bigvid" >&2
   exit 1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-18 check-t5-media.sh skips headless repos, passes valid media, and blocks duplicates/empty/oversized media (exit 5)"
+  pass "E1-18 check-t5-media.sh skips headless repos, passes valid media, keeps goal videos out of git by default, and blocks duplicates/empty/oversized media (exit 5)"
 else
   fail "E1-18 check-t5-media.sh fault-injection test failed"
 fi

@@ -42,9 +42,10 @@ HARNESS_TEST_CMD="..."
 # Optional T4 full-pyramid commands:
 # HARNESS_INTEGRATION_CMD="..."
 # HARNESS_E2E_CMD="..."
-# T5 visual QA media (screenshots + demo video for UI goals; skipped on headless goals):
+# T5 visual QA media (screenshots committed, demo video in the PR; skipped on headless goals):
 HARNESS_T5_DEMO_MEDIA_DIR="docs/media"
 HARNESS_COMMIT_DEMO_MEDIA="true"   # set false to keep media in Walkthrough artifacts only
+HARNESS_COMMIT_DEMO_VIDEO="false"  # screenshots are committed; videos go in the PR (true commits them too)
 HARNESS_T5_MAX_VIDEO_MB="15"
 # Per-agent model routing (defaults to inherit; browser defaults to flash):
 HARNESS_DEFAULT_MODEL="inherit"
@@ -116,7 +117,7 @@ Every `/draft-goal` or `/goal` invocation enters through **`[ROLE: ORCHESTRATOR]
 - **`./scripts/check-protected-paths.sh [GOAL-ID]`** — Resolves the committed `goals/<GOAL-ID>/t1.lock` (the goal branch's own, track branches like `goal/GOAL-001-t2`, or the lock any other branch carries), rejects a hand-edited lock SHA, and exits **`2`** if committed, staged, unstaged, or untracked changes touch `*contract*` tests, `goals/*/spec.md`, `scripts/harness.env`, `scripts/*.sh`, or `docs/INVARIANTS.md`.
 - **`./scripts/claude-protected-hook.sh`** — Claude Code `PreToolUse` (`Edit|Write`) hook wired in [`.claude/settings.json`](.claude/settings.json); enforces the exact same protected-path rules (`exit 2`) *before* a file write hits disk.
 - **`./scripts/check-atomic-commits.sh [base_ref]`** — Exits **`4`** if any unmerged commit uses `WIP`/`fixup!`/`squash!`, violates Conventional Commits (`<= 100` chars), exceeds `HARNESS_ATOMIC_MAX_FILES` (default `20`), or mixes harness control files with application source.
-- **`./scripts/check-t5-media.sh [dir]`** — Exits **`5`** if any committed `docs/media/goal-xxx/` folder contains 0-byte media, missing screenshots, byte-identical duplicate PNG hashes, or videos exceeding `HARNESS_T5_MAX_VIDEO_MB` (default `15` MB); skips cleanly (`exit 0`) on headless repos.
+- **`./scripts/check-t5-media.sh [dir]`** — Exits **`5`** if any committed `docs/media/goal-xxx/` folder contains 0-byte media, missing screenshots, byte-identical duplicate PNG hashes, or videos exceeding `HARNESS_T5_MAX_VIDEO_MB` (default `15` MB); skips cleanly (`exit 0`) on headless repos. Unless `HARNESS_COMMIT_DEMO_VIDEO=true`, it also blocks goal videos added on the branch (they belong in the PR; `/demo-media` is exempt).
 - **`./scripts/check-goal-deps.sh [GOAL-ID]`** — Goals are independent by default; a goal lists the goals it needs merged first in its spec's `Depends on` field (or the `Depends On` column of `docs/BACKLOG.md`). With a `GOAL-ID` it exits **`6`** while any dependency is still unmerged on the default branch (`/goal`, `/goal-lite`, and `lock-t1.sh` refuse to start); with no argument it lists every drafted or queued goal as `READY` or `WAITING`.
 - **`./scripts/check-system-docs.sh [base_ref]`** — Keeps Tier-2 `docs/system/` in step with the code. Exits **`8`** if the branch changed code (anything outside harness, `docs/`, test and Markdown paths; add more with `HARNESS_SYSTEM_DOCS_IGNORE`) but not `docs/system/*.md`, unless a commit carries a `System-Docs: unchanged (<reason>)` trailer. Runs in `pre-merge-check.sh` and at `T6`.
 - **`./scripts/goal-sync.sh --check [GOAL-ID] | --push <STEP> [GOAL-ID]`** — Makes every goal step a remote checkpoint so a stopped run (crash, lost session, spent credits) resumes from the remote on any machine. `--push` ends each step (`T0`–`T6`): it refuses a dirty tree, pushes the current branch (never forced) plus the `harness-t1/<GOAL-ID>` lock tag, deletes the remote lock once `T6` released it, and verifies. `--check` starts the next step: it fetches and exits **`7`** if the branch is dirty, unpushed, behind, or diverged, or the lock tag differs. No remote also exits `7` unless `HARNESS_REQUIRE_PUSH=false` (`HARNESS_REMOTE` defaults to `origin`).
