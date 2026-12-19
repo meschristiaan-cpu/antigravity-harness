@@ -51,7 +51,7 @@ is_ignored() {
   local path="$1" glob
   case "$path" in
     docs/*|goals/*|.agents/*|.antigravity/*|.claude/*|.github/*|scripts/*|evals/*) return 0 ;;
-    *.md|VERSION|LICENSE*|.gitignore|.gitattributes) return 0 ;;
+    *.md|VERSION|LICENSE*|.gitignore|.gitattributes|.harness-manifest) return 0 ;;
     tests/*|test/*|*/tests/*|*/test/*|*/__tests__/*|*_test.*|*.test.*|*.spec.*|test_*|*/test_*) return 0 ;;
   esac
   # set -f: split the list into patterns without expanding them against files in the repo.
