@@ -15,11 +15,18 @@ What the North Star means in practice. Each one should stay true at every releas
 3. **Every run is standardised.** Every goal follows the same path: a locked Red contract, implementation, an independent read-only verifier, curated docs, and a PR. The mode (`LITE` or `TEAMWORK`) is picked from the spec, not by the user.
 4. **Runs survive interruption.** Every step is pushed. The `T1` lock and the `Next:` resume pointer travel with the goal branch, so a run can resume on any machine or in any thread.
 5. **It runs anywhere.** It works the same in Antigravity, Claude Code and Claude Projects threads, with the same gates and the same results, and is stack-agnostic.
-6. **It is cheap to run.** Always-loaded instructions stay within fixed byte budgets, gates are quiet on success, and `LITE` is the default for standard-risk work.
+6. **Context is engineered, not accumulated.** An agent at any stage sees exactly what that stage needs and nothing more, so it stays sharp and cheap to run. Token cost is a design constraint on every change, not an afterthought.
 
 ## Principles
 How the harness meets those objectives.
 
+0. **Context engineering comes first.** The context window is the scarcest resource, and every byte loaded competes for the model's attention. Concretely:
+   - **Small always-loaded core.** `AGENTS.md`, `CLAUDE.md` and `rules.md` stay under 6,000 bytes together.
+   - **Load on demand.** The orchestrator is a small core plus one stage card read only when that stage starts. Skills, Tier-2 docs and the backlog load only for the roles that need them.
+   - **Hard caps, enforced.** Every instruction file and Tier-1 doc has a byte, line or token budget checked by the `E4` evals, so context can't creep back.
+   - **Fresh context where it matters.** The `T5` verifier starts clean, and workers get only their track's scope.
+   - **Quiet tools.** Gates print one line on success and the tail of the output on failure.
+   - **State over history.** Resume from `progress.md`'s `Next:` line and live git state, not from transcripts.
 1. **Contract first.** Behaviour is frozen as Red `*contract*` tests before any implementation, so workers cannot weaken the target to go green.
 2. **Mechanical over prose.** Every rule that matters is a script with an exit code. Prose explains; gates enforce. Each gate prints its own fix.
 3. **Lean memory.** `docs/` is updated in place within fixed budgets. Finished goals are deleted, not archived.
@@ -31,7 +38,7 @@ How the harness meets those objectives.
 - Goal runs complete end to end in a cloud thread.
 - A drafted goal reaches an open PR with no prompts after sign-off.
 - Downstream repos stay in step with the template through `sync-harness.sh`, with no leftover files.
-- Instruction size stays within the `E4-12` caps.
+- Instruction size stays within the `E4-12` caps, and each release reads less per run than the one before it.
 
 ## Non-Goals
 - Teaching models how to code or orchestrate in general.
