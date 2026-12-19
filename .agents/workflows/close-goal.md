@@ -5,7 +5,7 @@ description: Execute T6 goal closeout: update Tier-1 docs in place, promote dura
 # `/close-goal`: `T6` Closeout
 
 1. **Check `T5` and capture evidence:**
-   - `./scripts/goal-sync.sh --check` (proves `T5` was pushed).
+   - `./scripts/preflight.sh` (proves `T5` was pushed).
    - `progress.md` records `VERDICT: PASS` and every `[MANUAL]` item is verified.
    - `./scripts/check-protected-paths.sh` exits `0` **before** the lock is released.
    - Read `progress.md` (debugger log, `T4`/`T5` findings) and `decisions.md` before deleting the goal folder.
@@ -20,4 +20,5 @@ description: Execute T6 goal closeout: update Tier-1 docs in place, promote dura
    - Keep the 6 Tier-1 docs at 6,000 tokens or less.
    - `git rm -r goals/GOAL-XXX/` and commit, e.g. `docs(GOAL-XXX): curate Tier-1 docs and close goal`.
 4. **Final gates:** `./scripts/check-atomic-commits.sh`, `./scripts/check-system-docs.sh`, `./scripts/check-t5-media.sh`, `./evals/run-evals.sh --track hygiene`, and `./scripts/pre-merge-check.sh` only if `git diff --name-only <Audited HEAD> HEAD -- . ':!docs' ':!goals'` is non-empty. Then `./scripts/goal-sync.sh --push T6`.
-5. Present the closeout summary with an explicit `Retrospective Learn:` line, ready for the PR to `main`.
+5. **Open the PR** (this is what "done" means): from the pushed goal branch to the default branch, titled `GOAL-XXX: <title>`, with the closeout summary as its body (ACs met, `T5` verdict and media links, `Retrospective Learn:` line). Use whatever the runner can (`gh`/`gh api`, the host's PR tool); if none can, print the `https://github.com/<owner>/<repo>/compare/<default>...<branch>?expand=1` link. Never merge it: merging is the human's review step.
+6. Report the PR link and the `Retrospective Learn:` line.
