@@ -16,7 +16,7 @@ set -euo pipefail
 #   0 = test passed (or --reset / --status succeeded)
 #   1 = test failed, retry budget still remaining
 #   2 = protected path violation detected
-#   3 = circuit breaker tripped -> escalate to [ROLE: DEBUGGER]
+#   3 = circuit breaker tripped -> escalate to debugger-escalation
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
@@ -72,7 +72,7 @@ esac
 ATTEMPTS="$(read_attempts)"
 if (( ATTEMPTS >= MAX_ATTEMPTS )); then
   echo "CIRCUIT BREAKER (exit 3): Retry cap (${ATTEMPTS}/${MAX_ATTEMPTS}) already reached." >&2
-  echo "Halt worker and escalate to [ROLE: DEBUGGER] (.agents/skills/debugger-escalation/SKILL.md)." >&2
+  echo "Halt worker and escalate to .agents/skills/debugger-escalation/SKILL.md." >&2
   exit 3
 fi
 
@@ -121,7 +121,7 @@ printf '%s\n%s\n' "$ATTEMPTS" "$CMD_HASH" > "$ATTEMPT_FILE"
 
 if (( ATTEMPTS >= MAX_ATTEMPTS )); then
   echo "CIRCUIT BREAKER (exit 3): Scoped test failed ${ATTEMPTS}/${MAX_ATTEMPTS} times." >&2
-  echo "Halt worker and escalate to [ROLE: DEBUGGER] (.agents/skills/debugger-escalation/SKILL.md)." >&2
+  echo "Halt worker and escalate to .agents/skills/debugger-escalation/SKILL.md." >&2
   exit 3
 fi
 
