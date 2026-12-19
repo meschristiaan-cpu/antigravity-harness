@@ -446,6 +446,29 @@ run_e4() {
     failures=$((failures + 1))
   fi
 
+  # E4-14: Auto-compaction must not lose the goal. CLAUDE.md says what a compaction summary
+  # keeps, .claude/settings.json re-prints goal-status.sh after every compaction, and the
+  # orchestrator re-runs its state-first entry after one (covers Antigravity, which has no hook).
+  local compact_gaps=()
+  grep -q '^## Compact Instructions' CLAUDE.md 2>/dev/null || compact_gaps+=("CLAUDE.md has no '## Compact Instructions' section")
+  if [[ -f .claude/settings.json ]] && command -v python3 >/dev/null 2>&1; then
+    python3 - .claude/settings.json <<'PY' || compact_gaps+=(".claude/settings.json has no SessionStart 'compact' hook running scripts/goal-status.sh")
+import json, sys
+hooks = json.load(open(sys.argv[1])).get("hooks", {}).get("SessionStart", [])
+ok = any(h.get("matcher") == "compact" and any("scripts/goal-status.sh" in c.get("command", "") for c in h.get("hooks", [])) for h in hooks)
+sys.exit(0 if ok else 1)
+PY
+  else
+    grep -q '"compact"' .claude/settings.json 2>/dev/null || compact_gaps+=(".claude/settings.json has no SessionStart 'compact' hook")
+  fi
+  grep -qi 'compaction' .agents/skills/orchestrator-control/SKILL.md 2>/dev/null || compact_gaps+=("orchestrator-control/SKILL.md does not re-run state-first entry after a compaction")
+  if (( ${#compact_gaps[@]} == 0 )); then
+    echo "  [PASS] E4-14 Auto-compaction keeps the goal (compact instructions, SessionStart compact hook, orchestrator re-entry)"
+  else
+    echo "  [FAIL] E4-14 ${compact_gaps[*]}" >&2
+    failures=$((failures + 1))
+  fi
+
   if (( failures > 0 )); then
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
