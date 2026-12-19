@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Claude Code PreToolUse hook for Edit|Write tool calls.
 # Reads Claude Code hook JSON from stdin and blocks edits to protected paths
-# BEFORE hitting disk whenever a T1 lock tag (harness-t1/GOAL-XXX) is active.
+# BEFORE hitting disk whenever a T1 lock (a committed goals/<GOAL-ID>/t1.lock) is active.
+# Fails closed (exit 2) while locked if neither jq nor python3 can read the hook JSON.
 #
 # Exit codes (Claude Code hook protocol):
 #   0 = allow tool call
@@ -53,24 +54,25 @@ except Exception:
     pass' 2>/dev/null || true
     return
   fi
+  return 1
 }
 
-RAW_PATH="$(extract_file_path "$INPUT_JSON")"
+if ! RAW_PATH="$(extract_file_path "$INPUT_JSON")"; then
+  echo "BLOCKED (exit 2): T1 lock '${TAG}' is active but neither jq nor python3 is installed to read the edit's file path." >&2
+  echo "Install jq or python3 so protected paths can be checked." >&2
+  exit 2
+fi
 if [[ -z "$RAW_PATH" ]]; then
   exit 0
 fi
 
-# Normalize Windows separators and strip repository root / leading ./
-REL_PATH="${RAW_PATH//\\//}"
+# Normalize Windows separators, resolve ./ and ../ segments, then strip the repository root
+REL_PATH="$(harness_normalize_path "${RAW_PATH//\\//}")"
 if [[ "$REL_PATH" == "${REPO_ROOT}/"* ]]; then
   REL_PATH="${REL_PATH#"${REPO_ROOT}/"}"
 elif [[ "$REL_PATH" == "${REPO_ROOT_PHYS}/"* ]]; then
   REL_PATH="${REL_PATH#"${REPO_ROOT_PHYS}/"}"
 fi
-while [[ "$REL_PATH" == ./* ]]; do
-  REL_PATH="${REL_PATH#./}"
-done
-
 
 if harness_is_protected_path "$REL_PATH"; then
   echo "BLOCKED (exit 2): Cannot modify protected path '${REL_PATH}' while T1 lock '${TAG}' is active." >&2
