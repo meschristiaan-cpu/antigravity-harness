@@ -24,8 +24,38 @@ harness_is_protected_path() {
   local path="$1"
   [[ "$path" == "docs/INVARIANTS.md" || "$path" == "scripts/harness.env" ]] && return 0
   [[ "$path" == scripts/*.sh ]] && return 0
-  [[ "$path" =~ ^goals/[^/]+/spec\.md$ ]] && return 0
+  [[ "$path" =~ ^goals/[^/]+/(spec\.md|t1\.lock)$ ]] && return 0
+  [[ "$path" == ".claude/settings.json" ]] && return 0
   harness_is_contract_test_file "$path"
+}
+
+# Prints the path with "." and ".." segments resolved, without touching the disk (the
+# target of a Write may not exist yet). Leading ".." that climb above the start stay.
+harness_normalize_path() {
+  local path="$1" lead="" seg out="" parts=()
+  [[ "$path" == /* ]] && lead="/"
+  IFS='/' read -r -a parts <<< "$path"
+  for seg in ${parts[@]+"${parts[@]}"}; do
+    case "$seg" in
+      ""|.) ;;
+      ..)
+        if [[ -n "$out" && "${out##*/}" != ".." ]]; then
+          [[ "$out" == */* ]] && out="${out%/*}" || out=""
+        elif [[ -z "$lead" ]]; then
+          out="${out:+$out/}.."
+        fi
+        ;;
+      *) out="${out:+$out/}$seg" ;;
+    esac
+  done
+  printf '%s%s' "$lead" "$out"
+}
+
+# 0 if the commit subject is one that lock-t1.sh writes for this goal's lock file.
+harness_is_lock_subject() {
+  local goal="$1" subject="$2"
+  [[ "$subject" =~ ^chore\(${goal}\):\ (lock\ T1\ contract|re-lock\ amended\ T1\ contract)\ at\ [0-9a-f]{7,}$ ]] \
+    || [[ "$subject" == "chore(${goal}): release T1 contract lock" ]]
 }
 
 # 0 if goals/<GOAL-ID>/t1.lock is committed at HEAD (an uncommitted file never counts).

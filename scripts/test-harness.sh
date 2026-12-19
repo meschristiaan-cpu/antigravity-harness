@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (27 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (30 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (27 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (30 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -1129,7 +1129,134 @@ else
   fail "E1-27 Resume lock / preflight check failed"
 fi
 
-echo "E1 Summary: ${PASSED}/27 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-28: A locked goal passes the docs/system gate at T5 (pre-merge-check.sh exit 0); it is enforced again once released (exit 8)
+# ------------------------------------------------------------------------------
+R28="$TMP_BASE/r28"
+init_sandbox_repo "$R28"
+set +e
+(
+  cd "$R28"
+  printf 'HARNESS_BUILD_CMD="true"\nHARNESS_LINT_CMD="true"\nHARNESS_TEST_CMD="true"\n' >> scripts/harness.env
+  git commit -qam "chore(harness): configure gate commands"
+  git checkout -q -b goal/GOAL-001
+  echo "contract_v2=true" > tests/app_contract.test
+  git add -A && git commit -q -m "test(GOAL-001): lock T1 app contract"
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  echo "changed" >> src/app.txt
+  git add -A && git commit -q -m "feat(app): change behavior"
+  OUT="$(./scripts/check-system-docs.sh main 2>&1)"; rc_locked=$?
+  grep -q '^INFO:' <<< "$OUT"; rc_info=$?
+  ./scripts/pre-merge-check.sh >/dev/null 2>&1; rc_premerge=$?
+  ./scripts/lock-t1.sh GOAL-001 --release >/dev/null 2>&1
+  ./scripts/check-system-docs.sh main >/dev/null 2>&1; rc_released=$?
+  if (( rc_locked == 0 && rc_info == 0 && rc_premerge == 0 && rc_released == 8 )); then
+    exit 0
+  fi
+  echo "DEBUG: locked=$rc_locked info=$rc_info premerge=$rc_premerge released=$rc_released" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-28 A locked goal passes pre-merge-check.sh at T5 without docs/system/ edits; check-system-docs.sh enforces exit 8 once released"
+else
+  fail "E1-28 Locked T5 docs/system deadlock check failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-29: t1.lock history: a self-slid lock and a hand-deleted lock are blocked (exit 2); a real release -> amend -> --force re-lock passes
+# ------------------------------------------------------------------------------
+R29="$TMP_BASE/r29"
+init_sandbox_repo "$R29"
+set +e
+(
+  cd "$R29"
+  git checkout -q -b goal/GOAL-001
+  echo "contract_v2=true" > tests/app_contract.test
+  git add -A && git commit -q -m "test(GOAL-001): lock T1 app contract"
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  LOCKED="$(git rev-parse HEAD)"
+
+  # Self-slide: tamper in C, write C into t1.lock, commit D with an innocuous subject
+  echo "contract_v2=false" > tests/app_contract.test
+  git commit -qam "feat(app): tweak"
+  git rev-parse HEAD > goals/GOAL-001/t1.lock
+  git commit -qam "chore(GOAL-001): update progress"
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_slide=$?
+  # Same slide with a forged lock-t1.sh subject: the tamper commit still sat under the lock
+  git commit -q --amend -m "chore(GOAL-001): re-lock amended T1 contract at $(git rev-parse --short HEAD~1)"
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_forged=$?
+  git reset -q --hard "$LOCKED"
+
+  # Hand-deleting the lock is blocked; the lock-t1.sh release is not
+  git rm -q goals/GOAL-001/t1.lock && git commit -q -m "chore(GOAL-001): tidy"
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_delete=$?
+  git reset -q --hard "$LOCKED"
+
+  # Contract Amendment Protocol: release, amend, re-lock with --force
+  ./scripts/lock-t1.sh GOAL-001 --release >/dev/null 2>&1
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_released=$?
+  echo "contract_v3=true" > tests/app_contract.test
+  git commit -qam "refactor(GOAL-001): amend T1 app contract"
+  ./scripts/lock-t1.sh GOAL-001 --force >/dev/null 2>&1; rc_relock=$?
+  OUT="$(./scripts/check-protected-paths.sh 2>&1)"; rc_after_relock=$?
+  grep -q "re-locked 1 time" <<< "$OUT"; rc_notice=$?
+
+  if (( rc_slide == 2 && rc_forged == 2 && rc_delete == 2 && rc_released == 0 && rc_relock == 0 && rc_after_relock == 0 && rc_notice == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: slide=$rc_slide forged=$rc_forged delete=$rc_delete released=$rc_released relock=$rc_relock after=$rc_after_relock notice=$rc_notice" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-29 Self-slid or hand-deleted t1.lock is blocked (exit 2); a legitimate release, amendment and --force re-lock passes with its NOTICE"
+else
+  fail "E1-29 t1.lock history check failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-30: claude-protected-hook.sh protects t1.lock and .claude/settings.json, resolves ../ segments, and fails closed without jq/python3 (exit 2)
+# ------------------------------------------------------------------------------
+R30="$TMP_BASE/r30"
+init_sandbox_repo "$R30"
+set +e
+(
+  cd "$R30"
+  git checkout -q -b goal/GOAL-001
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  hook() { printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$1" | ./scripts/claude-protected-hook.sh >/dev/null 2>&1; }
+  hook "goals/GOAL-001/t1.lock"; rc_lock=$?
+  hook ".claude/settings.json"; rc_settings=$?
+  hook "src/../docs/INVARIANTS.md"; rc_trav1=$?
+  hook "./foo/../scripts/harness.env"; rc_trav2=$?
+  hook "$R30/src/../docs/INVARIANTS.md"; rc_trav_abs=$?
+  hook "docs/../src/app.txt"; rc_trav_ok=$?
+
+  # No jq and no python3 on PATH: the hook cannot read the path, so it must block
+  NOPARSE="$R30.bin"; mkdir -p "$NOPARSE"
+  for t in bash git cat dirname basename tr sed head env; do
+    p="$(command -v "$t" 2>/dev/null)" && ln -sf "$p" "$NOPARSE/$t"
+  done
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"src/app.txt"}}' | PATH="$NOPARSE" ./scripts/claude-protected-hook.sh >/dev/null 2>&1; rc_noparse=$?
+
+  if (( rc_lock == 2 && rc_settings == 2 && rc_trav1 == 2 && rc_trav2 == 2 && rc_trav_abs == 2 && rc_trav_ok == 0 && rc_noparse == 2 )); then
+    exit 0
+  fi
+  echo "DEBUG: lock=$rc_lock settings=$rc_settings trav1=$rc_trav1 trav2=$rc_trav2 abs=$rc_trav_abs ok=$rc_trav_ok noparse=$rc_noparse" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-30 claude-protected-hook.sh protects t1.lock and .claude/settings.json, resolves ../ traversal, and fails closed without a JSON parser"
+else
+  fail "E1-30 claude-protected-hook.sh hardening check failed"
+fi
+
+echo "E1 Summary: ${PASSED}/30 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi

@@ -12,7 +12,10 @@ set -euo pipefail
 # Extra paths to ignore: HARNESS_SYSTEM_DOCS_IGNORE in harness.env (space-separated globs).
 #
 # Exit codes:
-#   0 = docs/system/ updated, no code changed, decision recorded, or no base to compare with
+# While a T1 lock is active it only prints INFO and exits 0: docs/system/ is refreshed at T6,
+# after lock-t1.sh --release, so T5 can pass pre-merge-check.sh without editing it.
+#
+#   0 = docs/system/ updated, no code changed, decision recorded, no base, or T1 lock active
 #   8 = code changed without a docs/system/ update or a System-Docs trailer
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,6 +30,14 @@ HARNESS_SYSTEM_DOCS_IGNORE=""
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
+fi
+
+# shellcheck source=harness-lib.sh
+source "$SCRIPT_DIR/harness-lib.sh"
+LOCK_GOAL="$(harness_resolve_lock)"
+if [[ -n "$LOCK_GOAL" ]]; then
+  echo "INFO: ${LOCK_GOAL} T1 lock is active; docs/system/ is checked at T6, after lock-t1.sh --release."
+  exit 0
 fi
 
 base="${1:-}"
