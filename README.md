@@ -6,6 +6,19 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
 
 ---
 
+## Quick Start
+
+Four steps from idea to a PR waiting for your review. You never need the stage names below.
+
+1. **Set up once:** `/project-configuration` (fills `scripts/harness.env`, merges a setup branch).
+2. **Describe the goal:** `/draft-goal "what you want, in a sentence or two"`. It reads the code, asks you only what the code can't answer, and writes the spec.
+3. **Say yes:** approve the spec when it asks. From here it runs on its own: it locks the tests, builds, verifies (with screenshots for UI work) and curates the docs. It picks the right mode itself; say "using goal-lite" (or `/goal-lite GOAL-XXX`) to force the short path.
+4. **Review the PR** it opens. Merging is your call.
+
+Stopped halfway (closed laptop, new thread, spent credits)? Say "continue GOAL-XXX" anywhere: every step is pushed, and the lock and resume point travel with the branch. In a Claude Code thread, plain words work the same as the slash commands.
+
+---
+
 ## Usage Guide
 
 Working with the harness follows a simple **3-step flow** (and when no goal is active, you can still do normal ad-hoc work without goal ceremony):
