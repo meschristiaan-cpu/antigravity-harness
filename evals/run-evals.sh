@@ -473,7 +473,7 @@ PY
     echo "E4 Summary: ${failures} check(s) failed." >&2
     return 1
   fi
-  echo "E4 Summary: All 13 hygiene checks passed."
+  echo "E4 Summary: All 14 hygiene checks passed."
   return 0
 }
 

@@ -26,3 +26,6 @@ Each thread is a fresh clone: this file, skills and gates load, but nobody types
 - With no `AskUserQuestion` picker, `/grill-me` and `T0c` sign-off ask in plain text (numbered options, recommended first) and wait. Never assume defaults unless told to.
 - The T1 lock (`goals/GOAL-XXX/t1.lock`) and `Next:` line travel with the pushed branch, so a goal can resume in a later thread.
 - Threads cannot push tags or publish releases: bump `VERSION` (plus optional `.github/release-notes/vX.Y.Z.md`) in a PR and `.github/workflows/release.yml` publishes on merge.
+
+## Compact Instructions
+When compacting, keep: the active `GOAL-XXX`, mode and current stage, the `Next:` line, failing test names with their last error, files changed in this stage, and open `T5` findings. Drop full test logs, diffs and file dumps; they can be re-read. The `SessionStart` `compact` hook re-prints `./scripts/goal-status.sh`.
