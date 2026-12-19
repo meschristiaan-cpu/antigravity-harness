@@ -20,19 +20,19 @@ What the North Star means in practice. Each one should stay true at every releas
 ## Principles
 How the harness meets those objectives.
 
-0. **Context engineering comes first.** The context window is the scarcest resource, and every byte loaded competes for the model's attention. Concretely:
+1. **Context engineering comes first.** The context window is the scarcest resource, and every byte loaded competes for the model's attention. Concretely:
    - **Small always-loaded core.** `AGENTS.md`, `CLAUDE.md` and `rules.md` stay under 6,000 bytes together.
    - **Load on demand.** The orchestrator is a small core plus one stage card read only when that stage starts. Skills, Tier-2 docs and the backlog load only for the roles that need them.
    - **Hard caps, enforced.** Every instruction file and Tier-1 doc has a byte, line or token budget checked by the `E4` evals, so context can't creep back.
    - **Fresh context where it matters.** The `T5` verifier starts clean, and workers get only their track's scope.
    - **Quiet tools.** Gates print one line on success and the tail of the output on failure.
    - **State over history.** Resume from `progress.md`'s `Next:` line and live git state, not from transcripts.
-1. **Contract first.** Behaviour is frozen as Red `*contract*` tests before any implementation, so workers cannot weaken the target to go green.
-2. **Mechanical over prose.** Every rule that matters is a script with an exit code. Prose explains; gates enforce. Each gate prints its own fix.
-3. **Lean memory.** `docs/` is updated in place within fixed budgets. Finished goals are deleted, not archived.
-4. **Harness-specific only.** The harness carries only rules a capable model would not follow by itself. It drops general coding or orchestration advice.
-5. **Verification is independent.** A fresh, read-only verifier audits the work, and looks at every screenshot rather than trusting exit codes.
-6. **The human owns the irreversible.** Spec sign-off, contract amendments, merges, releases and destructive commands always need a person.
+2. **Contract first.** Behaviour is frozen as Red `*contract*` tests before any implementation, so workers cannot weaken the target to go green.
+3. **Mechanical over prose.** Every rule that matters is a script with an exit code. Prose explains; gates enforce. Each gate prints its own fix.
+4. **Lean memory.** `docs/` is updated in place within fixed budgets. Finished goals are deleted, not archived.
+5. **Harness-specific only.** The harness carries only rules a capable model would not follow by itself. It drops general coding or orchestration advice.
+6. **Verification is independent.** A fresh, read-only verifier audits the work, and looks at every screenshot rather than trusting exit codes.
+7. **The human owns the irreversible.** Spec sign-off, contract amendments, merges, releases and destructive commands always need a person.
 
 ## Goals (Current)
 - Goal runs complete end to end in a cloud thread.
