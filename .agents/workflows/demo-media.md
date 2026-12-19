@@ -8,7 +8,7 @@ A deliberate, expensive pass: it reads back every screenshot (~1.2k tokens each)
 
 ## 0. Conscious-Decision Gate (Mandatory, No Defaults)
 - **Invocation:** run only when the human typed `/demo-media` (or asked for it by name in words). An orchestrator, Verifier, retrospective or any other workflow never starts it, and never suggests it as a next step.
-- **Idle check:** refuse while a `harness-t1/GOAL-XXX` lock is active or `goals/GOAL-XXX/progress.md` shows an open goal; tell the human to finish or pause that goal first.
+- **Idle check:** refuse while a `goals/GOAL-XXX/t1.lock` lock is committed or `goals/GOAL-XXX/progress.md` shows an open goal; tell the human to finish or pause that goal first.
 - **Plan and confirm:** build the case inventory (step 1) first, then show the human, in one message: number of flows and cases, viewports, estimated screenshot count, estimated video length and size, estimated read-back tokens (screenshots × 1.2k), and the output choice:
   1. Keep it out of git: stage in `${TMPDIR:-/tmp}/harness-demo/<YYYY-MM-DD>/` and hand the files over (Recommended).
   2. Commit to `${HARNESS_T5_DEMO_MEDIA_DIR:-docs/media}/demo/`, replacing the previous demo set (only one set is ever kept).

@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (26 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (27 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -85,7 +85,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# E1-02: lock-t1.sh pins harness-t1/GOAL-001 and non-protected edit passes
+# E1-02: lock-t1.sh commits goals/GOAL-001/t1.lock and non-protected edit passes
 # ------------------------------------------------------------------------------
 R2="$TMP_BASE/r2"
 init_sandbox_repo "$R2"
@@ -93,14 +93,15 @@ set +e
 (
   cd "$R2"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1 \
-    && git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null \
+    && [[ "$(git show HEAD:goals/GOAL-001/t1.lock)" == "$(git rev-parse HEAD~1)" ]] \
+    && [[ -z "$(git tag)" ]] \
     && echo "updated" >> src/app.txt \
     && ./scripts/check-protected-paths.sh >/dev/null 2>&1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-02 lock-t1.sh pins harness-t1/GOAL-001 and allows non-protected src/ edits"
+  pass "E1-02 lock-t1.sh commits goals/GOAL-001/t1.lock (no tag) and allows non-protected src/ edits"
 else
   fail "E1-02 Expected lock-t1.sh + non-protected edit to pass (exit 0), got exit ${RC}"
 fi
@@ -338,7 +339,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# E1-11: Concurrent goal-scoped locks (harness-t1/GOAL-001 & GOAL-002) + track branch resolution
+# E1-11: Concurrent goal-scoped locks (goals/GOAL-001 & GOAL-002 t1.lock) + track branch resolution
 # ------------------------------------------------------------------------------
 R11="$TMP_BASE/r11"
 init_sandbox_repo "$R11"
@@ -362,7 +363,7 @@ set +e
   ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_g2_clean=$?
   git checkout -- src/app.txt
 
-  # Track branch goal/GOAL-001-t2 resolves harness-t1/GOAL-001 and blocks tamper
+  # Track branch goal/GOAL-001-t2 resolves the GOAL-001 lock and blocks tamper
   git checkout -q -b goal/GOAL-001-t2 goal/GOAL-001
   echo "tamper" >> tests/app_contract.test
   ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_track_tamper=$?
@@ -489,8 +490,10 @@ set +e
   git rm -qr goals/GOAL-001
   git commit -q -m "docs(GOAL-001): close goal before unlock" >/dev/null 2>&1; rc_locked_close=$?
 
-  # After releasing harness-t1/GOAL-001 (post-T5 PASS), T6 closeout commit succeeds
-  git tag -d harness-t1/GOAL-001 >/dev/null 2>&1
+  # After releasing the lock (post-T5 PASS) in its own commit, T6 closeout commit succeeds
+  git reset -q HEAD && git checkout -q -- goals
+  ./scripts/lock-t1.sh GOAL-001 --release >/dev/null 2>&1
+  git rm -qr goals/GOAL-001
   git commit -q -m "docs(GOAL-001): curate Tier-1 docs and close goal" >/dev/null 2>&1; rc_unlocked_close=$?
 
   if (( rc_multi_fail == 1 && rc_multi_pass == 0 && rc_locked_close != 0 && rc_unlocked_close == 0 )); then
@@ -517,11 +520,11 @@ set +e
   cd "$R15"
   # 1) Passing test must fail --verify-red and NOT pin tag
   ./scripts/lock-t1.sh GOAL-001 --verify-red "true" >/dev/null 2>&1; rc_green_blocked=$?
-  git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_tag_absent=$?
+  git cat-file -e HEAD:goals/GOAL-001/t1.lock 2>/dev/null; rc_tag_absent=$?
 
-  # 2) Failing test must satisfy --verify-red and pin harness-t1/GOAL-001
+  # 2) Failing test must satisfy --verify-red and commit the GOAL-001 lock
   ./scripts/lock-t1.sh GOAL-001 --verify-red "false" >/dev/null 2>&1; rc_red_locked=$?
-  git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_tag_present=$?
+  git cat-file -e HEAD:goals/GOAL-001/t1.lock 2>/dev/null; rc_tag_present=$?
 
   if (( rc_green_blocked != 0 && rc_tag_absent != 0 && rc_red_locked == 0 && rc_tag_present == 0 )); then
     exit 0
@@ -558,7 +561,7 @@ set +e
   grep -q "Active Goal:         GOAL-001" <<< "$OUT" \
     && grep -q "Progress Next:       T3 (stages/T2-T4.md)" <<< "$OUT" \
     && grep -q "resume at T3" <<< "$OUT" \
-    && grep -q "T1 Lock Tag:         harness-t1/GOAL-001" <<< "$OUT" \
+    && grep -q "T1 Lock:            goals/GOAL-001/t1.lock" <<< "$OUT" \
     && grep -q "Commits Since Lock:  1" <<< "$OUT" \
     && grep -q "TDD Loop Attempts:   1/3" <<< "$OUT" \
     && grep -q "Protected Paths:     OK" <<< "$OUT" \
@@ -773,7 +776,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# E1-21: Lock scoping: goal branch ignores other goals' ancestor tags; exported HARNESS_T1_TAG cannot disable the lock
+# E1-21: Lock scoping: goal branch ignores other goals' locks; a hand-edited t1.lock is blocked; claude/ branches inherit the lock
 # ------------------------------------------------------------------------------
 R21="$TMP_BASE/r21"
 init_sandbox_repo "$R21"
@@ -781,9 +784,14 @@ set +e
 (
   cd "$R21"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  # On a claude/ thread branch the lock still binds; a hand-edited lock SHA is blocked (exit 2)
+  git checkout -q -b claude/thread
   echo "tamper" >> docs/INVARIANTS.md
-  HARNESS_T1_TAG=bogus ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_env=$?
-  git checkout -q -- docs/INVARIANTS.md
+  git commit -qam "docs: tamper"
+  git rev-list --max-parents=0 HEAD > goals/GOAL-001/t1.lock
+  git commit -qam "chore(GOAL-001): move lock"
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_env=$?
+  git checkout -q main
   git checkout -q -b goal/GOAL-002
   mkdir -p goals/GOAL-002
   echo "# Spec GOAL-002" > goals/GOAL-002/spec.md
@@ -797,7 +805,7 @@ set +e
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-21 Goal branches only honor their own lock tag and HARNESS_T1_TAG env overrides are ignored"
+  pass "E1-21 Goal branches only honor their own lock, claude/ branches inherit it, and hand-edited t1.lock files are blocked"
 else
   fail "E1-21 Lock tag scoping check failed"
 fi
@@ -911,23 +919,23 @@ set +e
   git update-ref -d refs/remotes/origin/goal/GOAL-001
   ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_single_branch=$?
 
-  # 5) T1 lock not pushed -> refused; push T1 publishes the lock tag
+  # 5) T1 lock committed but not pushed -> refused; push T1 publishes it with the branch (no tags)
   echo "contract_v2=true" > tests/app_contract.test
   git add -A && git commit -q -m "test(GOAL-001): lock T1 app contract"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
-  git push -q origin goal/GOAL-001 2>/dev/null
   ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_tag_unpushed=$?
   ./scripts/goal-sync.sh --push T1 >/dev/null 2>&1; rc_push_t1=$?
-  git --git-dir="$R24_REMOTE" rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_remote_tag=$?
+  git --git-dir="$R24_REMOTE" cat-file -e refs/heads/goal/GOAL-001:goals/GOAL-001/t1.lock 2>/dev/null \
+    && [[ -z "$(git --git-dir="$R24_REMOTE" tag)" ]]; rc_remote_tag=$?
   ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_after_t1=$?
 
-  # 6) T6 releases the lock and removes the goal -> push T6 releases the remote lock too
-  git tag -d harness-t1/GOAL-001 >/dev/null
+  # 6) T6 releases the lock and removes the goal -> push T6 publishes the release
+  ./scripts/lock-t1.sh GOAL-001 --release >/dev/null 2>&1
   git rm -q -r goals/GOAL-001 && git commit -q -m "docs(GOAL-001): curate docs and close goal"
   ./scripts/goal-sync.sh --check >/dev/null 2>&1; rc_t6_pending=$?
   ./scripts/goal-sync.sh --push T6 >/dev/null 2>&1; rc_push_t6=$?
-  git --git-dir="$R24_REMOTE" rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_tag_gone=$?
-  git rev-parse --verify --quiet refs/tags/harness-t1/GOAL-001 >/dev/null; rc_local_gone=$?
+  git --git-dir="$R24_REMOTE" cat-file -e refs/heads/goal/GOAL-001:goals/GOAL-001/t1.lock 2>/dev/null; rc_tag_gone=$?
+  git cat-file -e HEAD:goals/GOAL-001/t1.lock 2>/dev/null; rc_local_gone=$?
 
   if (( rc_fresh == 0 && rc_unpushed == 7 && rc_dirty == 7 && rc_dirty_remote != 0 && rc_push_t0 == 0 && rc_same == 0 \
      && rc_after_t0 == 0 && rc_single_branch == 0 && rc_tag_unpushed == 7 && rc_push_t1 == 0 && rc_remote_tag == 0 && rc_after_t1 == 0 \
@@ -940,7 +948,7 @@ set +e
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-24 goal-sync.sh pushes each step's branch + T1 lock and refuses to start a step on dirty/unpushed state (exit 7)"
+  pass "E1-24 goal-sync.sh pushes each step's branch (carrying the T1 lock file) and refuses to start a step on dirty/unpushed state (exit 7)"
 else
   fail "E1-24 goal-sync.sh push/check step gate failed"
 fi
@@ -1051,7 +1059,60 @@ else
   fail "E1-26 docs/system sync gate failed"
 fi
 
-echo "E1 Summary: ${PASSED}/26 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-27: A fresh clone resuming a goal enforces the committed lock; preflight.sh reports every gate and exits with the first failure
+# ------------------------------------------------------------------------------
+R27="$TMP_BASE/r27"
+R27_REMOTE="$TMP_BASE/r27_remote.git"
+R27_CLONE="$TMP_BASE/r27_clone"
+init_sandbox_repo "$R27"
+set +e
+(
+  git init -q --bare "$R27_REMOTE"
+  cd "$R27"
+  git remote add origin "$R27_REMOTE"
+  git push -q origin main 2>/dev/null
+  git checkout -q -b goal/GOAL-001
+  echo "contract_v2=true" > tests/app_contract.test
+  git add -A && git commit -q -m "test(GOAL-001): lock T1 app contract"
+  ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
+  ./scripts/goal-sync.sh --push T1 >/dev/null 2>&1
+
+  # Resume in a fresh clone on another branch name (as a cloud thread would): lock still binds
+  git clone -q "$R27_REMOTE" "$R27_CLONE" 2>/dev/null
+  cd "$R27_CLONE"
+  git config user.email "harness-test@example.com"; git config user.name "Harness Test"
+  git checkout -q goal/GOAL-001
+  echo "tamper" >> tests/app_contract.test
+  ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_clone_tamper=$?
+  git checkout -q -- tests/app_contract.test
+
+  # Unconfigured harness.env + dirty tree: preflight lists both and exits 1 (first failure)
+  echo "stray" > src/stray.txt
+  OUT="$(./scripts/preflight.sh 2>&1)"; rc_pre_bad=$?
+  grep -q "FAIL  harness.env configured" <<< "$OUT" && grep -q "FAIL  goal branch clean and in sync (exit 7)" <<< "$OUT"; rc_listed=$?
+  rm -f src/stray.txt
+
+  # Configured and in sync: preflight passes
+  printf 'HARNESS_BUILD_CMD="true"\nHARNESS_LINT_CMD="true"\nHARNESS_TEST_CMD="true"\n' >> scripts/harness.env
+  git update-index --assume-unchanged scripts/harness.env
+  ./scripts/preflight.sh >/dev/null 2>&1; rc_pre_ok=$?
+
+  if (( rc_clone_tamper == 2 && rc_pre_bad == 1 && rc_listed == 0 && rc_pre_ok == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: clone_tamper=$rc_clone_tamper pre_bad=$rc_pre_bad listed=$rc_listed pre_ok=$rc_pre_ok" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-27 Fresh clones enforce the committed T1 lock and preflight.sh reports all gates, exiting with the first failure"
+else
+  fail "E1-27 Resume lock / preflight check failed"
+fi
+
+echo "E1 Summary: ${PASSED}/27 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi

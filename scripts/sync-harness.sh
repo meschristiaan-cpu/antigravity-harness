@@ -18,15 +18,11 @@ fi
 
 cd "$REPO_ROOT"
 
-# The lock tag prefix comes from harness.env only, never from the caller's environment
-# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
-unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
 fi
 
-TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 UPSTREAM_REPO="${HARNESS_UPSTREAM_REPO:-https://github.com/meschristiaan-cpu/antigravity-harness.git}"
 UPSTREAM_REF="main"
 DRY_RUN=0
@@ -65,9 +61,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Refuse to mutate harness scripts while a T1 lock is active on this branch
-MERGED_LOCK="$(git tag --merged HEAD --list "${TAG_PREFIX}/*" 2>/dev/null | head -n 1 || true)"
-if [[ -n "$MERGED_LOCK" ]] || git rev-parse --verify --quiet "refs/tags/${TAG_PREFIX}" >/dev/null; then
-  echo "BLOCKED (exit 2): Cannot sync harness core while a T1 lock tag is active (${MERGED_LOCK:-$TAG_PREFIX})." >&2
+ACTIVE_LOCK="$(git ls-tree -r --name-only HEAD goals/ 2>/dev/null | grep -E '^goals/[^/]+/t1\.lock$' | head -n 1 || true)"
+if [[ -n "$ACTIVE_LOCK" ]]; then
+  echo "BLOCKED (exit 2): Cannot sync harness core while a T1 lock is active (${ACTIVE_LOCK})." >&2
   echo "Finish or close the active goal first." >&2
   exit 2
 fi

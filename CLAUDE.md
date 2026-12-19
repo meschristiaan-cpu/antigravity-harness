@@ -16,7 +16,7 @@ Canonical harness: `AGENTS.md`, `.antigravity/rules.md`, and `.agents/` (single 
 | `HARNESS_MODEL_*` tiers | `inherit` / `haiku` / `sonnet` / `opus` |
 
 ## Claude Code Specifics
-- `.claude/settings.json` runs `scripts/claude-protected-hook.sh` before `Edit|Write`, blocking protected paths (`exit 2`) while a `harness-t1` lock is active.
+- `.claude/settings.json` runs `scripts/claude-protected-hook.sh` before `Edit|Write`, blocking protected paths (`exit 2`) while a `goals/*/t1.lock` lock is committed.
 - Commands are thin wrappers over `.agents/`: `/draft-goal`, `/grill-me`, `/run-goal`, `/goal-lite`, `/verify-goal`, `/close-goal`, `/learn`, `/project-configuration`, and `/demo-media` (on demand only, never automatic). Hands-off run: `/goal Execute GOAL-XXX end-to-end following .agents/workflows/goal.md until T6 closes and ./scripts/pre-merge-check.sh passes`.
 - Personal overrides go in `.claude/settings.local.json` (preserved by `./scripts/sync-harness.sh`).
 
@@ -24,5 +24,5 @@ Canonical harness: `AGENTS.md`, `.antigravity/rules.md`, and `.agents/` (single 
 Each thread is a fresh clone: this file, skills and gates load, but nobody types slash commands.
 - A request in words ("run /goal-lite on GOAL-002") means follow that command's skill.
 - With no `AskUserQuestion` picker, `/grill-me` and `T0c` sign-off ask in plain text (numbered options, recommended first) and wait. Never assume defaults unless told to.
-- The `harness-t1/GOAL-XXX` lock tag is local to the clone, so run `T1`–`T6` in one thread.
+- The T1 lock (`goals/GOAL-XXX/t1.lock`) and `Next:` line travel with the pushed branch, so a goal can resume in a later thread.
 - Threads cannot push tags or publish releases: bump `VERSION` (plus optional `.github/release-notes/vX.Y.Z.md`) in a PR and `.github/workflows/release.yml` publishes on merge.

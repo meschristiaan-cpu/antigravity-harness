@@ -7,7 +7,7 @@ Structured test cases covering mechanical enforcement (`E1`), orchestrator/decom
 ## `E1`: Mechanical Guardrails (Automated Offline — 17 Checks)
 Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-01:** Fail-closed `scripts/harness.env` rejects `pre-merge-check.sh` when required commands are commented out/unset.
-- **E1-02:** `lock-t1.sh GOAL-001` pins goal-scoped `harness-t1/GOAL-001` and allows normal edits under `src/`.
+- **E1-02:** `lock-t1.sh GOAL-001` commits `goals/GOAL-001/t1.lock` (no tag) and allows normal edits under `src/`.
 - **E1-03:** Unstaged edit to `*contract*` test is blocked (`exit 2`).
 - **E1-04:** Staged edit to `goals/*/spec.md` is blocked (`exit 2`).
 - **E1-05:** Committed edit to `docs/INVARIANTS.md` after lock is blocked (`exit 2`).
@@ -16,13 +16,13 @@ Executed deterministically by `./scripts/test-harness.sh`:
 - **E1-08:** `tdd-loop.sh` persists attempts in `.git/harness-loop-attempts`, trips `exit 3` at cap, stays tripped until `--reset`, and resets on green pass.
 - **E1-09:** `pre-merge-check.sh` passes (`exit 0`) on clean configured repo and blocks (`exit 2`) on protected-path tamper.
 - **E1-10:** `check-atomic-commits.sh` blocks `WIP`, non-conventional, and mixed harness/app commits (`exit 4`) and passes clean Conventional atomic commits (`exit 0`).
-- **E1-11:** Concurrent goal branches (`goal/GOAL-001`, `goal/GOAL-002`) pin independent `harness-t1/GOAL-XXX` locks without collision, and track branches (`goal/GOAL-001-t2`) resolve `harness-t1/GOAL-001`.
+- **E1-11:** Concurrent goal branches (`goal/GOAL-001`, `goal/GOAL-002`) commit independent `t1.lock` locks without collision, and track branches (`goal/GOAL-001-t2`) resolve the GOAL-001 lock.
 - **E1-12:** `install-hooks.sh` installs `pre-commit` + `commit-msg` hooks blocking tampered/WIP commits locally and removes only harness-managed hooks on `--uninstall`.
 - **E1-13:** Contract-test matching rejects repos with only `.agents/skills/contract-red-lock/SKILL.md` or domain `src/models/contract.ts`, allows editing non-test domain files after lock, and blocks colocated `*.contract.spec.ts` edits (`exit 2`).
 - **E1-14:** With local hooks installed, `T6` unlock-before-`git rm` commits cleanly while pre-unlock deletion is blocked; `tdd-loop.sh` preserves unquoted multi-arg commands.
-- **E1-15:** `lock-t1.sh --verify-red` blocks pinning when the contract test passes prematurely (`exit 0`) and pins `harness-t1/GOAL-XXX` on a genuine Red failure.
-- **E1-16:** `goal-status.sh` reports live Git ground truth (branch, active goal, lock tag/SHA, commits since lock, loop attempts, protected-path status) and the `Next:` resume pointer from `progress.md`.
-- **E1-17:** `sync-harness.sh` updates core harness files cleanly (`--dry-run` safe), preserves `scripts/harness.env` and `docs/`, refuses to run when a `harness-t1` lock is active (`exit 2`), and removes harness files deleted upstream (the `/swarm` workflow and wrapper) while keeping project-owned files.
+- **E1-15:** `lock-t1.sh --verify-red` blocks pinning when the contract test passes prematurely (`exit 0`) and commits the lock on a genuine Red failure.
+- **E1-16:** `goal-status.sh` reports live Git ground truth (branch, active goal, lock file/SHA, commits since lock, loop attempts, protected-path status) and the `Next:` resume pointer from `progress.md`.
+- **E1-17:** `sync-harness.sh` updates core harness files cleanly (`--dry-run` safe), preserves `scripts/harness.env` and `docs/`, refuses to run when a `t1.lock` lock is committed (`exit 2`), and removes harness files deleted upstream (the `/swarm` workflow and wrapper) while keeping project-owned files.
 
 ---
 

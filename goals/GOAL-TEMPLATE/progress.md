@@ -3,7 +3,7 @@
 - **Current Phase:** `T0c` (Drafted — awaiting 30-second human sign-off)
 - **Execution Mode:** `[MODE: TEAMWORK]`
 - **Branch:** `goal/GOAL-XXX`
-- **T1 Lock Commit (`harness-t1`):** _(Pending `lock-t1.sh`)_
+- **T1 Lock Commit (`t1.lock`):** _(Pending `lock-t1.sh`)_
 - **Next:** T1 _(stage card in `.agents/skills/orchestrator-control/stages/`; update at every `goal-sync.sh --push`)_
 
 ## Stage Checklist

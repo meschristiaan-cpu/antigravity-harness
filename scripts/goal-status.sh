@@ -16,16 +16,11 @@ fi
 
 cd "$REPO_ROOT"
 
-# The lock tag prefix comes from harness.env only, never from the caller's environment
-# (an exported HARNESS_T1_TAG would otherwise silently disable the lock).
-unset HARNESS_T1_TAG
 if [[ -f "$SCRIPT_DIR/harness.env" ]]; then
   # shellcheck disable=SC1091
   source "$SCRIPT_DIR/harness.env"
 fi
 
-# shellcheck disable=SC2034 # read by harness-lib.sh
-TAG_PREFIX="${HARNESS_T1_TAG:-harness-t1}"
 MAX_ATTEMPTS="${HARNESS_MAX_LOOP_ATTEMPTS:-3}"
 
 BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null || echo 'unborn')"
@@ -52,16 +47,20 @@ fi
 # Resolve active T1 lock tag (same rules as check-protected-paths.sh)
 # shellcheck source=harness-lib.sh
 source "$SCRIPT_DIR/harness-lib.sh"
-LOCK_TAG="$(harness_resolve_lock_tag)"
+LOCK_GOAL="$(harness_resolve_lock)"
+LOCK_TAG=""
+[[ -n "$LOCK_GOAL" ]] && LOCK_TAG="goals/${LOCK_GOAL}/t1.lock"
 
 # Commits since lock
 COMMITS_SINCE_LOCK="0"
 RECENT_COMMITS=""
 LOCK_SHA=""
 if [[ -n "$LOCK_TAG" ]]; then
-  LOCK_SHA="$(git rev-parse --short "refs/tags/${LOCK_TAG}^{commit}" 2>/dev/null || true)"
-  COMMITS_SINCE_LOCK="$(git rev-list --count "${LOCK_TAG}..HEAD" 2>/dev/null || echo '0')"
-  RECENT_COMMITS="$(git log --oneline -n 5 "${LOCK_TAG}..HEAD" 2>/dev/null || true)"
+  LOCK_FULL="$(harness_lock_sha "$LOCK_GOAL")"
+  LOCK_SHA="${LOCK_FULL:0:7}"
+  LOCK_COMMIT="$(git log -n 1 --format=%H HEAD -- "$LOCK_TAG" 2>/dev/null || true)"
+  COMMITS_SINCE_LOCK="$(git rev-list --count "${LOCK_COMMIT:-$LOCK_FULL}..HEAD" 2>/dev/null || echo '0')"
+  RECENT_COMMITS="$(git log --oneline -n 5 "${LOCK_COMMIT:-$LOCK_FULL}..HEAD" 2>/dev/null || true)"
 fi
 
 # Working tree cleanliness
@@ -158,10 +157,10 @@ echo "=== Antigravity Harness Status ==="
 echo "Branch:              ${BRANCH}"
 echo "Active Goal:         ${ACTIVE_GOAL:-none}"
 if [[ -n "$LOCK_TAG" ]]; then
-  echo "T1 Lock Tag:         ${LOCK_TAG} (${LOCK_SHA})"
+  echo "T1 Lock:            ${LOCK_TAG} (${LOCK_SHA})"
   echo "Commits Since Lock:  ${COMMITS_SINCE_LOCK}"
 else
-  echo "T1 Lock Tag:         unlocked"
+  echo "T1 Lock:            unlocked"
 fi
 if [[ -n "$DEPS_STATUS" ]]; then
   echo "Dependencies:        ${DEPS_STATUS}"

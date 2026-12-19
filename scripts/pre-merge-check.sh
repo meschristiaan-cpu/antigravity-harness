@@ -25,7 +25,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
 fi
 
 # Clear inherited values so fail-closed checks strictly reflect harness.env, not the caller's environment.
-unset HARNESS_BUILD_CMD HARNESS_LINT_CMD HARNESS_TEST_CMD HARNESS_INTEGRATION_CMD HARNESS_E2E_CMD HARNESS_T1_TAG
+unset HARNESS_BUILD_CMD HARNESS_LINT_CMD HARNESS_TEST_CMD HARNESS_INTEGRATION_CMD HARNESS_E2E_CMD
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 
