@@ -1,6 +1,6 @@
 # Active State (`docs/ACTIVE_STATE.md`)
 
-> Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and `[ROLE: CURATOR]`.
+> Strictly `<= 40` lines. Updated in place by `[ROLE: ORCHESTRATOR]` and at `T6` closeout.
 
 - **Harness Status:** Initialized (ready for `/draft-goal`)
 - **Active Goal:** None

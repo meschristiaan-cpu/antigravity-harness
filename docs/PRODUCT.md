@@ -1,6 +1,6 @@
 # Product Overview (`docs/PRODUCT.md`)
 
-> **Tier-1 Context Document** — Updated in place at `T6` by `[ROLE: CURATOR]`. Keep concise and current; do not append historical logs here.
+> **Tier-1 Context Document** — Updated in place at `T6` closeout. Keep concise and current; do not append historical logs here.
 
 ## Mission & Scope
 - **Product:** _(Define the repository's core product purpose and primary users.)_
@@ -10,7 +10,7 @@
 - _(List active, shipped user-facing capabilities.)_
 
 ## Explicit Non-Goals
-- _(List out-of-scope ideas that `[ROLE: DECOMPOSER]` should reject or defer during `T0a`.)_
+- _(List out-of-scope ideas that `T0a` should reject or defer.)_
 
 ## User Journeys & Quality Bar
 - **Critical Flows:** _(Document key end-to-end journeys verified by E2E and `[MANUAL]` Browser Subagent QA.)_

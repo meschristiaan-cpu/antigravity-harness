@@ -1,6 +1,6 @@
 # System Architecture (`docs/ARCHITECTURE.md`)
 
-> **Tier-1 Context Document** — Updated in place at `T6` by `[ROLE: CURATOR]`. Reflects current system topology only.
+> **Tier-1 Context Document** — Updated in place at `T6` closeout. Reflects current system topology only.
 
 ## High-Level Topology
 - **Runtime / Stack:** _(Unconfigured — update once project manifests are initialized.)_

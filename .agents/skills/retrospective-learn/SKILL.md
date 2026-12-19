@@ -7,12 +7,12 @@ description: Mandatory, friction-gated learning distillation skill executed auto
 
 ## Scope Boundary (Automatic at `T6` & `SINGLE_AGENT`, or Manual via `/learn`)
 - **`T6` `/close-goal` (`CURATOR`)** owns routine state sync (*what the system now ships*).
-- **`retrospective-learn` (`[ROLE: LEARNER]`, model: `HARNESS_MODEL_LEARNER`, default `inherit`)** runs **automatically on every `T6` closeout** (and after `[MODE: SINGLE_AGENT]` fixes) without waiting for the user to ask. It harvests durable lessons from real friction and updates the **relevant project documentation** and operational memory so the same mistake never repeats.
+- **`retrospective-learn` (model: `HARNESS_MODEL_LEARNER`, default `inherit`)** runs **automatically on every `T6` closeout** (and after `[MODE: SINGLE_AGENT]` fixes) without waiting for the user to ask. It harvests durable lessons from real friction and updates the **relevant project documentation** and operational memory so the same mistake never repeats.
 
 ## Hard Friction-Signal Gate (Eliminates Busywork & Compliance Bias)
 Writing is **forbidden** unless at least one concrete friction signal occurred in the goal/session:
 1. Non-empty `Escalation & Debugger Log` (`tdd-loop.sh` `exit 3`),
-2. Defect or edge case caught by `T4` `[ROLE: REDTEAM]` or `T5` `[ROLE: VERIFIER]`, or
+2. Defect or edge case caught by `T4` or `T5` `[ROLE: VERIFIER]`, or
 3. Explicit user correction or non-obvious environment/toolchain failure resolved during the session.
 
 If **none** of those 3 signals occurred, stop immediately with **zero file edits** and report:

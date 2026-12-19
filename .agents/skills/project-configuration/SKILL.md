@@ -3,7 +3,7 @@ name: project-configuration
 description: Configures the Antigravity Agentic Engineering Harness for a specific repository on a dedicated branch (keeping main clean). Inspects project manifests and tooling, configures fail-closed build/lint/test/integration/E2E commands in scripts/harness.env, hydrates Tier-1 docs/ within token and line budgets, checks CI toolchain alignment, and verifies pre-merge-check.sh and hygiene evals pass.
 ---
 
-# Project Configuration (`[ROLE: CONFIGURATOR]`)
+# Project Configuration
 
 ## Objective
 Adapt the stack-agnostic **Antigravity Agentic Engineering Harness** to a concrete repository on a dedicated configuration branch (never directly on `main`) by wiring real build, lint, test, and full-pyramid commands in `scripts/harness.env`, hydrating Tier-1 `docs/` with verified codebase facts, and proving all gates pass cleanly.

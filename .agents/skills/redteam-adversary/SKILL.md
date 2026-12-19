@@ -1,9 +1,9 @@
 ---
 name: redteam-adversary
-description: Conditional [ROLE: REDTEAM] skill executed at T4 on [HIGH_RISK_ZERO_TRUST] goals. Adversarially probes IDOR, replay attacks, sensitive data redaction, and terminal-state mutation before T5 verification.
+description: Conditional skill executed at T4 on [HIGH_RISK_ZERO_TRUST] goals. Adversarially probes IDOR, replay attacks, sensitive data redaction, and terminal-state mutation before T5 verification.
 ---
 
-# Adversarial Security Probe (`[ROLE: REDTEAM]`)
+# Adversarial Security Probe
 
 ## Trigger
 Mandatory at `T4` whenever `goals/GOAL-XXX/spec.md` is classified as `[HIGH_RISK_ZERO_TRUST]`.

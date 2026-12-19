@@ -1,9 +1,9 @@
 ---
 name: debugger-escalation
-description: Conditional [ROLE: DEBUGGER] skill invoked when ./scripts/tdd-loop.sh hits its retry cap (exit 3). Diagnoses root cause, applies a minimal patch strictly within the worker's Write scope, resets the loop counter via --reset, and logs the incident in progress.md.
+description: Conditional skill invoked when ./scripts/tdd-loop.sh hits its retry cap (exit 3). Diagnoses root cause, applies a minimal patch strictly within the worker's Write scope, resets the loop counter via --reset, and logs the incident in progress.md.
 ---
 
-# Debugger Escalation (`[ROLE: DEBUGGER]`)
+# Debugger Escalation
 
 ## Trigger
 Invoked **only** by `[ROLE: ORCHESTRATOR]` when a worker hits `./scripts/tdd-loop.sh` circuit breaker (`exit 3`).

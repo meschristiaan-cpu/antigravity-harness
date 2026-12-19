@@ -143,7 +143,7 @@ NEXT_STEP="Ready for /draft-goal"
 if (( PROTECTED_RC == 2 )); then
   NEXT_STEP="HALT: Protected path violation (exit 2) — revert or run Audited Contract Amendment Protocol"
 elif (( ATTEMPTS >= MAX_ATTEMPTS )); then
-  NEXT_STEP="HALT: TDD circuit breaker tripped (${ATTEMPTS}/${MAX_ATTEMPTS}) — escalate to [ROLE: DEBUGGER]"
+  NEXT_STEP="HALT: TDD circuit breaker tripped (${ATTEMPTS}/${MAX_ATTEMPTS}) — escalate to debugger-escalation"
 elif (( SYNC_AHEAD > 0 )); then
   NEXT_STEP="PUSH: the last step's commits are not on ${REMOTE}; run ./scripts/goal-sync.sh --push <STEP> before the next step"
 elif [[ -n "$LOCK_TAG" ]]; then
