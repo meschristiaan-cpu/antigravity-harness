@@ -29,6 +29,21 @@ harness_is_protected_path() {
   harness_is_contract_test_file "$path"
 }
 
+# Prints the default branch ref to compare a branch against: origin/HEAD's target, then
+# origin/main, main, origin/master, master. With a SHA argument, refs pointing at that
+# commit are skipped. Prints nothing if none exists.
+harness_default_base_ref() {
+  local skip="${1:-}" ref
+  for ref in "$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)" \
+             origin/main main origin/master master; do
+    [[ -z "$ref" ]] && continue
+    git rev-parse --verify --quiet "${ref}^{commit}" >/dev/null || continue
+    [[ -n "$skip" && "$(git rev-parse "${ref}^{commit}")" == "$skip" ]] && continue
+    echo "$ref"
+    return 0
+  done
+}
+
 # Prints the path with "." and ".." segments resolved, without touching the disk (the
 # target of a Write may not exist yet). Leading ".." that climb above the start stay.
 harness_normalize_path() {

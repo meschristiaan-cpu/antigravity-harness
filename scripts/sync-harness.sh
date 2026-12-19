@@ -127,15 +127,19 @@ done
 # Manifest: .harness-manifest lists every file the last sync shipped. A file listed there
 # that upstream no longer ships was harness-owned, so it is removed (never a project file).
 MANIFEST="${REPO_ROOT}/.harness-manifest"
-declare -A IS_SHIPPED=()
-for rel in "${SHIPPED[@]}"; do IS_SHIPPED["$rel"]=1; done
+# Newline-delimited lookup list (Bash 3.2 has no associative arrays).
+SHIPPED_LIST=$'\n'"$(printf '%s\n' "${SHIPPED[@]}")"$'\n'
+is_shipped() {
+  case "$SHIPPED_LIST" in *$'\n'"$1"$'\n'*) return 0 ;; esac
+  return 1
+}
 # Guard: an upstream listing without scripts means a bad fetch; never delete on it.
-if [[ -f "$MANIFEST" && -z "${IS_SHIPPED[scripts/sync-harness.sh]:-}" ]]; then
+if [[ -f "$MANIFEST" ]] && ! is_shipped "scripts/sync-harness.sh"; then
   echo "WARN: upstream listing looks incomplete (no scripts/sync-harness.sh); skipping manifest removals." >&2
 elif [[ -f "$MANIFEST" ]]; then
   while IFS= read -r old; do
     [[ -z "$old" || "$old" == \#* ]] && continue
-    [[ -n "${IS_SHIPPED[$old]:-}" ]] && continue
+    is_shipped "$old" && continue
     [[ -f "${REPO_ROOT}/${old}" ]] || continue
     if (( DRY_RUN == 1 )); then
       echo "  [dry-run remove] ${old}"

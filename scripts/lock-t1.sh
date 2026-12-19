@@ -113,18 +113,12 @@ fi
 # When this branch has diverged from the default branch, the goal's own commits must
 # add or change a *contract* test: contract tests left over from earlier goals do not count.
 contract_scope_base() {
-  local ref base head_sha
-  head_sha="$(git rev-parse HEAD)"
-  for ref in "$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)" \
-             origin/main main origin/master master; do
-    [[ -z "$ref" ]] && continue
-    git rev-parse --verify --quiet "$ref" >/dev/null || continue
-    base="$(git merge-base HEAD "$ref" 2>/dev/null || true)"
-    if [[ -n "$base" && "$base" != "$head_sha" ]]; then
-      echo "$base"
-      return
-    fi
-  done
+  local ref base
+  ref="$(harness_default_base_ref)"
+  [[ -z "$ref" ]] && return 0
+  base="$(git merge-base HEAD "$ref" 2>/dev/null || true)"
+  [[ -n "$base" && "$base" != "$(git rev-parse HEAD)" ]] && echo "$base"
+  return 0
 }
 
 SCOPE_BASE="$(contract_scope_base)"
