@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (25 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (26 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (25 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (26 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -1013,7 +1013,45 @@ else
   fail "E1-25 goal-sync.sh behind/diverged/no-remote gate failed"
 fi
 
-echo "E1 Summary: ${PASSED}/25 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-26: check-system-docs.sh exits 8 when code changes without docs/system/ or a System-Docs trailer
+# ------------------------------------------------------------------------------
+R26="$TMP_BASE/r26"
+init_sandbox_repo "$R26"
+set +e
+(
+  cd "$R26"
+  git checkout -q -b goal/GOAL-001
+  echo "tests only" >> tests/app_contract.test
+  git add -A && git commit -q -m "test(GOAL-001): extend contract"
+  ./scripts/check-system-docs.sh main >/dev/null 2>&1; rc_tests_only=$?
+
+  echo "changed" >> src/app.txt
+  git add -A && git commit -q -m "feat(app): change behavior"
+  ./scripts/check-system-docs.sh main >/dev/null 2>&1; rc_drift=$?
+
+  git commit -q --allow-empty -m "docs(GOAL-001): close goal" -m "System-Docs: unchanged (no flow change)"
+  ./scripts/check-system-docs.sh main >/dev/null 2>&1; rc_trailer=$?
+  git reset -q --hard HEAD~1
+
+  mkdir -p docs/system && echo "# Technical" > docs/system/TECHNICAL.md
+  git add -A && git commit -q -m "docs(GOAL-001): refresh system docs"
+  ./scripts/check-system-docs.sh main >/dev/null 2>&1; rc_updated=$?
+
+  git checkout -q main
+  ./scripts/check-system-docs.sh >/dev/null 2>&1; rc_main=$?
+
+  [[ $rc_tests_only -eq 0 && $rc_drift -eq 8 && $rc_trailer -eq 0 && $rc_updated -eq 0 && $rc_main -eq 0 ]]
+)
+rc26=$?
+set -e
+if (( rc26 == 0 )); then
+  pass "E1-26 check-system-docs.sh exits 8 on code changes without docs/system/ or a System-Docs trailer"
+else
+  fail "E1-26 docs/system sync gate failed"
+fi
+
+echo "E1 Summary: ${PASSED}/26 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi

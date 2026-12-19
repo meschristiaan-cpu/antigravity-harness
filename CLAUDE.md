@@ -17,7 +17,7 @@ Canonical harness: `AGENTS.md`, `.antigravity/rules.md`, and `.agents/` (single 
 
 ## Claude Code Specifics
 - `.claude/settings.json` runs `scripts/claude-protected-hook.sh` before `Edit|Write`, blocking protected paths (`exit 2`) while a `harness-t1` lock is active.
-- Commands are thin wrappers over `.agents/`: `/draft-goal`, `/grill-me`, `/run-goal`, `/goal-lite`, `/verify-goal`, `/close-goal`, `/learn`, `/project-configuration`. Hands-off run: `/goal Execute GOAL-XXX end-to-end following .agents/workflows/goal.md until T6 closes and ./scripts/pre-merge-check.sh passes`.
+- Commands are thin wrappers over `.agents/`: `/draft-goal`, `/grill-me`, `/run-goal`, `/goal-lite`, `/verify-goal`, `/close-goal`, `/learn`, `/project-configuration`, and `/demo-media` (on demand only, never automatic). Hands-off run: `/goal Execute GOAL-XXX end-to-end following .agents/workflows/goal.md until T6 closes and ./scripts/pre-merge-check.sh passes`.
 - Personal overrides go in `.claude/settings.local.json` (preserved by `./scripts/sync-harness.sh`).
 
 ## Claude Projects (cloud threads)

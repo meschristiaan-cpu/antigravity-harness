@@ -4,7 +4,8 @@ set -euo pipefail
 # Fail-closed pre-merge verification gate.
 # Enforces:
 #   1. scripts/harness.env exists and defines HARNESS_BUILD_CMD, HARNESS_LINT_CMD, HARNESS_TEST_CMD.
-#   2. scripts/check-protected-paths.sh passes (exit 0; exits 2 on tamper).
+#   2. scripts/check-protected-paths.sh passes (exit 0; exits 2 on tamper), then atomic commits (4)
+#      and docs/system sync (8).
 #   3. Build, lint, test, and optional integration/E2E commands succeed.
 # Step output goes to $(git rev-parse --git-dir)/harness-pre-merge/<step>.log; failures print the
 # last HARNESS_LOG_TAIL lines (default 120). HARNESS_VERBOSE=1 streams full output instead.
@@ -42,6 +43,7 @@ fi
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   "$SCRIPT_DIR/check-protected-paths.sh"
   "$SCRIPT_DIR/check-atomic-commits.sh"
+  "$SCRIPT_DIR/check-system-docs.sh"
 fi
 "$SCRIPT_DIR/check-t5-media.sh"
 
