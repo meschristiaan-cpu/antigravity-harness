@@ -27,7 +27,8 @@ init_sandbox_repo() {
   local dir="$1"
   mkdir -p "$dir/scripts" "$dir/docs" "$dir/goals/GOAL-001" "$dir/tests" "$dir/src"
   cp "$SCRIPT_DIR"/*.sh "$dir/scripts/"
-  cp "$SCRIPT_DIR/harness.env" "$dir/scripts/harness.env"
+  # Sandboxes start unconfigured, as in the template, even when a downstream project has set its gate commands
+  grep -vE '^[[:space:]]*HARNESS_[A-Z0-9_]*_CMD=' "$SCRIPT_DIR/harness.env" > "$dir/scripts/harness.env" || true
   chmod +x "$dir/scripts"/*.sh
 
   cat > "$dir/docs/INVARIANTS.md" <<'EOF'
@@ -1058,6 +1059,10 @@ set +e
   git add -A && git commit -q -m "test(GOAL-001): extend contract"
   ./scripts/check-system-docs.sh main >/dev/null 2>&1; rc_tests_only=$?
 
+  echo "scripts/new.sh" >> .harness-manifest
+  git add -A && git commit -q -m "chore(harness): sync manifest"
+  ./scripts/check-system-docs.sh main >/dev/null 2>&1; rc_manifest=$?
+
   echo "changed" >> src/app.txt
   git add -A && git commit -q -m "feat(app): change behavior"
   ./scripts/check-system-docs.sh main >/dev/null 2>&1; rc_drift=$?
@@ -1073,7 +1078,7 @@ set +e
   git checkout -q main
   ./scripts/check-system-docs.sh >/dev/null 2>&1; rc_main=$?
 
-  [[ $rc_tests_only -eq 0 && $rc_drift -eq 8 && $rc_trailer -eq 0 && $rc_updated -eq 0 && $rc_main -eq 0 ]]
+  [[ $rc_tests_only -eq 0 && $rc_manifest -eq 0 && $rc_drift -eq 8 && $rc_trailer -eq 0 && $rc_updated -eq 0 && $rc_main -eq 0 ]]
 )
 rc26=$?
 set -e
