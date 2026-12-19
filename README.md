@@ -19,6 +19,8 @@ Four steps from idea to a PR waiting for your review. You never need the stage n
 
 Stopped halfway (closed laptop, new thread, spent credits)? Say "continue GOAL-XXX" anywhere: every step is pushed, and the lock and resume point travel with the branch. In a Claude Code thread, plain words work the same as the slash commands.
 
+On a long run, a fresh context after `T4` is the cheapest token saving: every request resends the whole conversation, so `T5`–`T6` otherwise pay again for all of `T2`–`T4`. Start a new session (`/clear` in Claude Code, New Conversation or `/clear` in Antigravity) and say "continue GOAL-XXX"; the `Next:` line picks up at `T5`. Optional, because hands-off runs keep going in one session, where auto-compaction keeps the goal (`E4-14`).
+
 ---
 
 ## Usage Guide
@@ -137,7 +139,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 - **[`.claude/skills/*/SKILL.md`](.claude/skills/)** — Cross-platform thin pointer wrappers exposing `/project-configuration`, `/goal-authoring`, `/draft-goal`, `/run-goal`, `/verify-goal`, `/close-goal`, and all specialist skills (collision-free with Claude Code's built-in `/goal` loop and bundled `/verify` skill; parity and non-shadowing verified by `E4-04`).
 - **Native `/goal` pairing** — Because `/goal` is left unshadowed, you can combine Claude Code's built-in evaluator loop with the harness: `/goal Execute GOAL-001 end-to-end (T1-T6) following .agents/workflows/goal.md until T6 closes and ./scripts/pre-merge-check.sh passes`.
 - **[`.claude/agents/verifier.md`](.claude/agents/verifier.md)** — Native read-only `T5` Verifier subagent (`disallowedTools: [Edit, Write, NotebookEdit]`).
-- **[`.claude/settings.json`](.claude/settings.json)** — Native `PreToolUse` hook calling `scripts/claude-protected-hook.sh` on `Edit|Write` to block edits to locked `T1` protected paths *before* touching disk (`../` segments are resolved; it fails closed if neither `jq` nor `python3` is installed). Keep personal overrides in `.claude/settings.local.json`.
+- **[`.claude/settings.json`](.claude/settings.json)** — Native `PreToolUse` hook calling `scripts/claude-protected-hook.sh` on `Edit|Write` to block edits to locked `T1` protected paths *before* touching disk (`../` segments are resolved; it fails closed if neither `jq` nor `python3` is installed). A `SessionStart` hook (matcher `compact`) re-prints `./scripts/goal-status.sh` after every auto or manual compaction, and the `## Compact Instructions` section of `CLAUDE.md` says what a summary keeps. Keep personal overrides in `.claude/settings.local.json`.
 - **Claude Projects (cloud threads)** — Slash commands are asked for in words, questions arrive as plain text, and releases go through `VERSION` (see below), because threads cannot push tags. Details in [`CLAUDE.md`](CLAUDE.md).
 
 ---
@@ -149,7 +151,7 @@ The harness works out of the box in **Claude Code** via a thin, zero-duplication
 | **`E1`** | 33 offline mechanical fault-injection checks (including `t1.lock` history, Bash 3.2 safety, `--verify-red`, `check-goal-deps`, `check-system-docs`, `goal-sync`, `goal-status`, `sync-harness`, `check-t5-media`, `claude-protected-hook`, concurrent locks, atomic commits, and hooks) | `./evals/run-evals.sh --track e1` |
 | **`E2`** | Decomposition & mode-routing scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
 | **`E3`** | `T5` read-only verifier defect recall scenarios | [`evals/scenarios/harness_eval_cases.md`](evals/scenarios/harness_eval_cases.md) |
-| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, 6 Tier-1 `docs/` files `<= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines, `docs/system/*.md <= 150` lines/file, `docs/BACKLOG.md <= 60` lines, harness instruction byte caps `E4-12`), valid `.github/workflows/*.yml` YAML (`E4-10`) & harness/Claude adapter parity | `./evals/run-evals.sh --track e4` |
+| **`E4`** | Context budgets (`ACTIVE_STATE.md <= 40` lines, 6 Tier-1 `docs/` files `<= 6,000` tokens, `project-lessons/SKILL.md <= 80` lines, `.antigravity/rules.md <= 10` rules, optional Tier-2 `docs/design/UI_UX.md <= 100` lines, `docs/system/*.md <= 150` lines/file, `docs/BACKLOG.md <= 60` lines, harness instruction byte caps `E4-12`, compaction keeps the goal `E4-14`), valid `.github/workflows/*.yml` YAML (`E4-10`) & harness/Claude adapter parity | `./evals/run-evals.sh --track e4` |
 | **Hygiene (`E1` + `E4`)** | Combined offline gate run locally and in CI | `./evals/run-evals.sh --track hygiene` |
 
 [`.github/workflows/harness-gate.yml`](.github/workflows/harness-gate.yml) automatically runs `./evals/run-evals.sh --track hygiene` on all PRs and `goal/**` branches, and runs fail-closed `./scripts/pre-merge-check.sh` on every cloned/adopting repository.

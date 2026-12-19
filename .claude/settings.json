@@ -10,6 +10,17 @@
                     }
                 ]
             }
+        ],
+        "SessionStart": [
+            {
+                "matcher": "compact",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "\"$CLAUDE_PROJECT_DIR/scripts/goal-status.sh\" || true"
+                    }
+                ]
+            }
         ]
     }
 }
