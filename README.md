@@ -8,6 +8,8 @@ Built around a top-level **`[ROLE: ORCHESTRATOR]`** control plane, contract-firs
 
 ## Quick Start
 
+Why it exists and what it optimises for: [`VISION.md`](VISION.md).
+
 Four steps from idea to a PR waiting for your review. You never need the stage names below.
 
 1. **Set up once:** `/project-configuration` (fills `scripts/harness.env`, merges a setup branch).
