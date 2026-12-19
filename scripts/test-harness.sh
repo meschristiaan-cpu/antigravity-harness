@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (26 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (27 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -635,21 +635,30 @@ EOF
   [[ -e .agents/workflows/swarm.md || -e .claude/skills/swarm/SKILL.md ]] && rc_removed=1
   test -f .agents/workflows/custom.md || rc_removed=1
 
-  # 3) Locked branch MUST block sync-harness.sh with exit 2
+  # 2b) Manifest: a file upstream stops shipping is removed on the next sync; project files stay
   git add -A && git commit -q -m "chore(harness): sync core v2"
+  (cd "$R17_UP" && git rm -q .agents/skills/demo/SKILL.md && git commit -q -m "chore(upstream): drop demo skill")
+  ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1
+  rc_manifest=0
+  [[ -e .agents/skills/demo/SKILL.md ]] && rc_manifest=1
+  test -f .agents/workflows/custom.md || rc_manifest=1
+  grep -qxF ".claude/agents/verifier.md" .harness-manifest || rc_manifest=1
+
+  # 3) Locked branch MUST block sync-harness.sh with exit 2
+  git add -A && git commit -q -m "chore(harness): sync core v3"
   ./scripts/lock-t1.sh GOAL-001 >/dev/null 2>&1
   ./scripts/sync-harness.sh --repo "$R17_UP" --ref main >/dev/null 2>&1; rc_locked_blocked=$?
 
-  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_claude_updated == 0 && rc_skill_synced == 0 && rc_claude_agent_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_local_preserved == 0 && rc_removed == 0 && rc_locked_blocked == 2 )); then
+  if (( rc_dry == 0 && rc_dry_unchanged == 0 && rc_sync == 0 && rc_agents_updated == 0 && rc_claude_updated == 0 && rc_skill_synced == 0 && rc_claude_agent_synced == 0 && rc_env_preserved == 0 && rc_docs_preserved == 0 && rc_lessons_preserved == 0 && rc_local_preserved == 0 && rc_removed == 0 && rc_manifest == 0 && rc_locked_blocked == 2 )); then
     exit 0
   fi
-  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated cl=$rc_claude_updated sk=$rc_skill_synced ca=$rc_claude_agent_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved local=$rc_local_preserved removed=$rc_removed locked=$rc_locked_blocked" >&2
+  echo "DEBUG: dry=$rc_dry unchg=$rc_dry_unchanged sync=$rc_sync ag=$rc_agents_updated cl=$rc_claude_updated sk=$rc_skill_synced ca=$rc_claude_agent_synced env=$rc_env_preserved docs=$rc_docs_preserved lessons=$rc_lessons_preserved local=$rc_local_preserved removed=$rc_removed manifest=$rc_manifest locked=$rc_locked_blocked" >&2
   exit 1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-17 sync-harness.sh updates core + Claude adapter paths, preserves project files/settings.local.json, and blocks when locked (exit 2)"
+  pass "E1-17 sync-harness.sh updates core + Claude adapter paths, removes files upstream stopped shipping, preserves project files, and blocks when locked (exit 2)"
 else
   fail "E1-17 sync-harness.sh fault-injection test failed"
 fi
