@@ -788,7 +788,7 @@ set +e
   git checkout -q -b claude/thread
   echo "tamper" >> docs/INVARIANTS.md
   git commit -qam "docs: tamper"
-  git rev-list --max-parents=0 HEAD > goals/GOAL-001/t1.lock
+  git rev-parse HEAD~1 > goals/GOAL-001/t1.lock
   git commit -qam "chore(GOAL-001): move lock"
   ./scripts/check-protected-paths.sh >/dev/null 2>&1; rc_env=$?
   git checkout -q main
