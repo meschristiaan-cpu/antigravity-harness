@@ -40,15 +40,7 @@ if [[ -n "$LOCK_GOAL" ]]; then
   exit 0
 fi
 
-base="${1:-}"
-if [[ -z "$base" ]]; then
-  for candidate in "$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)" origin/main main origin/master master; do
-    if [[ -n "$candidate" ]] && git rev-parse --verify --quiet "$candidate" >/dev/null; then
-      base="$candidate"
-      break
-    fi
-  done
-fi
+base="${1:-$(harness_default_base_ref)}"
 merge_base="$(git merge-base "$base" HEAD 2>/dev/null || true)"
 if [[ -z "$base" || -z "$merge_base" || "$merge_base" == "$(git rev-parse HEAD)" ]]; then
   echo "OK: No unmerged commits to compare; skipping docs/system check."
@@ -62,10 +54,13 @@ is_ignored() {
     *.md|VERSION|LICENSE*|.gitignore|.gitattributes) return 0 ;;
     tests/*|test/*|*/tests/*|*/test/*|*/__tests__/*|*_test.*|*.test.*|*.spec.*|test_*|*/test_*) return 0 ;;
   esac
+  # set -f: split the list into patterns without expanding them against files in the repo.
+  set -f
   for glob in $HARNESS_SYSTEM_DOCS_IGNORE; do
     # shellcheck disable=SC2254
-    case "$path" in $glob) return 0 ;; esac
+    case "$path" in $glob) set +f; return 0 ;; esac
   done
+  set +f
   return 1
 }
 

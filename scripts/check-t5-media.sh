@@ -89,7 +89,7 @@ CHECKED_DIRS=0
 for dir in "${TARGET_DIRS[@]}"; do
   CHECKED_DIRS=$((CHECKED_DIRS + 1))
   img_count=0
-  declare -A SEEN_HASHES=()
+  SEEN_HASHES=""   # "<sha256> <file>" lines (Bash 3.2 has no associative arrays)
 
   while IFS= read -r -d '' f; do
     size="$(file_size_bytes "$f")"
@@ -102,10 +102,11 @@ for dir in "${TARGET_DIRS[@]}"; do
           continue
         fi
         h="$(hash_file "$f")"
-        if [[ -n "${SEEN_HASHES[$h]:-}" ]]; then
-          VIOLATIONS+=("${f}: Byte-identical duplicate screenshot of '${SEEN_HASHES[$h]}' (sha256: ${h:0:12})")
+        first="$(awk -v h="$h" '$1 == h { sub(/^[^ ]+ /, ""); print; exit }' <<< "$SEEN_HASHES")"
+        if [[ -n "$first" ]]; then
+          VIOLATIONS+=("${f}: Byte-identical duplicate screenshot of '${first}' (sha256: ${h:0:12})")
         else
-          SEEN_HASHES[$h]="$f"
+          SEEN_HASHES+="${h} ${f}"$'\n'
         fi
         ;;
       *.mp4|*.webm|*.mov)
@@ -118,7 +119,6 @@ for dir in "${TARGET_DIRS[@]}"; do
     esac
   done < <(find "$dir" -maxdepth 1 -type f -print0 | sort -z)
 
-  unset SEEN_HASHES
 
   if (( img_count == 0 )); then
     VIOLATIONS+=("${dir}: Contains no screenshots (.png/.jpg/.jpeg/.webp)")
@@ -127,12 +127,10 @@ done
 
 if [[ "${HARNESS_COMMIT_DEMO_VIDEO:-false}" != "true" ]]; then
   BASE=""
-  for ref in origin/main main origin/master master; do
-    if git rev-parse --verify --quiet "$ref" >/dev/null 2>&1; then
-      BASE="$(git merge-base HEAD "$ref" 2>/dev/null || true)"
-      break
-    fi
-  done
+  # shellcheck source=harness-lib.sh
+  source "$SCRIPT_DIR/harness-lib.sh"
+  ref="$(harness_default_base_ref)"
+  [[ -n "$ref" ]] && BASE="$(git merge-base HEAD "$ref" 2>/dev/null || true)"
   while IFS= read -r f; do
     [[ -z "$f" || "$f" == "${MEDIA_ROOT%/}/demo/"* ]] && continue
     case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in

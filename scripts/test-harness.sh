@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# E1 Offline Fault-Injection Self-Test Suite (30 Checks)
+# E1 Offline Fault-Injection Self-Test Suite (33 Checks)
 # Runs in isolated temporary git repositories so the workspace is never mutated.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +55,7 @@ EOF
   )
 }
 
-echo "Running E1 Offline Fault-Injection Self-Tests (30 checks)..."
+echo "Running E1 Offline Fault-Injection Self-Tests (33 checks)..."
 
 # ------------------------------------------------------------------------------
 # E1-01: Fail-closed harness.env blocks pre-merge-check.sh when unconfigured
@@ -318,22 +318,29 @@ set +e
   git commit -q -m "feat(all): mix harness and app code"
   ./scripts/check-atomic-commits.sh main >/dev/null 2>&1; rc_mixed=$?
 
+  # 3b) AGENTS.md counts as a harness control file too
+  git reset -q --hard main
+  echo "e" >> src/app.txt && echo "# Agents" > AGENTS.md
+  git add src/app.txt AGENTS.md
+  git commit -q -m "feat(all): mix AGENTS.md and app code"
+  ./scripts/check-atomic-commits.sh main >/dev/null 2>&1; rc_mixed_agents=$?
+
   # 4) Clean atomic Conventional Commit must pass with exit 0
   git reset -q --hard main
   echo "d" >> src/app.txt && git add src/app.txt
   git commit -q -m "feat(app): add clean atomic change"
   ./scripts/check-atomic-commits.sh main >/dev/null 2>&1; rc_good=$?
 
-  if (( rc_wip == 4 && rc_nonconv == 4 && rc_mixed == 4 && rc_good == 0 )); then
+  if (( rc_wip == 4 && rc_nonconv == 4 && rc_mixed == 4 && rc_mixed_agents == 4 && rc_good == 0 )); then
     exit 0
   fi
-  echo "DEBUG: rc_wip=$rc_wip rc_nonconv=$rc_nonconv rc_mixed=$rc_mixed rc_good=$rc_good" >&2
+  echo "DEBUG: rc_wip=$rc_wip rc_nonconv=$rc_nonconv rc_mixed=$rc_mixed rc_mixed_agents=$rc_mixed_agents rc_good=$rc_good" >&2
   exit 1
 )
 RC=$?
 set -e
 if (( RC == 0 )); then
-  pass "E1-10 check-atomic-commits.sh blocks WIP/non-conventional/mixed commits (exit 4) and passes clean atomic commits"
+  pass "E1-10 check-atomic-commits.sh blocks WIP/non-conventional/mixed commits, AGENTS.md included (exit 4), and passes clean atomic commits"
 else
   fail "E1-10 check-atomic-commits.sh fault-injection test failed"
 fi
@@ -1256,7 +1263,74 @@ else
   fail "E1-30 claude-protected-hook.sh hardening check failed"
 fi
 
-echo "E1 Summary: ${PASSED}/30 passed, ${FAILED} failed."
+# ------------------------------------------------------------------------------
+# E1-31: check-goal-deps.sh counts a squash-merged dependency ("GOAL-007: <title> (#12)") as merged, and only as a whole ID
+# ------------------------------------------------------------------------------
+R31="$TMP_BASE/r31"
+init_sandbox_repo "$R31"
+set +e
+(
+  cd "$R31"
+  # main never saw goals/GOAL-007/: the goal branch was squash-merged with its folder already removed
+  mkdir -p goals/GOAL-002
+  printf '%s\n' '# Spec GOAL-002' '- **Depends on:** `GOAL-007`' > goals/GOAL-002/spec.md
+  git add -A && git commit -q -m "docs(GOAL-002): draft goal" -m "Depends on GOAL-007 for the export path."
+  git checkout -q -b scratch
+  git commit -q --allow-empty -m "GOAL-0070: unrelated goal (#11)"
+  git checkout -q main && git merge -q --ff-only scratch
+  ./scripts/check-goal-deps.sh GOAL-002 >/dev/null 2>&1; rc_before=$?
+  echo "export" > src/export.txt
+  git add -A && git commit -q -m "GOAL-007: add billing export (#12)"
+  ./scripts/check-goal-deps.sh GOAL-002 >/dev/null 2>&1; rc_after=$?
+  if (( rc_before == 6 && rc_after == 0 )); then
+    exit 0
+  fi
+  echo "DEBUG: before=$rc_before after=$rc_after" >&2
+  exit 1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-31 check-goal-deps.sh treats a squash-merged 'GOAL-007: <title> (#12)' commit as merged, never a mention or GOAL-0070"
+else
+  fail "E1-31 squash-merge dependency detection failed"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-32: Harness scripts stay stock-macOS Bash 3.2 safe (no declare -A, mapfile, readarray, ${x,,} or ${x^^})
+# ------------------------------------------------------------------------------
+BASH4="$(grep -nE 'declare -A|mapfile|readarray|\$\{[A-Za-z_][A-Za-z0-9_]*(,,|\^\^)' "$SCRIPT_DIR"/*.sh | grep -v '^[^:]*/test-harness\.sh:' || true)"
+if [[ -z "$BASH4" ]]; then
+  pass "E1-32 Harness scripts use no Bash 4+ features (stock macOS Bash 3.2 safe)"
+else
+  fail "E1-32 Bash 4+ features found: $(printf '%s' "$BASH4" | tr '\n' ' ')"
+fi
+
+# ------------------------------------------------------------------------------
+# E1-33: HARNESS_SYSTEM_DOCS_IGNORE globs match paths, never files that happen to sit in the repo root
+# ------------------------------------------------------------------------------
+R33="$TMP_BASE/r33"
+init_sandbox_repo "$R33"
+set +e
+(
+  cd "$R33"
+  echo "root" > setup.py
+  echo 'HARNESS_SYSTEM_DOCS_IGNORE="*.py"' >> scripts/harness.env
+  git add -A && git commit -q -m "chore(harness): ignore python files for docs/system"
+  git checkout -q -b goal/GOAL-001
+  echo "print(1)" > src/tool.py
+  git add -A && git commit -q -m "feat(app): add tool"
+  ./scripts/check-system-docs.sh main >/dev/null 2>&1
+)
+RC=$?
+set -e
+if (( RC == 0 )); then
+  pass "E1-33 HARNESS_SYSTEM_DOCS_IGNORE globs are matched as patterns, not expanded against repo files"
+else
+  fail "E1-33 check-system-docs.sh ignore glob check failed (exit ${RC})"
+fi
+
+echo "E1 Summary: ${PASSED}/33 passed, ${FAILED} failed."
 if (( FAILED > 0 )); then
   exit 1
 fi

@@ -5,7 +5,7 @@ set -euo pipefail
 # spec ("- **Depends on:** `GOAL-002`") or in the Depends On column of docs/BACKLOG.md.
 # A dependency counts as merged once the default branch no longer has goals/<ID>/
 # (T6 removed it) and its history shows the goal: the goals/<ID>/ path, or a
-# "<type>(<ID>):" commit scope, which also survives squash merges.
+# "<type>(<ID>):" commit scope, or a squash-merge subject "<ID>: <title> (#N)".
 #
 # Usage:
 #   ./scripts/check-goal-deps.sh <GOAL-ID>   # exit 0 ready, 6 waiting on an unmerged dependency
@@ -20,19 +20,11 @@ cd "$REPO_ROOT"
 
 GOAL_ID_RE='GOAL-[0-9][0-9A-Za-z_]*'
 
-# Default branch the dependencies must be merged into (same order as lock-t1.sh).
-BASE_REF=""
-for ref in "$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)" \
-           origin/main main origin/master master; do
-  [[ -z "$ref" ]] && continue
-  if git rev-parse --verify --quiet "${ref}^{commit}" >/dev/null; then
-    BASE_REF="$ref"
-    break
-  fi
-done
-if [[ -z "$BASE_REF" ]]; then
-  BASE_REF="HEAD"
-fi
+# Default branch the dependencies must be merged into (falls back to HEAD).
+# shellcheck source=harness-lib.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/harness-lib.sh"
+BASE_REF="$(harness_default_base_ref)"
+BASE_REF="${BASE_REF:-HEAD}"
 
 # Prints the GOAL IDs listed on a goal's spec "Depends on" line (nothing if absent or None).
 spec_deps() {
@@ -66,7 +58,9 @@ dep_merged() {
     return 1
   fi
   [[ -n "$(git log -n 1 --format=%h "$BASE_REF" -- "goals/${dep}" 2>/dev/null)" ]] && return 0
-  [[ -n "$(git log -n 1 --format=%h -F --grep="(${dep})" "$BASE_REF" 2>/dev/null)" ]]
+  # "<type>(<ID>): ..." anywhere in a message, or a squash-merged PR titled "<ID>: <title> (#12)".
+  [[ -n "$(git log -n 1 --format=%h -F --grep="(${dep})" "$BASE_REF" 2>/dev/null)" ]] && return 0
+  grep -qE "^${dep}:" <<< "$(git log --format=%s "$BASE_REF" 2>/dev/null)"
 }
 
 # Prints the unmerged dependencies, one per line, each with a short reason.
